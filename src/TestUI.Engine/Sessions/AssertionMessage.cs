@@ -23,7 +23,21 @@ internal static partial class AssertionMessage
             match = InBrackets.Match(message);
         }
 
-        return match.Success ? details with { Expected = match.Groups["expected"].Value.Trim(), Actual = match.Groups["actual"].Value.Trim() } : details;
+        return match.Success ? details with { Expected = GetValue("expected"), Actual = GetValue("actual") } : details;
+
+        string GetValue(string name)
+        {
+            var value = match.Groups[name].Value.Trim();
+
+            // Frameworks write a text on one line, between quotes. Its lines are easier to compare.
+            return value is ['"', .., '"'] ? EscapedCharacter.Replace(value, character => character.ValueSpan[1] switch
+            {
+                'n' => "\n",
+                't' => "\t",
+                'r' => string.Empty,
+                _ => character.Value[1..],
+            }) : value;
+        }
     }
 
     /// <summary>
@@ -32,6 +46,9 @@ internal static partial class AssertionMessage
     /// </summary>
     [GeneratedRegex(@"^[ \t]*Expected:(?<expected>.*)\n(?:[ \t]*[\u2191\u2193].*\n)?[ \t]*(?:But was|Actual):(?<actual>.*)$", RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex OnTwoLines { get; }
+
+    [GeneratedRegex(@"\\[\\nrt""]", RegexOptions.CultureInvariant)]
+    private static partial Regex EscapedCharacter { get; }
 
     /// <summary>Matches older versions of MSTest: "Expected:&lt;3&gt;. Actual:&lt;2&gt;.".</summary>
     [GeneratedRegex(@"Expected:<(?<expected>.*?)>\.\s+Actual:<(?<actual>.*?)>\.", RegexOptions.Singleline | RegexOptions.CultureInvariant)]

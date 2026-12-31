@@ -1,66 +1,92 @@
+<div align="center">
+
+<img src="assets/icon.png" alt="" width="96" height="96">
+
 # TestUI
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+**Explore and run .NET tests in a native desktop window.**<br>
+Start it with the arguments of `dotnet test`.
 
-A desktop app to explore and run .NET tests, started with the arguments of `dotnet test`.
+[![CI](https://github.com/joeltankam/dotnet-testui/actions/workflows/ci.yml/badge.svg)](https://github.com/joeltankam/dotnet-testui/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555)
+
+[Get started](docs/tutorials/get-started.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/joeltankam/dotnet-testui/issues)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
+  <img src="docs/images/failure-light.png" alt="TestUI showing a test tree on the left, and a failed test with its message, comparison and source code on the right">
+</picture>
+
+</div>
 
 > [!IMPORTANT]
-> TestUI is in early development. There is no release yet, and anything can change.
+> TestUI is in early development and has no release on NuGet.org yet. Until then, [install it from source](docs/how-to/install-from-source.md).
 
-## What it does
+## Why
 
-- Shows your tests in a tree, with live status, duration, output and failures.
-- Runs all tests or the ones you select, and stops them.
-- Opens solutions, projects and built test assemblies.
-- Uses the official test platforms to find and run tests. It has no test engine of its own and adds nothing to your projects.
+`dotnet test` prints a list. An IDE shows a tree, but you need the IDE. TestUI gives you the tree, live results and readable failures for any .NET repository, next to the editor and terminal you already use.
 
-It uses WinUI 3 on Windows and [Avalonia](https://avaloniaui.net) on macOS and Linux.
+It contains **no test engine**. The official platforms, [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) and VSTest, find and run your tests. Nothing is added to your projects.
 
-## Prerequisites
+## Install
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-
-## Try it
-
-There is no package on NuGet.org yet. Build and install it from this repository:
+After the first release:
 
 ```sh
-dotnet run eng/pack.cs -- win-x64    # or osx-arm64, osx-x64, linux-x64, linux-arm64, win-arm64
-dotnet tool install -g dotnet-testui --prerelease --add-source artifacts/package/release
+dotnet tool install -g dotnet-testui
 ```
 
-Then, in any repository with .NET tests:
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+## Use
 
 ```sh
-dotnet testui                        # an empty window
-dotnet testui .                      # build and run the tests of the current directory
-dotnet testui MyApp.slnx -c Release  # any arguments of dotnet test
+dotnet testui                                  # an empty window, to open or drop files
+dotnet testui .                                # build and run the tests of this folder
+dotnet testui MyApp.slnx -c Release            # any arguments of dotnet test
+dotnet testui . --filter "Category=Fast"
 ```
 
-The command returns at once and does not report failed tests. Keep `dotnet test` for scripts.
+The window opens and your terminal is free again. A second launch in the same repository reuses the window.
 
-TestUI is tested with NUnit, MSTest, xUnit v3 and TUnit on Microsoft.Testing.Platform, and with NUnit on VSTest.
+## Features
 
-## Build
+| | |
+| --- | --- |
+| **One tree** | Every test with its live status and duration. Its view model is tested with 50,000 tests |
+| **[Search](docs/reference/search.md)** | `is:failed cat:slow -class:Cart`, counters that filter with a click, grouping and sorting |
+| **[Readable failures](docs/how-to/investigate-failures.md)** | Comparison of expected and actual values, the code that failed, and the output |
+| **Your editor** | Open tests and stack frames in Visual Studio, Visual Studio Code, Cursor or Rider |
+| **[Fast reruns](docs/how-to/run-tests.md)** | Run what failed, repeat the last run, or run until something fails |
+| **[Open anything](docs/how-to/open-tests.md)** | Solutions, projects and built assemblies, from the command line, a dialog or a drop |
+| **Native look** | WinUI 3 with Mica on Windows 11, [Avalonia](https://avaloniaui.net) on macOS and Linux, light and dark |
+| **[Keyboard](docs/reference/keyboard-shortcuts.md)** | Shortcuts for everything you do often |
 
-```sh
-dotnet build
-dotnet test
-```
+### Supported tests
 
-## Repository layout
+| | Microsoft.Testing.Platform | VSTest |
+| --- | --- | --- |
+| NUnit | Tested | Tested |
+| MSTest | Tested | Expected to work |
+| xUnit v3 | Tested | Expected to work |
+| TUnit | Tested | Not available |
 
-```text
-src/       application and library projects
-tests/     test projects
-samples/   small test projects used by the integration tests
-docs/      architecture and decision records
-```
+*Tested* means that automated tests cover it. Details are in [Supported frameworks](docs/reference/supported-frameworks.md).
+
+## Documentation
+
+- **Learn:** [Get started](docs/tutorials/get-started.md)
+- **Do:** [Open tests](docs/how-to/open-tests.md) · [Run tests](docs/how-to/run-tests.md) · [Investigate failures](docs/how-to/investigate-failures.md) · [Solve problems](docs/how-to/troubleshoot.md)
+- **Look up:** [Command line](docs/reference/command-line.md) · [Search](docs/reference/search.md) · [Keyboard shortcuts](docs/reference/keyboard-shortcuts.md) · [Settings](docs/reference/settings.md)
+- **Understand:** [Questions and answers](docs/explanation/faq.md) · [Architecture](docs/architecture.md)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), the [documentation](docs/README.md) and the [security policy](SECURITY.md).
+Ideas, bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and try the app. Report vulnerabilities as described in the [security policy](SECURITY.md).
 
-## License
+## Thanks
 
-[MIT](LICENSE)
+[ReSharper](https://www.jetbrains.com/resharper/features/unit_testing.html) set the standard for test windows, and [Labcoat](https://github.com/eriklieben/labcoat) inspired the search syntax and the failure details.
+
+TestUI is available under the [MIT license](LICENSE). The licenses of the components it contains are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

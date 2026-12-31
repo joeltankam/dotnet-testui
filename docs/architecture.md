@@ -14,7 +14,7 @@ UI views -> Presentation -> Contracts <- Engine <- Backends -> dotnet, test appl
 | `TestUI.Engine` | Workspace, sessions, runs. Defines what a backend must do | Contracts |
 | `TestUI.Backends` | Talks to `dotnet` and to test applications | Engine. Copies the three small programs below |
 | `TestUI.Presentation` | View models and the test tree, without any UI framework | Contracts |
-| `TestUI.Hosting` | Assembles the parts above, for both apps | all of the above |
+| `TestUI.Hosting` | Assembles the parts above for both apps, saves settings, finds and starts code editors | all of the above |
 | `TestUI.Avalonia` | Views for macOS and Linux, and a fallback on Windows | Hosting |
 | `TestUI.WinUI` | Views for Windows | Hosting |
 | `TestUI.Tool` | The `dotnet testui` command | Hosting |
@@ -39,7 +39,13 @@ Architecture tests check these references.
 4. The session merges changes and sends at most ten `TestsUpdated` batches per second.
 5. The test tree updates the changed rows and their parents.
 
-Output and stack traces stay in the engine. The details of a test are sent only when it is selected.
+Output and stack traces stay in the engine. The details of a test are sent only when it is selected. The engine then adds what needs the disk: the files of the stack trace that exist, and the code around the failure.
+
+## Views
+
+Both apps have the same parts: a window with menus and toolbar, a start page, the tests, the details and the settings. Commands are `UserAction` objects of the presentation layer. A menu item, a toolbar button and a shortcut for the same command share one object, so they always agree on its name, its icon and whether it is available.
+
+On Windows the views use only the controls, brushes and icons of WinUI, so they follow the theme, the accent color and high contrast. The Avalonia views imitate them with their own styles in `Styles.axaml` and icons in `Assets/Icons.axaml`.
 
 ## Decision records
 
@@ -48,3 +54,4 @@ Output and stack traces stay in the engine. The details of a test are sent only 
 - [Separate the UI and the engine with serializable messages](adr/0003-message-boundary.md)
 - [WinUI 3 on Windows, Avalonia elsewhere](adr/0004-ui-frameworks.md)
 - [One flat, shared test tree](adr/0005-test-tree.md)
+- [One tool package per system, published without an API key](adr/0006-packaging-and-publishing.md)

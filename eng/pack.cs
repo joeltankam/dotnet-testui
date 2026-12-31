@@ -1,13 +1,28 @@
 // Creates the packages of the dotnet-testui tool in artifacts/package/release:
 //   dotnet run eng/pack.cs                 every system. Needs Windows, because WinUI only builds there
 //   dotnet run eng/pack.cs -- osx-arm64    only the given systems, to try them
+//   --version 1.2.0                        with this version, instead of the one for development
 
 #:property PublishAot=false
 
 using System.Diagnostics;
 
 string[] all = ["win-x64", "win-arm64", "osx-arm64", "osx-x64", "linux-x64", "linux-arm64"];
-var systems = args.Length > 0 ? args : all;
+var systems = args.ToList();
+var option = systems.IndexOf("--version");
+
+if (option >= 0)
+{
+    // As a variable, it also reaches the application, which is published by another process.
+    Environment.SetEnvironmentVariable("Version", systems[option + 1]);
+    systems.RemoveRange(option, 2);
+}
+
+if (systems.Count == 0)
+{
+    systems.AddRange(all);
+}
+
 var project = Path.GetFullPath(Path.Combine((string)AppContext.GetData("EntryPointFileDirectoryPath")!, "..", "src", "TestUI.Tool"));
 
 // One after the other: each package publishes another application into the same folders.

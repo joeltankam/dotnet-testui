@@ -7,12 +7,16 @@
     <PackAsTool>true</PackAsTool>
     <PackageId>dotnet-testui</PackageId>
     <ToolCommandName>dotnet-testui</ToolCommandName>
-    <Description>Explore and run .NET tests in a native desktop window, with the arguments of dotnet test.</Description>
-    <PackageTags>dotnet-tool;testing;test-runner;test-explorer;nunit;mstest;xunit;tunit</PackageTags>
+    <Title>TestUI</Title>
+    <Description>Explore and run .NET tests in a native desktop window. Takes the arguments of dotnet test, and works with NUnit, MSTest, xUnit and TUnit on Windows, macOS and Linux.</Description>
+    <PackageTags>dotnet-tool;testing;test-runner;test-explorer;unit-testing;gui;nunit;mstest;xunit;tunit;vstest;microsoft-testing-platform</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/joeltankam/dotnet-testui</PackageProjectUrl>
     <RepositoryUrl>https://github.com/joeltankam/dotnet-testui</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/joeltankam/dotnet-testui/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <RollForward>Major</RollForward>
   </PropertyGroup>
 
@@ -26,7 +30,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Update="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\assets\icon.png;..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>

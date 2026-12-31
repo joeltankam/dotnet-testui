@@ -1,0 +1,179 @@
+# Publishes a version of the tool to NuGet.org and creates its GitHub release. See docs/how-to/release.md.
+#   - Push a tag such as v1.2.0 or v1.2.0-beta.1 to publish that version.
+#   - Run it by hand to create and try the packages without publishing them.
+#
+# The packages are created once, tried on every system, and then published unchanged.
+name: Release
+run-name: Release ${{ github.event_name == 'push' && github.ref_name || '(dry run)' }}
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the packages. Nothing is published.
+        default: 0.0.0-dryrun
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  pack:
+    # WinUI only builds on Windows. The packages of the other systems build anywhere.
+    runs-on: windows-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is-prerelease: ${{ steps.version.outputs.is-prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Read the version
+        id: version
+        shell: bash
+        env:
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+        run: |
+          version="${VERSION#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$version is not a semantic version."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! grep -qF "## [$version]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "is-prerelease=$([[ "$version" == *-* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Pack
+        run: dotnet run eng/pack.cs -- --version ${{ steps.version.outputs.version }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/package/release/*.nupkg
+          if-no-files-found: error
+
+  try:
+    needs: pack
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      - name: Install and run the tool
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick
+            xvfb-run --server-args="-screen 0 1280x800x24" dotnet run eng/smoke.cs -- --packages packages
+          else
+            dotnet run eng/smoke.cs -- --packages packages
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: artifacts/screenshots
+          if-no-files-found: ignore
+
+  publish:
+    needs: [pack, try]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The trusted publishing policy on NuGet.org names this file and this environment.
+    environment:
+      name: release
+      url: https://www.nuget.org/packages/dotnet-testui/${{ needs.pack.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.pack.outputs.version }}
+    steps:
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      - name: Attest where the packages were built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: packages/*.nupkg
+
+      # Exchanges the identity of this job for an API key that is valid for one hour.
+      - name: Log in to NuGet.org
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Publish
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          # The main package refers to the others, so it comes last.
+          main="packages/dotnet-testui.$VERSION.nupkg"
+          for package in $(ls packages/*.nupkg | grep -vxF "$main") "$main"; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+
+  github-release:
+    needs: [pack, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.pack.outputs.version }}
+          IS_PRERELEASE: ${{ needs.pack.outputs.is-prerelease }}
+        run: |
+          # The section of this version in the changelog, without its title.
+          awk -v title="## [$VERSION]" 'index($0, "## [") == 1 { found = index($0, title) == 1; next } /^\[.*\]: / { found = 0 } found' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" packages/*.nupkg --title "TestUI $VERSION" --notes-file notes.md --verify-tag --prerelease="$IS_PRERELEASE"

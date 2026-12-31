@@ -1,6 +1,7 @@
 // Checks the packaged tool on the current system: creates the packages, installs the tool in a temporary folder, runs
 // it twice on the samples, and checks that one window is open. Saves a picture of the screen to artifacts/screenshots.
 //   dotnet run eng/smoke.cs
+//   dotnet run eng/smoke.cs -- --packages <folder>    tries existing packages
 
 #:property PublishAot=false
 
@@ -11,10 +12,13 @@ var root = Path.GetFullPath(Path.Combine((string)AppContext.GetData("EntryPointF
 var architecture = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
 var system = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
 var directory = Directory.CreateTempSubdirectory("testui-smoke-").FullName;
-var packages = Path.Combine(root, "artifacts", "package", "release");
+var packages = args is ["--packages", var folder] ? Path.GetFullPath(folder) : Path.Combine(root, "artifacts", "package", "release");
 var samples = Path.Combine(root, "samples");
 
-Run(root, "dotnet", "run", Path.Combine(root, "eng", "pack.cs"), "--", $"{system}-{architecture}");
+if (args.Length == 0)
+{
+    Run(root, "dotnet", "run", Path.Combine(root, "eng", "pack.cs"), "--", $"{system}-{architecture}");
+}
 
 // The packages folder of the user could contain an older build of the same version.
 Environment.SetEnvironmentVariable("NUGET_PACKAGES", Path.Combine(directory, "packages"));

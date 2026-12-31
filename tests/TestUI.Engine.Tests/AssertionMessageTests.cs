@@ -10,6 +10,7 @@ internal sealed class AssertionMessageTests
     [TestCase("Assert.Equal() Failure: Values differ\nExpected: 3\nActual:   2", "3", "2", TestName = "xUnit")]
     [TestCase("Assert.Equal() Failure: Strings differ\n            \u2193 (pos 1)\nExpected: \"abc\"\nActual:   \"axc\"\n            \u2191 (pos 1)", "\"abc\"", "\"axc\"", TestName = "xUnit strings")]
     [TestCase("Assert.AreEqual failed. Expected:<3>. Actual:<2>. Wrong area", "3", "2", TestName = "MSTest")]
+    [TestCase("  Expected: \"a\\r\\nb\"\n  But was:  \"C:\\\\new\"", "\"a\nb\"", "\"C:\\new\"", TestName = "Lines of a text")]
     [TestCase("Expected the area to be 3", null, null, TestName = "Free text")]
     public void AddComparison_ShouldFindTheValues(string message, string? expected, string? actual)
     {
