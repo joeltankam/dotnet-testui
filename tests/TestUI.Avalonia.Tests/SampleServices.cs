@@ -13,9 +13,9 @@ internal sealed class SampleSettings : ISettingsStore
         return _settings;
     }
 
-    public AppSettings Update(Func<AppSettings, AppSettings> change)
+    public void Update(Func<AppSettings, AppSettings> change)
     {
-        return _settings = change(_settings);
+        _settings = change(_settings);
     }
 }
 

@@ -8,7 +8,7 @@ using Windows.System;
 
 namespace TestUI.WinUI;
 
-/// <summary>Changes the width of the column on its left, with the pointer or the arrow keys.</summary>
+/// <summary>Shares the width between the columns on its two sides, with the pointer or the arrow keys.</summary>
 public sealed partial class ColumnSplitter : UserControl
 {
     private const double MinColumnWidth = 220;
@@ -50,8 +50,13 @@ public sealed partial class ColumnSplitter : UserControl
             return;
         }
 
-        var column = grid.ColumnDefinitions[Grid.GetColumn(this) - 1];
-        var maximum = Math.Max(MinColumnWidth, grid.ActualWidth - MinColumnWidth);
-        column.Width = new GridLength(Math.Clamp(column.ActualWidth + offset, MinColumnWidth, maximum));
+        var left = grid.ColumnDefinitions[Grid.GetColumn(this) - 1];
+        var right = grid.ColumnDefinitions[Grid.GetColumn(this) + 1];
+        var total = left.ActualWidth + right.ActualWidth;
+        var width = Math.Clamp(left.ActualWidth + offset, MinColumnWidth, Math.Max(MinColumnWidth, total - MinColumnWidth));
+
+        // Proportions, so that both columns follow the size of the window.
+        left.Width = new GridLength(width, GridUnitType.Star);
+        right.Width = new GridLength(Math.Max(0, total - width), GridUnitType.Star);
     }
 }

@@ -27,7 +27,7 @@ public sealed class SettingsStore : ISettingsStore
     {
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(_file), SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+            return Read();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -37,30 +37,43 @@ public sealed class SettingsStore : ISettingsStore
     }
 
     /// <inheritdoc />
-    public AppSettings Update(Func<AppSettings, AppSettings> change)
+    public void Update(Func<AppSettings, AppSettings> change)
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        var settings = change(Load());
-
         try
         {
+            AppSettings settings;
+
+            try
+            {
+                settings = Read();
+            }
+            catch (JsonException)
+            {
+                // Someone edited the file by hand. Keep it, so that a typing error does not lose everything.
+                File.Copy(_file, $"{_file}.invalid", overwrite: true);
+                settings = new AppSettings();
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
 
             // Another window never reads half a file.
             var temporary = $"{_file}.{Environment.ProcessId}.tmp";
-            File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(settings, SettingsJsonContext.Default.AppSettings));
+            File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(change(settings), SettingsJsonContext.Default.AppSettings));
             File.Move(temporary, _file, overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The choice still applies to this window.
+            // The choice still applies to this window. Saving without the other choices would erase them.
         }
+    }
 
-        return settings;
+    private AppSettings Read()
+    {
+        return File.Exists(_file) ? JsonSerializer.Deserialize(File.ReadAllBytes(_file), SettingsJsonContext.Default.AppSettings) ?? new AppSettings() : new AppSettings();
     }
 }
-
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

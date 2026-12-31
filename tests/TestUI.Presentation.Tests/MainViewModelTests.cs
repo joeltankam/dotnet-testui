@@ -267,6 +267,18 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task OpenSource_ShouldDoNothing_WhenTheTestHasNoLocation()
+    {
+        await OpenAsync();
+        _viewModel.SelectedNode = _viewModel.Tree.Find(new TestKey(_module, "A"));
+
+        // A double click does not ask whether the command is available.
+        await ExecuteAsync(_viewModel.OpenSource);
+
+        Assert.That(_editors.Opened, Is.Empty);
+    }
+
+    [Test]
     public async Task CopyDetails_ShouldCopyEverythingAboutTheTest()
     {
         await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 12));
@@ -301,7 +313,7 @@ internal sealed class MainViewModelTests
 
         await OpenAsync();
 
-        Assert.That(_viewModel.Settings.Current.RecentFiles, Is.EqualTo(new[] { "tests.slnx", "old.slnx" }));
+        Assert.That(_settings.Saved.RecentFiles, Is.EqualTo(new[] { "tests.slnx", "old.slnx" }));
         _viewModel.Settings.RecentFiles[0].Remove.Execute(null);
         Assert.That(_settings.Saved.RecentFiles, Is.EqualTo(new[] { "old.slnx" }));
     }
@@ -324,6 +336,42 @@ internal sealed class MainViewModelTests
 
         Assert.That(_userInterface.Theme, Is.EqualTo(AppTheme.Dark));
         Assert.That(_settings.Saved.Theme, Is.EqualTo(AppTheme.Dark));
+    }
+
+    [Test]
+    public void Settings_ShouldKeepTheirValues_WhenAnotherWindowSavesOthers()
+    {
+        _settings.Saved = _settings.Saved with { Theme = AppTheme.Dark, Grouping = Tree.TestGrouping.Category };
+
+        _viewModel.Sortings[1].Select.Execute(null);
+        _viewModel.Settings.SaveWindowSize(new WindowSize(800, 600, IsMaximized: false));
+        Assert.That(_settings.Saved.Theme, Is.EqualTo(AppTheme.Dark));
+        _viewModel.Settings.ThemeIndex = (int)AppTheme.Dark;
+
+        Assert.That(_userInterface.Theme, Is.EqualTo(AppTheme.Dark));
+        Assert.That(_viewModel.Groupings[0].IsSelected, Is.True);
+    }
+
+    [Test]
+    public async Task Run_ShouldApplyResultsTogether_WhenTheyArriveTogether()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var changes = 0;
+        _viewModel.PropertyChanged += (_, change) => changes += change.PropertyName == nameof(MainViewModel.Results) ? 1 : 0;
+
+        _userInterface.KeepBusy(() =>
+        {
+            foreach (var status in Enumerable.Repeat(TestStatus.Running, 20).Append(TestStatus.Passed))
+            {
+                _engine.Raise(new TestsUpdated(Session, [new TestUpdate(new TestKey(_module, "A"), status, null, null)]));
+            }
+        });
+        await RaiseAsync();
+
+        // The first event can be taken alone, before the others arrive.
+        Assert.That(changes, Is.LessThanOrEqualTo(2));
+        Assert.That(_viewModel.Tree.GetCount(TestStatus.Passed), Is.EqualTo(1));
     }
 
     [Test]
@@ -450,9 +498,9 @@ internal sealed class MainViewModelTests
             return Saved;
         }
 
-        public AppSettings Update(Func<AppSettings, AppSettings> change)
+        public void Update(Func<AppSettings, AppSettings> change)
         {
-            return Saved = change(Saved);
+            Saved = change(Saved);
         }
     }
 
@@ -481,6 +529,15 @@ internal sealed class MainViewModelTests
         public bool IsBlocked { get; set; }
 
         public SemaphoreSlim Blocked { get; } = new(0);
+
+        /// <summary>Does something while the thread of the user interface has no time for events.</summary>
+        public void KeepBusy(Action action)
+        {
+            lock (_thread)
+            {
+                action();
+            }
+        }
 
         public Task InvokeAsync(Action action)
         {

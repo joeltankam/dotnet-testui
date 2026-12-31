@@ -352,6 +352,37 @@ internal sealed class TestEngineTests
     }
 
     [Test]
+    public async Task StartRun_ShouldStopRepeating_WhenATestHasNoResult()
+    {
+        var backend = new ScriptedBackend("Fake", "A", "B")
+        {
+            OnRun = async (request, sink, _) => await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), TestStatus.Passed),
+        };
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All, UntilFailure: true));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(backend.Requests, Has.Count.EqualTo(1));
+        Assert.That(harness.Statuses.Values, Does.Contain(TestStatus.Inconclusive));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldStopRepeating_WhenEveryTestIsSkipped()
+    {
+        var backend = new ScriptedBackend("Fake", "A")
+        {
+            OnRun = async (request, sink, _) => await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), TestStatus.Skipped),
+        };
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All, UntilFailure: true));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(backend.Requests, Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public async Task StopRun_ShouldEndARunUntilFailure()
     {
         await using var harness = await OpenAsync(new ScriptedBackend("Fake", "A"));

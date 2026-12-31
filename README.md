@@ -63,6 +63,13 @@ The window opens and your terminal is free again. A second launch in the same re
 | **Native look** | WinUI 3 with Mica on Windows 11, [Avalonia](https://avaloniaui.net) on macOS and Linux, light and dark |
 | **[Keyboard](docs/reference/keyboard-shortcuts.md)** | Shortcuts for everything you do often |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/linux-dark.png">
+  <img src="docs/images/linux-light.png" alt="The same window on Linux during a run, with some tests still running" width="720">
+</picture>
+
+*The same window on Linux, during a run.*
+
 ### Supported tests
 
 | | Microsoft.Testing.Platform | VSTest |

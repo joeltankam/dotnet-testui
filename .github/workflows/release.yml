@@ -18,9 +18,10 @@ on:
 permissions:
   contents: read
 
+# Releases wait for each other, and a dry run cannot take the place of a waiting release.
 concurrency:
-  group: release
-  cancel-in-progress: false
+  group: release-${{ github.event_name }}
+  queue: max
 
 env:
   DOTNET_NOLOGO: true

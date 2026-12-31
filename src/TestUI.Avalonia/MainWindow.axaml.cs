@@ -89,6 +89,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
             return;
         }
 
+        viewModel.Log.CollectionChanged += (_, _) => FollowLog();
         NativeMenu.SetMenu(this, MainMenu.Create(viewModel));
         ApplyTheme(viewModel.Settings.Theme);
 
@@ -162,6 +163,17 @@ internal sealed partial class MainWindow : Window, IUserInterface
         SaveSize();
         Hide();
         _ = CloseAsync(Host);
+    }
+
+    /// <summary>Shows the latest entry, unless the user scrolled up to read an older one.</summary>
+    private void FollowLog()
+    {
+        const double Tolerance = 20;
+
+        if (LogScroll.Offset.Y + LogScroll.Viewport.Height >= LogScroll.Extent.Height - Tolerance)
+        {
+            Dispatcher.UIThread.Post(LogScroll.ScrollToEnd, DispatcherPriority.Background);
+        }
     }
 
     private void SaveSize()

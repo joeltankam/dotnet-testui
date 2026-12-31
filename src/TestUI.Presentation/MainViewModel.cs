@@ -81,7 +81,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Stop = Create(Strings.ActionStop, ActionIcon.Stop, "Ctrl+.", StopAsync, () => IsBusy);
         NextFailure = new UserAction(Strings.ActionNextFailure, ActionIcon.None, "F8", new RelayCommand(() => SelectFailure(forward: true), () => HasFailures));
         PreviousFailure = new UserAction(Strings.ActionPreviousFailure, ActionIcon.None, "Shift+F8", new RelayCommand(() => SelectFailure(forward: false), () => HasFailures));
-        OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => OpenSourceAsync(Details.SourceLocation!), () => Details.SourceLocation is not null);
+        OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => Details.SourceLocation is { } location ? OpenSourceAsync(location) : Task.CompletedTask, () => Details.SourceLocation is not null);
         CopyName = Create(Strings.ActionCopyName, ActionIcon.Copy, string.Empty, () => userInterface.CopyAsync(Details.GetFullName()), () => SelectedNode is not null);
         CopyDetails = Create(Strings.ActionCopyDetails, ActionIcon.Copy, "Ctrl+Shift+C", () => userInterface.CopyAsync(Details.GetText()), () => SelectedNode is not null);
         CloseAll = Create(Strings.ActionCloseAll, ActionIcon.None, "Ctrl+Shift+W", () => SendAsync(new CloseSources()), () => IsIdle && _sources.Count > 0);
@@ -564,7 +564,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                     batch.Add(engineEvent);
                 }
 
-                await InvokeAsync(() => batch.ForEach(Handle)).ConfigureAwait(false);
+                await InvokeAsync(() => Handle(batch)).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested)
@@ -590,6 +590,35 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested)
         {
+        }
+    }
+
+    /// <summary>Handles events in their order. Results that follow each other are applied together, because each time can concern the whole tree.</summary>
+    private void Handle(List<EngineEvent> batch)
+    {
+        var updates = new List<TestUpdate>();
+
+        foreach (var engineEvent in batch)
+        {
+            if (engineEvent is TestsUpdated updated)
+            {
+                updates.AddRange(updated.Session == _session ? updated.Updates : []);
+                continue;
+            }
+
+            ApplyUpdates();
+            Handle(engineEvent);
+        }
+
+        ApplyUpdates();
+
+        void ApplyUpdates()
+        {
+            if (updates.Count > 0)
+            {
+                Apply(updates);
+                updates.Clear();
+            }
         }
     }
 
@@ -624,9 +653,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             case ModuleRunStarted started when started.Session == _session:
                 _backend = started.Backend;
                 OnPropertyChanged(nameof(Backend));
-                break;
-            case TestsUpdated updated when updated.Session == _session:
-                Apply(updated.Updates);
                 break;
             case RunFinished finished when finished.Session == _session:
                 _elapsed = finished.Duration;

@@ -51,6 +51,5 @@ public interface ISettingsStore
     AppSettings Load();
 
     /// <summary>Changes the saved preferences. Other windows may have changed them since they were read.</summary>
-    /// <returns>The new preferences.</returns>
-    AppSettings Update(Func<AppSettings, AppSettings> change);
+    void Update(Func<AppSettings, AppSettings> change);
 }

@@ -33,7 +33,7 @@ Press **Stop**, or Ctrl+. (Ctrl and the period key).
 - The test application is asked to stop. Tests in progress may still finish.
 - The button becomes **Force stop**. Press it to end the processes at once.
 
-Tests that did not finish are shown as *Aborted*. With VSTest, stopping always ends the processes at once.
+Tests that did not finish are shown as *Aborted*. When the status bar says `dotnet test`, for example with VSTest, stopping always ends the processes at once.
 
 ## Show only some tests
 

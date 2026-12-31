@@ -101,7 +101,9 @@ public sealed class SettingsViewModel : ObservableObject
 
     internal void Change(Func<AppSettings, AppSettings> change)
     {
-        _settings = _store.Update(change);
+        // Other windows can save other choices. They are kept in the file, but this window does not change by itself.
+        _settings = change(_settings);
+        _store.Update(change);
     }
 
     internal async Task LoadEditorsAsync()

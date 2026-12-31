@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -99,7 +101,17 @@ internal sealed partial class MainWindow : Window, IUserInterface
     {
         var data = new DataPackage();
         data.SetText(text);
-        Clipboard.SetContent(data);
+
+        try
+        {
+            Clipboard.SetContent(data);
+            // Keeps the text when TestUI closes.
+            Clipboard.Flush();
+        }
+        catch (COMException)
+        {
+            // Another application is using the clipboard. The user can try again.
+        }
 
         return Task.CompletedTask;
     }
@@ -306,6 +318,6 @@ internal sealed partial class MainWindow : Window, IUserInterface
         await ViewModel.OpenFilesAsync([.. items.OfType<StorageFile>().Select(file => file.Path)]);
     }
 
-    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    [LibraryImport("user32.dll")]
     private static partial uint GetDpiForWindow(nint window);
 }

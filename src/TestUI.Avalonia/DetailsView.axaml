@@ -79,6 +79,9 @@
                 </StackPanel>
               </Border>
               <ItemsControl ItemsSource="{Binding Details.Comparison}" Margin="0,8">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="p:DiffLine">
                     <Border Classes="line" Classes.expected="{Binding Kind, Converter={x:Static local:Converters.IsExpected}}" Classes.actual="{Binding Kind, Converter={x:Static local:Converters.IsActual}}">
@@ -120,6 +123,9 @@
             <StackPanel>
               <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsStackTrace}" Classes="strong" /></Border>
               <ItemsControl ItemsSource="{Binding Details.StackTrace}" Margin="0,8">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="p:StackFrame">
                     <Border Padding="16,1,8,1">

@@ -20,6 +20,8 @@
 | Output of a test | When the test ends | When the test ends |
 | Many selected tests | No limit | Limited by the length of a command line |
 
+With options that only the SDK understands, TestUI runs MTP projects through `dotnet test` too. Stop and the number of selected tests then work as for VSTest. The status bar shows which way is used, and [Command line](command-line.md#options-for-the-run) explains when.
+
 ## Versions
 
 - TestUI needs the .NET 10 SDK to run.

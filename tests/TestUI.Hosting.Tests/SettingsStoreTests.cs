@@ -46,6 +46,32 @@ internal sealed class SettingsStoreTests
     }
 
     [Test]
+    public void Update_ShouldNotEraseTheSettings_WhenTheFileCannotBeRead()
+    {
+        var store = new SettingsStore(File);
+        store.Update(settings => settings with { RecentFiles = ["a.slnx"] });
+
+        using (new FileStream(File, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.That(() => store.Update(settings => settings with { Theme = AppTheme.Dark }), Throws.Nothing);
+        }
+
+        Assert.That(store.Load().RecentFiles, Is.EqualTo(new[] { "a.slnx" }));
+    }
+
+    [Test]
+    public void Update_ShouldKeepACopy_WhenTheFileIsBroken()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+        System.IO.File.WriteAllText(File, "{ \"theme\": dark }");
+
+        new SettingsStore(File).Update(settings => settings with { Theme = AppTheme.Dark });
+
+        Assert.That(new SettingsStore(File).Load().Theme, Is.EqualTo(AppTheme.Dark));
+        Assert.That(System.IO.File.ReadAllText($"{File}.invalid"), Does.Contain("dark }"));
+    }
+
+    [Test]
     public void Update_ShouldKeepTheChangesOfOtherWindows()
     {
         var first = new SettingsStore(File);

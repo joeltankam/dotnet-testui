@@ -305,6 +305,7 @@ internal sealed class Session : IAsyncDisposable
         foreach (var test in run.TakeUnfinished(ended.Module.Key))
         {
             var status = interrupted || _statuses[test.Key] is TestStatus.Running ? TestStatus.Aborted : TestStatus.Inconclusive;
+            run.TryFinish(test, status);
             await _results.SetAsync(new TestDetails(test, status) { Message = ended.Error }, _closing.Token).ConfigureAwait(false);
             SetStatus(test, status, duration: null);
         }
@@ -388,10 +389,10 @@ internal sealed class Session : IAsyncDisposable
         public int Iteration { get; private set; } = 1;
 
         /// <summary>Prepares another repetition of a run until failure.</summary>
-        /// <returns>False when the run is over. Nothing would ever fail in a run without tests, so it ends too.</returns>
+        /// <returns>False when the run is over. Nothing would ever fail when no test really runs, so this ends it too.</returns>
         public bool TryRepeat()
         {
-            if (!Plan.UntilFailure || HasFailedModule || _stop.IsCancellationRequested || _finished.Count == 0
+            if (!Plan.UntilFailure || HasFailedModule || _stop.IsCancellationRequested || !_finished.ContainsValue(TestStatus.Passed)
                 || _finished.Values.Any(status => status is not (TestStatus.Passed or TestStatus.Skipped)))
             {
                 return false;
