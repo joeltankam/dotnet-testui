@@ -9,13 +9,8 @@
     <GlobalPackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
   </ItemGroup>
 
-  <!-- Keep each group sorted. Microsoft.AspNetCore.* stays on the major version of the target framework. -->
-  <ItemGroup Label="Application">
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-  </ItemGroup>
-
+  <!-- Keep each group sorted. -->
   <ItemGroup Label="Testing">
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="Moq" Version="4.21.0" />

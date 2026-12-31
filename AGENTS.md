@@ -1,11 +1,12 @@
 # AGENTS.md
 
-.NET 10 solution: a minimal API, a class library and their NUnit tests.
+TestUI: a .NET 10 desktop app to explore and run .NET tests. Read [docs/architecture.md](docs/architecture.md) before adding a project or a reference.
 
 ## Layout
 
 - `src/`: application and library projects
-- `tests/`: one `<Project>.Tests` per project in `src/`
+- `tests/`: `<Project>.Tests` for the projects in `src/`, and architecture tests
+- `samples/`: test projects that integration tests open. Some of their tests fail on purpose; they are not part of the solution
 - `docs/`: architecture and decision records
 - `Directory.Build.props`, `Directory.Packages.props`: shared build settings and package versions
 - `artifacts/`: all build output (ignored)
@@ -18,9 +19,9 @@ Run from the repository root.
 dotnet build                  # warnings are errors
 dotnet test                   # all tests
 dotnet test --filter "TestCategory!=Integration" --ignore-exit-code 8   # unit tests only
-dotnet test --filter "FullyQualifiedName~GreetingServiceTests" --ignore-exit-code 8
+dotnet test --filter "FullyQualifiedName~TestTreeTests" --ignore-exit-code 8
 dotnet format                 # CI runs it with --verify-no-changes
-dotnet run --project src/Component.Api
+dotnet run --project src/TestUI.Avalonia
 ```
 
 `--ignore-exit-code 8` stops projects with no matching test from failing a filtered run.

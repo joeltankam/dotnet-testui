@@ -1,0 +1,130 @@
+using System.Text.Json.Serialization;
+
+namespace TestUI.Contracts;
+
+/// <summary>A notification from the engine to a user interface. Every event can be serialized.</summary>
+[JsonPolymorphic]
+[JsonDerivedType(typeof(WorkspaceChanged), "workspaceChanged")]
+[JsonDerivedType(typeof(TestsDiscovered), "testsDiscovered")]
+[JsonDerivedType(typeof(SessionClosed), "sessionClosed")]
+[JsonDerivedType(typeof(RunStarted), "runStarted")]
+[JsonDerivedType(typeof(ModuleRunStarted), "moduleRunStarted")]
+[JsonDerivedType(typeof(TestsUpdated), "testsUpdated")]
+[JsonDerivedType(typeof(ArtifactProduced), "artifactProduced")]
+[JsonDerivedType(typeof(RunFinished), "runFinished")]
+[JsonDerivedType(typeof(TestDetailsLoaded), "testDetailsLoaded")]
+[JsonDerivedType(typeof(LogWritten), "logWritten")]
+public abstract record EngineEvent;
+
+/// <summary>The opened sources, the modules or the current activity changed.</summary>
+public sealed record WorkspaceChanged(
+    IReadOnlyList<string> Sources,
+    IReadOnlyList<ModuleSnapshot> Modules,
+    WorkspaceActivity Activity) : EngineEvent;
+
+/// <summary>State of one module in the workspace.</summary>
+/// <param name="Module">The module.</param>
+/// <param name="State">Whether its tests are known.</param>
+/// <param name="Message">Reason of a failure.</param>
+public sealed record ModuleSnapshot(TestModule Module, ModuleState State, string? Message);
+
+/// <summary>Whether the tests of a module are known.</summary>
+public enum ModuleState
+{
+    /// <summary>The assembly does not exist yet.</summary>
+    NotBuilt,
+
+    /// <summary>The tests are being found.</summary>
+    Discovering,
+
+    /// <summary>The tests are known.</summary>
+    Ready,
+
+    /// <summary>The tests could not be found.</summary>
+    Failed,
+}
+
+/// <summary>What the workspace is doing.</summary>
+public enum WorkspaceActivity
+{
+    /// <summary>Nothing.</summary>
+    Idle,
+
+    /// <summary>Reading solutions and projects.</summary>
+    Loading,
+
+    /// <summary>Building.</summary>
+    Building,
+
+    /// <summary>Finding tests.</summary>
+    Discovering,
+}
+
+/// <summary>The complete list of tests of a module, which replaces any previous list.</summary>
+public sealed record TestsDiscovered(ModuleKey Module, IReadOnlyList<TestDescriptor> Tests) : EngineEvent;
+
+/// <summary>A session was closed.</summary>
+public sealed record SessionClosed(SessionId Session) : EngineEvent;
+
+/// <summary>A run started.</summary>
+public sealed record RunStarted(SessionId Session, RunId Run) : EngineEvent;
+
+/// <summary>A module started running.</summary>
+/// <param name="Session">Session of the run.</param>
+/// <param name="Module">The module.</param>
+/// <param name="Backend">Name of the backend that runs it.</param>
+/// <param name="ProcessId">Process started by the backend.</param>
+public sealed record ModuleRunStarted(SessionId Session, ModuleKey Module, string Backend, int ProcessId) : EngineEvent;
+
+/// <summary>A batch of status changes, with at most one change per test.</summary>
+public sealed record TestsUpdated(SessionId Session, IReadOnlyList<TestUpdate> Updates) : EngineEvent;
+
+/// <summary>New status of a test.</summary>
+/// <param name="Test">The test.</param>
+/// <param name="Status">Its status.</param>
+/// <param name="Duration">Execution time, once finished.</param>
+/// <param name="Descriptor">Description of the test, sent the first time it is reported in the session.</param>
+public sealed record TestUpdate(TestKey Test, TestStatus Status, TimeSpan? Duration, TestDescriptor? Descriptor);
+
+/// <summary>A run produced a file, such as a report.</summary>
+/// <param name="Session">Session of the run.</param>
+/// <param name="Module">Module that produced the file.</param>
+/// <param name="Path">Full path of the file.</param>
+/// <param name="Name">Name to display.</param>
+/// <param name="Kind">Format of the file as declared by its producer, when known.</param>
+public sealed record ArtifactProduced(SessionId Session, ModuleKey Module, string Path, string Name, string? Kind) : EngineEvent;
+
+/// <summary>A run ended.</summary>
+public sealed record RunFinished(SessionId Session, RunId Run, RunOutcome Outcome, TimeSpan Duration) : EngineEvent;
+
+/// <summary>How a run ended. It does not tell whether tests passed.</summary>
+public enum RunOutcome
+{
+    /// <summary>Every module ran to its end.</summary>
+    Completed,
+
+    /// <summary>The user stopped it.</summary>
+    Stopped,
+
+    /// <summary>At least one module could not run to its end.</summary>
+    Failed,
+}
+
+/// <summary>Answer to <see cref="LoadTestDetails"/>.</summary>
+public sealed record TestDetailsLoaded(SessionId Session, TestDetails Details) : EngineEvent;
+
+/// <summary>An entry was added to the execution log.</summary>
+public sealed record LogWritten(DateTimeOffset Time, LogSeverity Severity, string Source, string Message) : EngineEvent;
+
+/// <summary>Importance of a log entry.</summary>
+public enum LogSeverity
+{
+    /// <summary>Useful to understand what happened.</summary>
+    Information,
+
+    /// <summary>Unexpected, but the operation continues.</summary>
+    Warning,
+
+    /// <summary>The operation failed.</summary>
+    Error,
+}
