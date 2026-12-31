@@ -44,7 +44,7 @@ jobs:
           dotnet test -c Release --no-build
           --results-directory artifacts/test-results
           --report-trx
-          --coverage --coverage-output-format cobertura
+          --coverage --coverage-output-format cobertura --coverage-settings "${{ github.workspace }}/tests/coverage.config"
 
       - name: Summarize coverage
         if: always() && hashFiles('artifacts/test-results/*.cobertura.xml') != ''

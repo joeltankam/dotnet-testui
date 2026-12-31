@@ -138,6 +138,12 @@ public sealed class TestNode : ObservableObject
         return _children.SelectMany(child => child.GetTests());
     }
 
+    /// <summary>Returns the accessible name, which WinUI announces for a row.</summary>
+    public override string ToString()
+    {
+        return AccessibleName;
+    }
+
     internal void AddChild(TestNode child)
     {
         _children.Add(child);
