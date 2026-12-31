@@ -12,7 +12,7 @@ UI views -> Presentation -> Contracts <- Engine <- Backends -> dotnet, test appl
 | --- | --- | --- |
 | `TestUI.Contracts` | Commands, events and the data they carry. All of it can be serialized | none |
 | `TestUI.Engine` | Workspace, sessions, runs. Defines what a backend must do | Contracts |
-| `TestUI.Backends` | Talks to `dotnet` and to test applications | Engine |
+| `TestUI.Backends` | Talks to `dotnet` and to test applications | Engine. Copies the three small programs below |
 | `TestUI.Presentation` | View models and the test tree, without any UI framework | Contracts |
 | `TestUI.Hosting` | Assembles the parts above, for both apps | all of the above |
 | `TestUI.Avalonia` | Views for macOS and Linux, and a fallback on Windows | Hosting |

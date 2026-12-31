@@ -44,3 +44,5 @@ Running the wrong tests is worse than using a slower path. In these cases the re
 - MTP tests normally do not run through `dotnet test` itself. Unknown arguments are passed to the test application, as `dotnet test` does.
 - A platform change affects one backend.
 - Test output arrives when a test ends, because the platforms report it that way.
+- With `dotnet test`, stopping ends the processes at once. Only JSON-RPC lets the current tests finish.
+- With `dotnet test`, the chosen tests are part of the command line, whose length is limited. JSON-RPC has no such limit.

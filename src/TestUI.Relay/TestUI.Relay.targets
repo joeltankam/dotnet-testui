@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    TestUI adds this file to a project for one "dotnet test" command, with the CustomAfterMicrosoftCommonTargets
+    environment variable. It makes "dotnet test" start the relay, which starts the test application. Nothing is written
+    to the project or its output.
+  -->
+
+  <Import Project="$(TESTUI_NEXT_TARGETS)" Condition="'$(TESTUI_NEXT_TARGETS)' != '' and Exists('$(TESTUI_NEXT_TARGETS)')" />
+
+  <Target Name="TestUIRelay" AfterTargets="ComputeRunArguments" Condition="'$(TESTUI_RELAY)' != ''">
+    <PropertyGroup>
+      <RunArguments>exec "$(TESTUI_RELAY)" "$(RunCommand)" $(RunArguments)</RunArguments>
+      <RunCommand>dotnet</RunCommand>
+    </PropertyGroup>
+  </Target>
+
+</Project>

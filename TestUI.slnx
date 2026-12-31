@@ -10,10 +10,13 @@
   <Folder Name="/src/">
     <Project Path="src/TestUI.Avalonia/TestUI.Avalonia.csproj" />
     <Project Path="src/TestUI.Backends/TestUI.Backends.csproj" />
+    <Project Path="src/TestUI.Collector/TestUI.Collector.csproj" />
     <Project Path="src/TestUI.Contracts/TestUI.Contracts.csproj" />
     <Project Path="src/TestUI.Engine/TestUI.Engine.csproj" />
     <Project Path="src/TestUI.Hosting/TestUI.Hosting.csproj" />
     <Project Path="src/TestUI.Presentation/TestUI.Presentation.csproj" />
+    <Project Path="src/TestUI.Relay/TestUI.Relay.csproj" />
+    <Project Path="src/TestUI.TestLogger/TestUI.TestLogger.csproj" />
     <Project Path="src/TestUI.WinUI/TestUI.WinUI.csproj" />
   </Folder>
   <Folder Name="/tests/">

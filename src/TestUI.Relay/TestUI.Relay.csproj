@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Started with the .NET SDK of the user, which can be newer. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+</Project>

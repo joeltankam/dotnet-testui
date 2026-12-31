@@ -9,4 +9,24 @@
     <ProjectReference Include="..\TestUI.Engine\TestUI.Engine.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\LiveEvent.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <!-- Files that dotnet test loads or starts. They are copied next to the application, not referenced. -->
+  <ItemGroup>
+    <ProjectReference Include="..\TestUI.TestLogger\TestUI.TestLogger.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="TestUIExtension" />
+    <ProjectReference Include="..\TestUI.Collector\TestUI.Collector.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="TestUIExtension" />
+    <ProjectReference Include="..\TestUI.Relay\TestUI.Relay.csproj" ReferenceOutputAssembly="false" OutputItemType="TestUIExtension" />
+    <Content Include="..\TestUI.Relay\TestUI.Relay.targets" Link="extensions\TestUI.Relay.targets" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="AddTestUIExtensions" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <Content Include="@(TestUIExtension)" Link="extensions\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <Content Include="@(TestUIExtension->'%(RootDir)%(Directory)%(Filename).runtimeconfig.json')" Condition="'%(Filename)' == 'TestUI.Relay'"
+               Link="extensions\TestUI.Relay.runtimeconfig.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
 </Project>

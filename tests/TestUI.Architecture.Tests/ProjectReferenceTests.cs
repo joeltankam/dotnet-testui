@@ -10,7 +10,7 @@ internal sealed class ProjectReferenceTests
     {
         ["TestUI.Contracts"] = [],
         ["TestUI.Engine"] = ["TestUI.Contracts"],
-        ["TestUI.Backends"] = ["TestUI.Engine"],
+        ["TestUI.Backends"] = ["TestUI.Collector", "TestUI.Engine", "TestUI.Relay", "TestUI.TestLogger"],
         ["TestUI.Presentation"] = ["TestUI.Contracts"],
         ["TestUI.Hosting"] = ["TestUI.Backends", "TestUI.Contracts", "TestUI.Engine", "TestUI.Presentation"],
         ["TestUI.Avalonia"] = ["TestUI.Hosting"],
