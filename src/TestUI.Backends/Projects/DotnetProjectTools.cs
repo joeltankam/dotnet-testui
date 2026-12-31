@@ -37,12 +37,27 @@ public sealed class DotnetProjectTools : IProjectTools
         using var limit = new SemaphoreSlim(Math.Max(1, Environment.ProcessorCount / 2));
         var readings = projects.Select(project => ReadProjectAsync(project, options, limit, cancellationToken)).ToList();
 
+        var errors = new List<string>();
+
         await foreach (var reading in Task.WhenEach(readings).ConfigureAwait(false))
         {
-            foreach (var found in await reading.ConfigureAwait(false))
+            var (modules, error) = await reading.ConfigureAwait(false);
+
+            foreach (var found in modules)
             {
                 yield return found;
             }
+
+            if (error is not null)
+            {
+                errors.Add(error);
+            }
+        }
+
+        // At the end, so that one broken project does not hide the others.
+        if (errors.Count > 0)
+        {
+            throw new ProjectToolsException(string.Join(Environment.NewLine, errors));
         }
     }
 
@@ -160,7 +175,7 @@ public sealed class DotnetProjectTools : IProjectTools
         }
     }
 
-    private static async Task<IReadOnlyList<TestModule>> ReadProjectAsync(string project, TestOptions options, SemaphoreSlim limit, CancellationToken cancellationToken)
+    private static async Task<(IReadOnlyList<TestModule> Modules, string? Error)> ReadProjectAsync(string project, TestOptions options, SemaphoreSlim limit, CancellationToken cancellationToken)
     {
         await limit.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -170,7 +185,7 @@ public sealed class DotnetProjectTools : IProjectTools
 
             if (properties.TargetPath.Length > 0 || properties.TargetFrameworks.Length == 0)
             {
-                return ToModules(project, properties);
+                return (ToModules(project, properties), null);
             }
 
             var modules = new List<TestModule>();
@@ -180,7 +195,11 @@ public sealed class DotnetProjectTools : IProjectTools
                 modules.AddRange(ToModules(project, await EvaluateAsync(project, options, framework, cancellationToken).ConfigureAwait(false)));
             }
 
-            return modules;
+            return (modules, null);
+        }
+        catch (ProjectToolsException exception)
+        {
+            return ([], exception.Message);
         }
         finally
         {

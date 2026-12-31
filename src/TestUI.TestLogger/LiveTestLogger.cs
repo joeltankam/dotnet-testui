@@ -27,14 +27,19 @@ public sealed class LiveTestLogger : ITestLoggerWithParameters
                 sender.Send(LiveEventSender.Describe(LiveEventKind.Discovered, test));
             }
         };
-        events.DiscoveryComplete += (_, _) => Complete(sender);
+        events.DiscoveryComplete += (_, completed) => Complete(sender, !completed.IsAborted);
         events.TestResult += (_, finished) => sender.Send(Describe(finished.Result));
-        events.TestRunComplete += (_, _) => Complete(sender);
+        events.TestRunComplete += (_, completed) => Complete(sender, !completed.IsAborted && completed.Error is null);
     }
 
-    private static void Complete(LiveEventSender sender)
+    private static void Complete(LiveEventSender sender, bool isNormal)
     {
-        sender.Send(new LiveEvent { Kind = LiveEventKind.Completed });
+        // Without this message, TestUI knows that the test process crashed.
+        if (isNormal)
+        {
+            sender.Send(new LiveEvent { Kind = LiveEventKind.Completed });
+        }
+
         sender.Dispose();
     }
 

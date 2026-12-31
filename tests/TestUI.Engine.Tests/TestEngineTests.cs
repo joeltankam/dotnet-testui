@@ -157,6 +157,68 @@ internal sealed class TestEngineTests
     }
 
     [Test]
+    public async Task StartRun_ShouldKeepTheFailure_WhenATestReportsSeveralResults()
+    {
+        var backend = new ScriptedBackend("Fake", "A")
+        {
+            OnRun = async (request, sink, _) =>
+            {
+                foreach (var status in new[] { TestStatus.Passed, TestStatus.Failed, TestStatus.Passed })
+                {
+                    await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), status, output: $"{status}");
+                }
+            },
+        };
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+        await harness.SendAsync(new LoadTestDetails(harness.Session, new TestKey(harness.Modules[0].Key, "A")));
+        var loaded = await harness.WaitForAsync<TestDetailsLoaded>();
+
+        Assert.That(harness.Statuses.Values, Is.EqualTo(new[] { TestStatus.Failed }));
+        Assert.That(loaded.Details.StandardOutput, Is.EqualTo("Failed"));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldRunASelectedTest_WhenItWasNotDiscovered()
+    {
+        var backend = new ScriptedBackend("Fake", "A");
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, new TestSelection([], [new TestKey(harness.Modules[0].Key, "New")])));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(backend.Requests.Single().Tests!.Single().Key.Uid, Is.EqualTo("New"));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldDescribeTestsAgain_InEveryRun()
+    {
+        await using var harness = await OpenAsync(new ScriptedBackend("Fake", "A"));
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+        harness.Events.Clear();
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(harness.Events.OfType<TestsUpdated>().SelectMany(updated => updated.Updates).First().Descriptor, Is.Not.Null);
+    }
+
+    [Test]
+    public async Task OpenSources_ShouldFinishTheOtherModules_WhenABackendFailsUnexpectedly()
+    {
+        var backend = new ScriptedBackend("Fake", "A") { OnDiscover = testModule => testModule.Name == "Broken" ? throw new FormatException("Unexpected.") : Task.CompletedTask };
+        await using var harness = await OpenAsync(backend, "Broken", "Healthy");
+
+        var states = harness.Events.OfType<WorkspaceChanged>().Last().Modules.ToDictionary(snapshot => snapshot.Module.Name, snapshot => snapshot.State);
+
+        Assert.That(states["Broken"], Is.EqualTo(ModuleState.Failed));
+        Assert.That(states["Healthy"], Is.EqualTo(ModuleState.Ready));
+    }
+
+    [Test]
     public async Task StartRun_ShouldReportInconclusive_WhenATestIsNeverReported()
     {
         await using var harness = await OpenAsync(new ScriptedBackend("Fake", "A") { OnRun = (_, _, _) => Task.CompletedTask });

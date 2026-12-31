@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 using TestUI.Backends.Processes;
 using TestUI.Backends.Projects;
 using TestUI.Contracts;
@@ -47,7 +45,13 @@ public sealed class VSTestBackend : ITestBackend
 
         if (request.Tests is not null)
         {
-            var filter = string.Join('|', request.Tests.Select(test => $"FullyQualifiedName={Escape(TestUid.GetFullyQualifiedName(test.Key.Uid))}").Distinct());
+            var filter = string.Join('|', request.Tests.Select(test => $"FullyQualifiedName={EscapeFilter(TestUid.GetFullyQualifiedName(test.Key.Uid))}").Distinct());
+
+            if (request.Module.ProjectPath is not null)
+            {
+                filter = EscapeProperty(filter);
+            }
+
             arguments.AddRange(["--filter", DotnetTest.CheckFilter(filter, filter)]);
         }
 
@@ -63,7 +67,7 @@ public sealed class VSTestBackend : ITestBackend
         IBackendSink sink,
         CancellationToken stop)
     {
-        var reporter = new Reporter(testModule, sink, stop);
+        using var reporter = new Reporter(testModule, sink, stop);
         var listener = new PipeListener(reporter.ReadAsync);
         await using var ownedListener = listener.ConfigureAwait(false);
         List<string> command = [testModule.ProjectPath ?? testModule.AssemblyPath];
@@ -98,18 +102,30 @@ public sealed class VSTestBackend : ITestBackend
     }
 
     /// <summary>Escapes the characters that have a meaning in a VSTest filter.</summary>
-    private static string Escape(string value)
+    internal static string EscapeFilter(string value)
     {
         return string.Concat(value.Select(character => character is '\\' or '(' or ')' or '&' or '|' or '=' or '!' or '~' ? $"\\{character}" : $"{character}"));
     }
 
-    private sealed class Reporter(TestModule testModule, IBackendSink sink, CancellationToken cancellationToken)
+    /// <summary>Escapes the characters that MSBuild interprets, because dotnet test gives the filter to a project as a property.</summary>
+    internal static string EscapeProperty(string value)
     {
+        return value.Replace("%", "%25", StringComparison.Ordinal).Replace("\"", "%22", StringComparison.Ordinal).Replace(";", "%3B", StringComparison.Ordinal);
+    }
+
+    private sealed class Reporter(TestModule testModule, IBackendSink sink, CancellationToken cancellationToken) : IDisposable
+    {
+        private readonly SemaphoreSlim _order = new(1);
         private readonly Lazy<SourceLocator> _locator = new(() => SourceLocator.Load(testModule.AssemblyPath));
-        private readonly ConcurrentDictionary<string, bool> _finished = new();
+        private readonly HashSet<string> _finished = [];
         private volatile bool _isCompleted;
 
         public bool IsCompleted => _isCompleted;
+
+        public void Dispose()
+        {
+            _order.Dispose();
+        }
 
         public async Task ReadAsync(Stream pipe, CancellationToken _)
         {
@@ -128,9 +144,19 @@ public sealed class VSTestBackend : ITestBackend
                     return;
                 }
 
-                if (Map(liveEvent) is { } backendEvent)
+                // Two pipes are read at the same time. Deciding and reporting together keeps a start from following its result.
+                await _order.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+                try
                 {
-                    await sink.ReportAsync(backendEvent, cancellationToken).ConfigureAwait(false);
+                    if (Map(liveEvent) is { } backendEvent)
+                    {
+                        await sink.ReportAsync(backendEvent, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    _order.Release();
                 }
             }
         }
@@ -159,9 +185,9 @@ public sealed class VSTestBackend : ITestBackend
                     return new TestReported(testModule.Key, new TestDetails(Describe(liveEvent), TestStatus.NotRun));
                 case LiveEventKind.Started:
                     // The two processes are not synchronized: a result can overtake a start.
-                    return _finished.ContainsKey(liveEvent.Id) ? null : new TestReported(testModule.Key, new TestDetails(Describe(liveEvent), TestStatus.Running));
+                    return _finished.Contains(liveEvent.Id) ? null : new TestReported(testModule.Key, new TestDetails(Describe(liveEvent), TestStatus.Running));
                 case LiveEventKind.Finished:
-                    _finished[liveEvent.Id] = true;
+                    _finished.Add(liveEvent.Id);
                     return new TestReported(testModule.Key, new TestDetails(Describe(liveEvent), GetStatus(liveEvent.Outcome))
                     {
                         Duration = TimeSpan.FromTicks(liveEvent.DurationTicks),

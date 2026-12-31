@@ -129,6 +129,8 @@ internal sealed class ScriptedBackend(string name, params string[] tests) : ITes
 
     public Func<BackendRunRequest, IBackendSink, RunCancellation, Task>? OnRun { get; init; }
 
+    public Func<TestModule, Task> OnDiscover { get; init; } = _ => Task.CompletedTask;
+
     public string? UnsupportedReason { get; init; }
 
     public List<BackendRunRequest> Requests { get; } = [];
@@ -151,6 +153,8 @@ internal sealed class ScriptedBackend(string name, params string[] tests) : ITes
 
     public async Task DiscoverAsync(TestModule testModule, TestOptions options, IBackendSink sink, CancellationToken cancellationToken)
     {
+        await OnDiscover(testModule);
+
         foreach (var test in tests)
         {
             await ReportAsync(sink, Describe(testModule, test), TestStatus.NotRun);

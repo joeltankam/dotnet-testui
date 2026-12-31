@@ -158,6 +158,14 @@ internal sealed class MainViewModelTests
         Assert.That(_viewModel.SelectedNode, Is.SameAs(group));
     }
 
+    [Test]
+    public async Task Commands_ShouldBeIgnored_WhenTheEngineIsClosed()
+    {
+        await _engine.DisposeAsync();
+
+        Assert.That(() => _viewModel.OpenFilesAsync(["a.csproj"]), Throws.Nothing);
+    }
+
     private static Task ExecuteAsync(UserAction action)
     {
         return ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)action.Command).ExecuteAsync(null);
@@ -225,6 +233,7 @@ internal sealed class MainViewModelTests
 
         public ValueTask SendAsync(EngineCommand command, CancellationToken cancellationToken = default)
         {
+            ObjectDisposedException.ThrowIf(_events.Reader.Completion.IsCompleted, this);
             Commands.Add(command);
             return ValueTask.CompletedTask;
         }

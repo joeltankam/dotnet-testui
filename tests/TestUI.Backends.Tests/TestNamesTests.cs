@@ -9,6 +9,7 @@ internal sealed class TestNamesTests
     [TestCase("", "", "")]
     [TestCase("A.C(1.5)", "A", "C(1.5)")]
     [TestCase("A.C<System.Int32>", "A", "C<System.Int32>")]
+    [TestCase("[parser] reads", "", "[parser] reads")]
     public void SplitType_ShouldSeparateTheNamespace(string typeName, string expectedNamespace, string expectedClass)
     {
         Assert.That(TestNames.SplitType(typeName), Is.EqualTo((expectedNamespace, expectedClass)));

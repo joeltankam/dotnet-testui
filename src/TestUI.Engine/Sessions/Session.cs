@@ -186,6 +186,9 @@ internal sealed class Session : IAsyncDisposable
         // Visible to StopAsync before anyone hears that the run started.
         var run = new ActiveRun(RunId.New(), plan, _timeProvider.GetTimestamp());
         Volatile.Write(ref _run, run);
+
+        // The user interface may have forgotten tests since the last run, so they are described again.
+        _statuses.Clear();
         await _events.PublishAsync(new RunStarted(_id, run.Id), _closing.Token).ConfigureAwait(false);
 
         // With a filter, the tests that will run are not known in advance.
@@ -251,8 +254,13 @@ internal sealed class Session : IAsyncDisposable
     {
         if (details.Status is not (TestStatus.NotRun or TestStatus.Pending or TestStatus.Running))
         {
+            // One test can report several results, for example one per data row. A success must not hide a failure.
+            if (_run?.TryFinish(details.Test, details.Status) is false)
+            {
+                return;
+            }
+
             await _results.SetAsync(details, _closing.Token).ConfigureAwait(false);
-            _run?.Finish(details.Test);
         }
         else
         {
@@ -341,9 +349,12 @@ internal sealed class Session : IAsyncDisposable
 
     private sealed class ActiveRun(RunId id, RunPlan plan, long startedAt) : IDisposable
     {
+        private static readonly TestStatus[] _importance = [TestStatus.Failed, TestStatus.Aborted, TestStatus.Inconclusive, TestStatus.Passed, TestStatus.Skipped];
+
         private readonly CancellationTokenSource _stop = new();
         private readonly CancellationTokenSource _kill = new();
         private readonly Dictionary<ModuleKey, Dictionary<string, TestDescriptor>> _unfinished = [];
+        private readonly Dictionary<TestKey, TestStatus> _finished = [];
 
         public RunId Id { get; } = id;
 
@@ -372,9 +383,19 @@ internal sealed class Session : IAsyncDisposable
             tests[test.Key.Uid] = test;
         }
 
-        public void Finish(TestDescriptor test)
+        /// <returns>False when a more important result is already known.</returns>
+        public bool TryFinish(TestDescriptor test, TestStatus status)
         {
             _unfinished.GetValueOrDefault(test.Key.Module)?.Remove(test.Key.Uid);
+
+            if (_finished.TryGetValue(test.Key, out var known) && Array.IndexOf(_importance, known) <= Array.IndexOf(_importance, status))
+            {
+                return false;
+            }
+
+            _finished[test.Key] = status;
+
+            return true;
         }
 
         public TestDescriptor[] TakeUnfinished(ModuleKey module)

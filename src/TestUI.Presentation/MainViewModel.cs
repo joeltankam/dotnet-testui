@@ -269,9 +269,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         return new UserAction(label, ActionIcon.None, string.Empty, new RelayCommand(execute));
     }
 
-    private Task SendAsync(EngineCommand command)
+    private async Task SendAsync(EngineCommand command)
     {
-        return _engine.SendAsync(command).AsTask();
+        try
+        {
+            await _engine.SendAsync(command).ConfigureAwait(true);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The window is closing.
+        }
     }
 
     private async Task OpenAsync()

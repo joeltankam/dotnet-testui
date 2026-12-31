@@ -8,7 +8,7 @@ internal static class TestNames
     {
         // The arguments of a generic class or fixture can contain dots.
         var end = typeName.AsSpan().IndexOfAny('(', '<', '[');
-        var separator = typeName.LastIndexOf('.', (end < 0 ? typeName.Length : end) - (typeName.Length == 0 ? 0 : 1));
+        var separator = (end < 0 ? typeName : typeName[..end]).LastIndexOf('.');
 
         return separator < 0 ? (string.Empty, typeName) : (typeName[..separator], typeName[(separator + 1)..]);
     }

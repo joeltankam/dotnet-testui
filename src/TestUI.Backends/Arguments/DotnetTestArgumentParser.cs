@@ -246,6 +246,10 @@ public sealed class DotnetTestArgumentParser : IArgumentParser
                     _sdk.Add(argument);
                     _sdk.AddRange(ReadOperands());
                     break;
+                case Option.Filter when name == "--filter":
+                    // It has exactly one value. What follows can be a directory to open.
+                    _filters.AddRange([name, value ?? ReadValue(name)]);
+                    break;
                 case Option.Filter:
                     _filters.Add(argument);
                     _filters.AddRange(ReadOperands());

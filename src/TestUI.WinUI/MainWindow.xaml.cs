@@ -170,8 +170,15 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
     private async Task CloseAsync()
     {
-        await _host.DisposeAsync();
-        Close();
+        try
+        {
+            await _host.DisposeAsync();
+        }
+        finally
+        {
+            // The window is hidden: without this, the process would stay alive unnoticed.
+            Close();
+        }
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)

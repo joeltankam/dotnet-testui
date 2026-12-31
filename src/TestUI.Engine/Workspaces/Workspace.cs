@@ -111,8 +111,10 @@ internal sealed class Workspace : IAsyncDisposable
                 continue;
             }
 
-            var uids = tests[key].Select(test => test.Uid).ToHashSet(StringComparer.Ordinal);
-            work.Add(new ModuleWork(entry.Module, _sources[entry.Source], [.. entry.Tests.Where(test => uids.Contains(test.Key.Uid))], IsWholeModule: false));
+            // A test can be missing here when it was first seen in a run. Its id is enough to run it.
+            var known = entry.Tests.ToDictionary(test => test.Key);
+            var selected = tests[key].Distinct().Select(test => known.GetValueOrDefault(test) ?? new TestDescriptor(test, test.Uid));
+            work.Add(new ModuleWork(entry.Module, _sources[entry.Source], [.. selected], IsWholeModule: false));
         }
 
         return work;
@@ -127,6 +129,17 @@ internal sealed class Workspace : IAsyncDisposable
     }
 
     private async Task ProcessAsync()
+    {
+        try
+        {
+            await ProcessJobsAsync().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task ProcessJobsAsync()
     {
         await foreach (var (job, canceled) in _jobs.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
         {
@@ -262,8 +275,9 @@ internal sealed class Workspace : IAsyncDisposable
 
             return (entry, sink.Tests, null);
         }
-        catch (Exception exception) when (exception is BackendUnavailableException or TestProcessException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            // Whatever a backend throws, the other modules must continue.
             return (entry, [], exception.Message);
         }
         finally

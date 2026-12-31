@@ -66,6 +66,18 @@ internal sealed class DotnetTestArgumentParserTests
         Assert.That(options.HasFilter, Is.True);
     }
 
+    [Test]
+    public void Parse_ShouldOpenADirectory_WhenItFollowsAFilter()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(_directory, "inner")).FullName;
+        File.WriteAllText(Path.Combine(directory, "Inner.csproj"), string.Empty);
+
+        var plan = Parse("--filter", "Name~A", "inner");
+
+        Assert.That(plan.Sources, Is.EqualTo(new[] { Path.Combine(directory, "Inner.csproj") }));
+        Assert.That(string.Join(' ', plan.Options.FilterArguments), Is.EqualTo("--filter Name~A"));
+    }
+
     [TestCase("--treenode-filter", "/*/*/A/*")]
     [TestCase("--", "--treenode-filter", "/*/*/A/*")]
     public void Parse_ShouldKeepTheTreeFilterApart(params string[] arguments)

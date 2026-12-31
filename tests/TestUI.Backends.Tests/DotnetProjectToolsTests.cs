@@ -45,6 +45,35 @@ internal sealed class DotnetProjectToolsTests
     }
 
     [Test]
+    public async Task FindModulesAsync_ShouldFindTheOtherProjects_WhenOneIsBroken()
+    {
+        var directory = Directory.CreateTempSubdirectory("testui-tests-").FullName;
+
+        try
+        {
+            var solution = Path.Combine(directory, "Tests.slnx");
+            await File.WriteAllTextAsync(Path.Combine(directory, "Broken.csproj"), """<Project Sdk="Missing.Sdk/1.0.0" />""");
+            await File.WriteAllTextAsync(solution, $"""<Solution><Project Path="Broken.csproj" /><Project Path="{Path.Combine(Samples.Directory, "NUnitSample", "NUnitSample.csproj")}" /></Solution>""");
+            var found = new List<TestModule>();
+
+            async Task FindAllAsync()
+            {
+                await foreach (var testModule in new DotnetProjectTools().FindModulesAsync(solution, TestOptions.Default, CancellationToken.None))
+                {
+                    found.Add(testModule);
+                }
+            }
+
+            Assert.That(FindAllAsync, Throws.TypeOf<ProjectToolsException>().With.Message.Contains("Broken.csproj"));
+            Assert.That(found.Select(testModule => testModule.Name), Is.EqualTo(new[] { "NUnitSample" }));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task BuildAsync_ShouldReportErrors_WhenTheProjectIsBroken()
     {
         var directory = Directory.CreateTempSubdirectory("testui-tests-").FullName;

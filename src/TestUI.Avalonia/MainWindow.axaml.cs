@@ -145,8 +145,15 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
     private async Task CloseAsync(AppHost host)
     {
-        await host.DisposeAsync();
-        Close();
+        try
+        {
+            await host.DisposeAsync();
+        }
+        finally
+        {
+            // The window is hidden: without this, the process would stay alive unnoticed.
+            Close();
+        }
     }
 
     private static List<string> GetPaths(IEnumerable<IStorageItem>? items)

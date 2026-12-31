@@ -15,6 +15,9 @@ public sealed class RelayBackend : ITestBackend
 {
     private const string TargetsVariable = "CustomAfterMicrosoftCommonTargets";
     private const byte InProgress = 7;
+    private const int Success = 0;
+    private const int TestsFailed = 2;
+    private const int NoTests = 8;
 
     /// <inheritdoc />
     public string Name => "dotnet test (relay)";
@@ -40,7 +43,14 @@ public sealed class RelayBackend : ITestBackend
         ArgumentNullException.ThrowIfNull(sink);
 
         // Other arguments can ask for reports or coverage, which make no sense without a run.
-        await RunCommandAsync(testModule, options, ["--list-tests", .. options.BuildArguments], [], sink, cancellationToken).ConfigureAwait(false);
+        List<string> arguments = ["--list-tests", .. options.BuildArguments];
+
+        if (options.TargetFramework is { } framework)
+        {
+            arguments.AddRange(["--framework", framework]);
+        }
+
+        await RunCommandAsync(testModule, options, arguments, [], sink, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -96,12 +106,19 @@ public sealed class RelayBackend : ITestBackend
         };
         var process = DotnetTest.Start(testModule, options, command, environment);
         await using var ownedProcess = process.ConfigureAwait(false);
-        await process.WaitForExitAsync(stop).ConfigureAwait(false);
-        await listener.CompleteAsync().ConfigureAwait(false);
-        await reporter.CompleteAsync().ConfigureAwait(false);
 
-        // The exit code also reports failed tests. Without a session, the application did not run at all.
-        if (!reporter.HasSession)
+        try
+        {
+            await process.WaitForExitAsync(stop).ConfigureAwait(false);
+        }
+        finally
+        {
+            await listener.CompleteAsync().ConfigureAwait(false);
+            await reporter.CompleteAsync().ConfigureAwait(false);
+        }
+
+        // Without a session, the application did not run at all. With another exit code, it did not end normally.
+        if (!reporter.HasSession || process.ExitCode is not (Success or TestsFailed or NoTests))
         {
             throw new TestProcessException($"dotnet test ended with exit code {process.ExitCode}.{Environment.NewLine}{process.LastOutput}");
         }
