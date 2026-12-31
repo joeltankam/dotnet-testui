@@ -1,0 +1,116 @@
+using System.ComponentModel;
+
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+
+using TestUI.Presentation;
+using TestUI.Presentation.Tree;
+
+using Windows.System;
+
+namespace TestUI.WinUI;
+
+/// <summary>The test tree with its search box and counters.</summary>
+public sealed partial class TestsView : WindowPart
+{
+    /// <summary>Creates the view.</summary>
+    public TestsView()
+    {
+        InitializeComponent();
+    }
+
+    /// <summary>Moves the keyboard focus to the search box.</summary>
+    public void FocusSearch()
+    {
+        SearchBox.Focus(FocusState.Keyboard);
+    }
+
+    /// <inheritdoc />
+    protected override void OnViewModelChanged()
+    {
+        Bindings.Update();
+        ViewModel.PropertyChanged += OnPropertyChanged;
+    }
+
+    private static ListViewItem? FindRow(DependencyObject? element)
+    {
+        while (element is not null and not ListViewItem)
+        {
+            element = VisualTreeHelper.GetParent(element);
+        }
+
+        return element as ListViewItem;
+    }
+
+    private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.SelectedNode) && ViewModel.SelectedNode is { } node)
+        {
+            TestList.ScrollIntoView(node);
+        }
+    }
+
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ViewModel.SelectedNode = TestList.SelectedItem as TestNode;
+    }
+
+    /// <summary>Selects the row below the pointer, so that the context menu acts on it.</summary>
+    private void OnTreeRightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (TestList.ItemFromContainer(FindRow(e.OriginalSource as DependencyObject)) is TestNode node)
+        {
+            ViewModel.SelectedNode = node;
+        }
+    }
+
+    private void OnArrowTapped(object sender, TappedRoutedEventArgs e)
+    {
+        Toggle(sender);
+    }
+
+    private void OnRowDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (ViewModel.SelectedNode is { Test: not null })
+        {
+            ViewModel.OpenSource.Command.Execute(null);
+        }
+        else
+        {
+            Toggle(sender);
+        }
+    }
+
+    private void Toggle(object sender)
+    {
+        if (TestList.ItemFromContainer(FindRow(sender as DependencyObject)) is TestNode node)
+        {
+            ViewModel.SetExpanded(node, !node.IsExpanded);
+        }
+    }
+
+    private void OnTreeKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (ViewModel.SelectedNode is not { } node || e.Key is not (VirtualKey.Left or VirtualKey.Right))
+        {
+            return;
+        }
+
+        e.Handled = true;
+
+        if (e.Key is VirtualKey.Right)
+        {
+            ViewModel.SetExpanded(node, true);
+        }
+        else if (node.IsExpanded)
+        {
+            ViewModel.SetExpanded(node, false);
+        }
+        else if (node.Parent is { } parent)
+        {
+            ViewModel.SelectedNode = parent;
+        }
+    }
+}

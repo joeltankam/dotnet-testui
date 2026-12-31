@@ -1,0 +1,162 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:TestUI.Desktop"
+             xmlns:p="using:TestUI.Presentation"
+             xmlns:tree="using:TestUI.Presentation.Tree"
+             x:Class="TestUI.Desktop.DetailsView"
+             x:DataType="p:MainViewModel">
+
+  <UserControl.Resources>
+    <DataTemplate x:Key="DetailsButton" DataType="p:UserAction">
+      <Button Command="{Binding Command}" Classes="subtle" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <local:LineIcon Data="{Binding Icon, Converter={x:Static local:Converters.Icon}}" />
+          <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <!-- A test in the summary of a group. -->
+    <DataTemplate x:Key="TestLink" DataType="tree:TestNode">
+      <Button Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding AccessibleName}"
+              Command="{Binding $parent[UserControl].((p:MainViewModel)DataContext).Details.SelectTest}" CommandParameter="{Binding}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <local:StatusIcon Status="{Binding Status}" Margin="0,0,10,0" />
+          <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+          <TextBlock Grid.Column="2" Text="{Binding DurationText}" Classes="caption" Margin="10,0,0,0" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Border Classes="pane">
+    <Panel>
+      <StackPanel IsVisible="{Binding !Details.IsVisible}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="16">
+        <local:LineIcon Data="{StaticResource IconTests}" Width="32" Height="32" Foreground="{DynamicResource TertiaryTextBrush}" />
+        <TextBlock Text="{x:Static p:Strings.DetailsEmpty}" Classes="secondary" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <ScrollViewer Name="Scroll" IsVisible="{Binding Details.IsVisible}">
+        <StackPanel Margin="20,16,20,20" Spacing="12">
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Details.Subtitle}" IsVisible="{Binding Details.HasSubtitle}" Classes="caption" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="{Binding Details.Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+              <local:StatusIcon Status="{Binding Details.Status}" Width="16" Height="16" />
+              <TextBlock Name="DetailsSummary" Text="{Binding Details.Summary}" VerticalAlignment="Center" />
+              <ItemsControl ItemsSource="{Binding Details.Categories}" Margin="8,0,0,0">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="x:String">
+                    <Border Classes="tag"><TextBlock Text="{Binding}" Classes="caption" /></Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+
+          <WrapPanel Margin="-10,-4,0,-4">
+            <ContentControl Content="{Binding RunSelected}" ContentTemplate="{StaticResource DetailsButton}" />
+            <ContentControl Content="{Binding OpenSource}" ContentTemplate="{StaticResource DetailsButton}" />
+            <ContentControl Content="{Binding CopyDetails}" ContentTemplate="{StaticResource DetailsButton}" />
+            <ContentControl Content="{Binding RunUntilFailure}" ContentTemplate="{StaticResource DetailsButton}" />
+          </WrapPanel>
+
+          <!-- Failure, or reason of a skipped test. -->
+          <Border Classes="card" Classes.failure="{Binding Details.IsFailure}" IsVisible="{Binding Details.HasMessage}">
+            <SelectableTextBlock Name="DetailsMessage" Text="{Binding Details.Message}" Classes="code" Margin="16,12" />
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding Details.HasComparison}">
+            <StackPanel>
+              <Border Classes="header">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <TextBlock Text="{x:Static p:Strings.DetailsComparison}" Classes="strong" />
+                  <TextBlock Classes="caption" Foreground="{DynamicResource StatusPassedBrush}"><Run Text="&#x2212; " /><Run Text="{x:Static p:Strings.DetailsExpected}" /></TextBlock>
+                  <TextBlock Classes="caption" Foreground="{DynamicResource StatusFailedBrush}"><Run Text="+ " /><Run Text="{x:Static p:Strings.DetailsActual}" /></TextBlock>
+                </StackPanel>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Details.Comparison}" Margin="0,8">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="p:DiffLine">
+                    <Border Classes="line" Classes.expected="{Binding Kind, Converter={x:Static local:Converters.IsExpected}}" Classes.actual="{Binding Kind, Converter={x:Static local:Converters.IsActual}}">
+                      <Grid ColumnDefinitions="20,*">
+                        <TextBlock Text="{Binding Marker}" Classes="code marker" />
+                        <SelectableTextBlock Grid.Column="1" Classes="code"><Run Text="{Binding Start}" /><Run Text="{Binding Changed}" FontWeight="Bold" /><Run Text="{Binding End}" /></SelectableTextBlock>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding Details.HasSource}">
+            <StackPanel>
+              <Border Classes="header" Padding="16,5,8,5">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="subtle link" Content="{Binding Details.SourceTitle}" Command="{Binding OpenSource.Command}" ToolTip.Tip="{Binding OpenSource.ToolTip}" />
+                  <TextBlock Text="{x:Static p:Strings.DetailsSource}" Classes="strong" />
+                </DockPanel>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Details.Source}" Margin="0,8">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="p:CodeLine">
+                    <Border Classes="line" Classes.highlighted="{Binding IsHighlighted}" Padding="8,0,16,0">
+                      <Grid ColumnDefinitions="36,16,*">
+                        <TextBlock Text="{Binding Number}" Classes="code" TextAlignment="Right" Foreground="{DynamicResource TertiaryTextBrush}" />
+                        <SelectableTextBlock Grid.Column="2" Text="{Binding Text}" Classes="code" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding Details.HasStackTrace}">
+            <StackPanel>
+              <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsStackTrace}" Classes="strong" /></Border>
+              <ItemsControl ItemsSource="{Binding Details.StackTrace}" Margin="0,8">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="p:StackFrame">
+                    <Border Padding="16,1,8,1">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="subtle link" FontSize="12" Content="{Binding File}" Command="{Binding Open}" IsVisible="{Binding HasFile}" />
+                        <SelectableTextBlock Text="{Binding Text}" Classes="code" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding Details.HasOutput}">
+            <StackPanel>
+              <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsOutput}" Classes="strong" /></Border>
+              <SelectableTextBlock Text="{Binding Details.Output}" Classes="code" Margin="16,8,16,12" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding Details.HasFailedTests}">
+            <StackPanel>
+              <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsFailedTests}" Classes="strong" /></Border>
+              <ItemsControl ItemsSource="{Binding Details.FailedTests}" ItemTemplate="{StaticResource TestLink}" Margin="4" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding Details.HasSlowestTests}">
+            <StackPanel>
+              <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsSlowestTests}" Classes="strong" /></Border>
+              <ItemsControl ItemsSource="{Binding Details.SlowestTests}" ItemTemplate="{StaticResource TestLink}" Margin="4" />
+            </StackPanel>
+          </Border>
+
+        </StackPanel>
+      </ScrollViewer>
+    </Panel>
+  </Border>
+</UserControl>

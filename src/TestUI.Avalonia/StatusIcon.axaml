@@ -5,7 +5,7 @@
   <Style Selector="local|StatusIcon">
     <Setter Property="Width" Value="14" />
     <Setter Property="Height" Value="14" />
-    <Setter Property="Foreground" Value="{DynamicResource StatusNeutralBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
     <Setter Property="Template">
       <ControlTemplate>
         <PathIcon Name="PART_Icon" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" Foreground="{TemplateBinding Foreground}" Data="{StaticResource IconNotRun}" />
@@ -64,5 +64,4 @@
   <Style Selector="local|StatusIcon:inconclusive /template/ PathIcon#PART_Icon">
     <Setter Property="Data" Value="{StaticResource IconInconclusive}" />
   </Style>
-
 </Styles>

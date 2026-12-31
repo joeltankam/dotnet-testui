@@ -14,7 +14,9 @@ public sealed class TestTree
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private readonly HashSet<TestStatus> _statuses = [];
-    private string _text = string.Empty;
+    private SearchQuery _query = SearchQuery.Empty;
+    private TestGrouping _grouping;
+    private TestSorting _sorting;
 
     /// <summary>The visible rows.</summary>
     public TestRowCollection Rows { get; } = [];
@@ -25,7 +27,7 @@ public sealed class TestTree
     /// <summary>Number of tests in the tree.</summary>
     public int TestCount => _tests.Count;
 
-    private bool IsFiltered => _text.Length > 0 || _statuses.Count > 0;
+    private bool IsFiltered => !_query.IsEmpty || _statuses.Count > 0;
 
     /// <summary>Number of tests that have a status.</summary>
     public int GetCount(TestStatus status)
@@ -50,6 +52,87 @@ public sealed class TestTree
         }
 
         return _modules.SelectMany(GetGroups).FirstOrDefault(group => group.Path == node.Path);
+    }
+
+    /// <summary>Finds the closest test with one of the statuses after or before a row, among the tests that pass the filter. The search continues at the other end.</summary>
+    public TestNode? FindNext(TestNode? from, bool forward, params IReadOnlyList<TestStatus> statuses)
+    {
+        var tests = _modules.SelectMany(node => node.GetTestNodes()).Where(node => node.IsMatch).ToList();
+
+        if (!forward)
+        {
+            tests.Reverse();
+        }
+
+        var start = from is null ? -1 : tests.IndexOf(from);
+
+        if (start < 0 && from is not null)
+        {
+            // A group: the tests inside it come after the row, the others before.
+            var inside = tests.FindIndex(node => IsBelow(node, from));
+            start = inside < 0 ? -1 : forward ? inside - 1 : tests.FindLastIndex(node => IsBelow(node, from));
+        }
+
+        return tests.Skip(start + 1).Concat(tests.Take(start + 1)).FirstOrDefault(node => statuses.Contains(node.Status));
+
+        static bool IsBelow(TestNode node, TestNode group)
+        {
+            for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+            {
+                if (parent == group)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Expands the parents of a row.</summary>
+    public void Reveal(TestNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+
+        for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+        {
+            SetExpandedCore(parent, true);
+        }
+
+        UpdateRows();
+    }
+
+    /// <summary>Changes the levels and the order of the tree.</summary>
+    public void SetLayout(TestGrouping grouping, TestSorting sorting)
+    {
+        var isRegrouped = _grouping != grouping;
+        _grouping = grouping;
+        _sorting = sorting;
+
+        if (isRegrouped)
+        {
+            foreach (var (key, node) in _modulesByKey.ToList())
+            {
+                Replace(key, node, [.. node.GetTests()]);
+            }
+
+            ApplyFilter();
+        }
+
+        Sort();
+    }
+
+    /// <summary>Puts the rows in order again, after results changed their durations.</summary>
+    public void Sort()
+    {
+        _modules.Sort(_sorting is TestSorting.Duration ? TestNode.CompareDuration : TestNode.CompareName);
+
+        foreach (var node in _modules)
+        {
+            node.SortChildren(_sorting);
+        }
+
+        UpdateRows();
     }
 
     /// <summary>Adds and removes modules, and updates their state.</summary>
@@ -96,11 +179,7 @@ public sealed class TestTree
             return;
         }
 
-        var results = old.GetTests().ToDictionary(test => test.Key, test => _tests[test.Key]);
-        RemoveModule(moduleKey);
-        var node = new TestNode(TestNodeKind.Module, old.Name, parent: null, old.Path) { Note = old.Note };
-        AddTests(node, tests, results);
-        AddModule(moduleKey, node);
+        Replace(moduleKey, old, tests);
         ApplyFilter();
     }
 
@@ -133,19 +212,19 @@ public sealed class TestTree
         {
             AddUnknownTests(unknown);
         }
-        else if (_statuses.Count > 0)
+        else if (_statuses.Count > 0 || _query.UsesStatus)
         {
             ApplyFilter();
         }
     }
 
-    /// <summary>Shows only the tests that contain a text and have one of the statuses. Empty criteria are ignored.</summary>
+    /// <summary>Shows only the tests that match a search and have one of the statuses. Empty criteria are ignored.</summary>
     public void SetFilter(string text, IReadOnlyCollection<TestStatus> statuses)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(statuses);
 
-        _text = text.Trim();
+        _query = SearchQuery.Parse(text);
         _statuses.Clear();
         _statuses.UnionWith(statuses);
         _collapsed.Clear();
@@ -220,10 +299,20 @@ public sealed class TestTree
         }
     }
 
+    private void Replace(ModuleKey key, TestNode old, IReadOnlyList<TestDescriptor> tests)
+    {
+        var results = old.GetTestNodes().ToDictionary(node => node.Test!.Key);
+        RemoveModule(key);
+        var node = new TestNode(TestNodeKind.Module, old.Name, parent: null, old.Path) { Note = old.Note };
+        AddTests(node, tests, results);
+        AddModule(key, node);
+    }
+
     private void AddModule(ModuleKey key, TestNode node)
     {
         _modulesByKey[key] = node;
-        var index = _modules.FindIndex(other => StringComparer.CurrentCultureIgnoreCase.Compare(other.Name, node.Name) > 0);
+        Comparison<TestNode> compare = _sorting is TestSorting.Duration ? TestNode.CompareDuration : TestNode.CompareName;
+        var index = _modules.FindIndex(other => compare(other, node) > 0);
         _modules.Insert(index < 0 ? _modules.Count : index, node);
     }
 
@@ -256,14 +345,19 @@ public sealed class TestTree
 
             var parent = moduleNode;
 
-            if (test.Namespace.Length > 0)
+            if (_grouping is TestGrouping.Category)
+            {
+                parent = GetGroup(TestNodeKind.Category, test.Categories.Count == 0 ? Strings.NoCategory : string.Join(", ", test.Categories.Order(StringComparer.CurrentCultureIgnoreCase)), parent);
+            }
+
+            if (_grouping is TestGrouping.Namespace && test.Namespace.Length > 0)
             {
                 parent = GetGroup(TestNodeKind.Namespace, test.Namespace, parent);
             }
 
             if (test.ClassName.Length > 0)
             {
-                parent = GetGroup(TestNodeKind.Class, test.ClassName, parent);
+                parent = GetGroup(TestNodeKind.Class, test.ClassName, parent, $"{test.Namespace}.{test.ClassName}");
             }
 
             if (test.MethodName.Length > 0 && rowCounts[GetMethodPath(test)] > 1)
@@ -283,11 +377,11 @@ public sealed class TestTree
             node.Initialize(result?.Status ?? TestStatus.NotRun, result?.Duration ?? TimeSpan.Zero);
         }
 
-        moduleNode.SortChildren();
+        moduleNode.SortChildren(_sorting);
 
-        TestNode GetGroup(TestNodeKind kind, string name, TestNode parent)
+        TestNode GetGroup(TestNodeKind kind, string name, TestNode parent, string? identity = null)
         {
-            var path = $"{parent.Path}/{name}";
+            var path = $"{parent.Path}/{identity ?? name}";
 
             if (!groups.TryGetValue(path, out var group))
             {
@@ -324,7 +418,7 @@ public sealed class TestTree
             return !_collapsed.Contains(node.Path);
         }
 
-        return _expanded.Contains(node.Path) || (node.Kind is TestNodeKind.Module or TestNodeKind.Namespace && !_collapsed.Contains(node.Path));
+        return _expanded.Contains(node.Path) || (node.Kind is TestNodeKind.Module or TestNodeKind.Namespace or TestNodeKind.Category && !_collapsed.Contains(node.Path));
     }
 
     private void SetExpandedCore(TestNode node, bool isExpanded)
@@ -369,7 +463,7 @@ public sealed class TestTree
         if (node.Kind is TestNodeKind.Test)
         {
             node.IsMatch = (_statuses.Count == 0 || _statuses.Contains(node.Status))
-                && (_text.Length == 0 || node.SearchText.Contains(_text, StringComparison.OrdinalIgnoreCase));
+                && _query.Matches(node);
             return node.IsMatch;
         }
 

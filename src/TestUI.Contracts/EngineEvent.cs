@@ -8,6 +8,7 @@ namespace TestUI.Contracts;
 [JsonDerivedType(typeof(TestsDiscovered), "testsDiscovered")]
 [JsonDerivedType(typeof(SessionClosed), "sessionClosed")]
 [JsonDerivedType(typeof(RunStarted), "runStarted")]
+[JsonDerivedType(typeof(RunRepeated), "runRepeated")]
 [JsonDerivedType(typeof(ModuleRunStarted), "moduleRunStarted")]
 [JsonDerivedType(typeof(TestsUpdated), "testsUpdated")]
 [JsonDerivedType(typeof(ArtifactProduced), "artifactProduced")]
@@ -69,6 +70,12 @@ public sealed record SessionClosed(SessionId Session) : EngineEvent;
 /// <summary>A run started.</summary>
 public sealed record RunStarted(SessionId Session, RunId Run) : EngineEvent;
 
+/// <summary>Every test passed, and a run until failure starts over.</summary>
+/// <param name="Session">Session of the run.</param>
+/// <param name="Run">The run.</param>
+/// <param name="Iteration">Number of the repetition that starts. The first one, which has no event, is 1.</param>
+public sealed record RunRepeated(SessionId Session, RunId Run, int Iteration) : EngineEvent;
+
 /// <summary>A module started running.</summary>
 /// <param name="Session">Session of the run.</param>
 /// <param name="Module">The module.</param>
@@ -111,7 +118,15 @@ public enum RunOutcome
 }
 
 /// <summary>Answer to <see cref="LoadTestDetails"/>.</summary>
-public sealed record TestDetailsLoaded(SessionId Session, TestDetails Details) : EngineEvent;
+/// <param name="Session">Session of the result.</param>
+/// <param name="Details">The result.</param>
+/// <param name="StackTrace">Lines of the stack trace, with the source files that exist on this computer.</param>
+/// <param name="Source">Code that failed, or code of the test.</param>
+public sealed record TestDetailsLoaded(
+    SessionId Session,
+    TestDetails Details,
+    IReadOnlyList<StackTraceLine> StackTrace,
+    SourceSnippet? Source) : EngineEvent;
 
 /// <summary>An entry was added to the execution log.</summary>
 public sealed record LogWritten(DateTimeOffset Time, LogSeverity Severity, string Source, string Message) : EngineEvent;

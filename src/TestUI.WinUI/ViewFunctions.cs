@@ -3,7 +3,9 @@ using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
+using TestUI.Contracts;
 using TestUI.Presentation;
+using TestUI.Presentation.Tree;
 
 namespace TestUI.WinUI;
 
@@ -27,14 +29,27 @@ internal static class ViewFunctions
             ActionIcon.Open => "\uE8E5",
             ActionIcon.Build => "\uEC7A",
             ActionIcon.Refresh => "\uE72C",
-            ActionIcon.RunAll => "\uEB9D",
-            ActionIcon.Run => "\uE768",
+            ActionIcon.RunAll => "\uE768",
+            ActionIcon.Run => "\uEB9D",
+            ActionIcon.RunFailed => "\uE783",
+            ActionIcon.RunUntilFailure => "\uE8ED",
             ActionIcon.Repeat => "\uE8EE",
             ActionIcon.Stop => "\uE71A",
             ActionIcon.ForceStop => "\uEA39",
-            ActionIcon.Log => "\uE8BC",
+            ActionIcon.Log => "\uE756",
+            ActionIcon.Code => "\uE943",
+            ActionIcon.Copy => "\uE8C8",
+            ActionIcon.Settings => "\uE713",
+            ActionIcon.Group => "\uF168",
+            ActionIcon.Sort => "\uE8CB",
             _ => string.Empty,
         };
+    }
+
+    /// <summary>Selected items are objects, and generated bindings do not convert them.</summary>
+    public static object? ToObject(TestNode? node)
+    {
+        return node;
     }
 
     public static Visibility Not(bool value)
@@ -42,13 +57,54 @@ internal static class ViewFunctions
         return value ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    public static CommandBarDefaultLabelPosition GetLabelPosition(bool showLabels)
+    public static CommandBarLabelPosition GetLabelPosition(bool showLabels)
     {
-        return showLabels ? CommandBarDefaultLabelPosition.Right : CommandBarDefaultLabelPosition.Collapsed;
+        return showLabels ? CommandBarLabelPosition.Default : CommandBarLabelPosition.Collapsed;
+    }
+
+    /// <summary>A button without label keeps the width of a labeled one, unless it has a width of its own.</summary>
+    public static double GetButtonWidth(bool showLabels)
+    {
+        return showLabels ? double.NaN : 44;
+    }
+
+    public static Style GetSeverityStyle(LogSeverity severity)
+    {
+        return (Style)Application.Current.Resources[$"Log{severity}"];
     }
 
     public static string FormatTime(DateTimeOffset time)
     {
         return time.ToString("T", CultureInfo.CurrentCulture);
+    }
+}
+
+/// <summary>Chooses how to show a line of a comparison.</summary>
+public sealed partial class DiffLineTemplateSelector : DataTemplateSelector
+{
+    /// <summary>For lines of both values.</summary>
+    public DataTemplate? Same { get; set; }
+
+    /// <summary>For lines of the expected value.</summary>
+    public DataTemplate? Expected { get; set; }
+
+    /// <summary>For lines of the actual value.</summary>
+    public DataTemplate? Actual { get; set; }
+
+    /// <inheritdoc />
+    protected override DataTemplate? SelectTemplateCore(object item)
+    {
+        return ((DiffLine)item).Kind switch
+        {
+            DiffKind.Expected => Expected,
+            DiffKind.Actual => Actual,
+            _ => Same,
+        };
+    }
+
+    /// <inheritdoc />
+    protected override DataTemplate? SelectTemplateCore(object item, DependencyObject container)
+    {
+        return SelectTemplateCore(item);
     }
 }

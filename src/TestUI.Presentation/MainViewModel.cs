@@ -20,18 +20,21 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private readonly IEngineConnection _engine;
     private readonly IUserInterface _userInterface;
+    private readonly ICodeEditorLauncher _editors;
     private readonly TimeProvider _timeProvider;
     private readonly SessionId _session = SessionId.New();
     private readonly CancellationTokenSource _closing = new();
     private readonly Task _pump;
     private WorkspaceActivity _activity;
-    private int _sourceCount;
+    private IReadOnlyList<string> _sources = [];
+    private int _iteration;
     private long _runStartedAt;
     private TimeSpan _elapsed;
     private bool _hasRun;
     private bool _isRunning;
     private bool _isStopping;
     private bool _isLogVisible;
+    private bool _isSettingsOpen;
     private bool _showLabels = true;
     private int _errorCount;
     private int _runTotal;
@@ -40,32 +43,67 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private TestNode? _selectedNode;
 
     /// <summary>Creates the view model and starts to listen to the engine.</summary>
-    public MainViewModel(IEngineConnection engine, IUserInterface userInterface, TimeProvider timeProvider)
+    /// <param name="engine">Finds and runs the tests.</param>
+    /// <param name="userInterface">The window.</param>
+    /// <param name="settings">Preferences of the user.</param>
+    /// <param name="editors">Opens source files.</param>
+    /// <param name="timeProvider">Source of time.</param>
+    public MainViewModel(IEngineConnection engine, IUserInterface userInterface, ISettingsStore settings, ICodeEditorLauncher editors, TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(userInterface);
+
         _engine = engine;
         _userInterface = userInterface;
+        _editors = editors;
         _timeProvider = timeProvider;
+        Settings = new SettingsViewModel(settings, editors, userInterface.ApplyTheme, OpenRecentAsync);
+        Details = new DetailsViewModel(OpenSourceAsync, Select);
+        Groupings =
+        [
+            new MenuOption(Strings.GroupByNamespace, () => SetLayout(TestGrouping.Namespace, Settings.Current.Sorting)),
+            new MenuOption(Strings.GroupByClass, () => SetLayout(TestGrouping.Class, Settings.Current.Sorting)),
+            new MenuOption(Strings.GroupByCategory, () => SetLayout(TestGrouping.Category, Settings.Current.Sorting)),
+        ];
+        Sortings =
+        [
+            new MenuOption(Strings.SortByName, () => SetLayout(Settings.Current.Grouping, TestSorting.Name)),
+            new MenuOption(Strings.SortByDuration, () => SetLayout(Settings.Current.Grouping, TestSorting.Duration)),
+        ];
 
         Open = Create(Strings.ActionOpen, ActionIcon.Open, "Ctrl+O", OpenAsync);
-        Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsIdle && _sourceCount > 0);
-        Refresh = Create(Strings.ActionRefresh, ActionIcon.Refresh, "F5", () => SendAsync(new RefreshTests()), () => IsIdle && _sourceCount > 0);
+        Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsIdle && _sources.Count > 0);
+        Refresh = Create(Strings.ActionRefresh, ActionIcon.Refresh, "F5", () => SendAsync(new RefreshTests()), () => IsIdle && _sources.Count > 0);
         RunAll = Create(Strings.ActionRunAll, ActionIcon.RunAll, "Ctrl+Shift+R", () => SendAsync(new StartRun(_session, TestSelection.All)), () => IsIdle && Tree.TestCount > 0);
-        RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", RunSelectedAsync, () => IsIdle && SelectedNode is { TestCount: > 0 });
+        RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", () => RunSelectedAsync(untilFailure: false), () => IsIdle && SelectedNode is { TestCount: > 0 });
+        RunFailed = Create(Strings.ActionRunFailed, ActionIcon.RunFailed, "Ctrl+Shift+F", RunFailedAsync, () => IsIdle && HasFailures);
+        RunUntilFailure = Create(Strings.ActionRunUntilFailure, ActionIcon.RunUntilFailure, string.Empty, () => RunSelectedAsync(untilFailure: true), () => IsIdle && SelectedNode is { TestCount: > 0 });
         Repeat = Create(Strings.ActionRepeat, ActionIcon.Repeat, "Ctrl+T", () => SendAsync(new RepeatRun(_session)), () => IsIdle && _hasRun);
         Stop = Create(Strings.ActionStop, ActionIcon.Stop, "Ctrl+.", StopAsync, () => IsBusy);
+        NextFailure = new UserAction(Strings.ActionNextFailure, ActionIcon.None, "F8", new RelayCommand(() => SelectFailure(forward: true), () => HasFailures));
+        PreviousFailure = new UserAction(Strings.ActionPreviousFailure, ActionIcon.None, "Shift+F8", new RelayCommand(() => SelectFailure(forward: false), () => HasFailures));
+        OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => OpenSourceAsync(Details.SourceLocation!), () => Details.SourceLocation is not null);
+        CopyName = Create(Strings.ActionCopyName, ActionIcon.Copy, string.Empty, () => userInterface.CopyAsync(Details.GetFullName()), () => SelectedNode is not null);
+        CopyDetails = Create(Strings.ActionCopyDetails, ActionIcon.Copy, "Ctrl+Shift+C", () => userInterface.CopyAsync(Details.GetText()), () => SelectedNode is not null);
+        CloseAll = Create(Strings.ActionCloseAll, ActionIcon.None, "Ctrl+Shift+W", () => SendAsync(new CloseSources()), () => IsIdle && _sources.Count > 0);
+        ClearRecentFiles = Create(Strings.ActionClearRecentFiles, Settings.ClearRecentFiles);
+        ClearFilter = Create(Strings.ClearFilter, ResetFilter);
+        OpenSettings = new UserAction(Strings.ActionSettings, ActionIcon.Settings, "Ctrl+,", new RelayCommand(() => IsSettingsOpen = true));
+        CloseSettings = Create(Strings.SettingsBack, () => IsSettingsOpen = false);
         ExpandAll = Create(Strings.ActionExpandAll, () => ChangeTree(() => Tree.SetAllExpanded(true)));
         CollapseAll = Create(Strings.ActionCollapseAll, () => ChangeTree(() => Tree.SetAllExpanded(false)));
         ToggleLog = new UserAction(Strings.ActionLog, ActionIcon.Log, "Ctrl+L", new RelayCommand(() => IsLogVisible = !IsLogVisible));
         Exit = Create(Strings.ActionExit, userInterface.Close);
         Documentation = Create(Strings.ActionDocumentation, ActionIcon.None, string.Empty, () => userInterface.OpenUriAsync(_repository));
         ReportProblem = Create(Strings.ActionReportProblem, ActionIcon.None, string.Empty, () => userInterface.OpenUriAsync(new Uri(_repository, "dotnet-testui/issues")));
-        About = Create(Strings.ActionAbout, ActionIcon.None, string.Empty, userInterface.ShowAboutAsync);
+        About = Create(Strings.ActionAbout, () => IsSettingsOpen = true);
         Counters =
         [
             .. new[] { TestStatus.Passed, TestStatus.Failed, TestStatus.Skipped, TestStatus.Aborted, TestStatus.Inconclusive, TestStatus.NotRun }
                 .Select(status => new StatusCounter(status, ApplyFilter)),
         ];
 
+        ApplyLayout();
+        _ = Settings.LoadEditorsAsync();
         _pump = Task.Run(PumpAsync);
     }
 
@@ -73,7 +111,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public TestTree Tree { get; } = new();
 
     /// <summary>Details of the selected row.</summary>
-    public DetailsViewModel Details { get; } = new();
+    public DetailsViewModel Details { get; }
+
+    /// <summary>Preferences and recent files.</summary>
+    public SettingsViewModel Settings { get; }
+
+    /// <summary>Choices of levels of the tree.</summary>
+    public IReadOnlyList<MenuOption> Groupings { get; }
+
+    /// <summary>Choices of order of the tree.</summary>
+    public IReadOnlyList<MenuOption> Sortings { get; }
 
     /// <summary>Counters of the tests by status.</summary>
     public IReadOnlyList<StatusCounter> Counters { get; }
@@ -95,6 +142,42 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Runs the tests of the selected row.</summary>
     public UserAction RunSelected { get; }
+
+    /// <summary>Runs the tests whose last result is a failure.</summary>
+    public UserAction RunFailed { get; }
+
+    /// <summary>Runs the tests of the selected row until one fails.</summary>
+    public UserAction RunUntilFailure { get; }
+
+    /// <summary>Selects the next failed test.</summary>
+    public UserAction NextFailure { get; }
+
+    /// <summary>Selects the previous failed test.</summary>
+    public UserAction PreviousFailure { get; }
+
+    /// <summary>Opens the source of the selected test.</summary>
+    public UserAction OpenSource { get; }
+
+    /// <summary>Copies the full name of the selected row.</summary>
+    public UserAction CopyName { get; }
+
+    /// <summary>Copies everything about the selected row.</summary>
+    public UserAction CopyDetails { get; }
+
+    /// <summary>Closes every source.</summary>
+    public UserAction CloseAll { get; }
+
+    /// <summary>Forgets the recent files.</summary>
+    public UserAction ClearRecentFiles { get; }
+
+    /// <summary>Shows every test again.</summary>
+    public UserAction ClearFilter { get; }
+
+    /// <summary>Shows the settings page.</summary>
+    public UserAction OpenSettings { get; }
+
+    /// <summary>Goes back to the tests.</summary>
+    public UserAction CloseSettings { get; }
 
     /// <summary>Repeats the last run.</summary>
     public UserAction Repeat { get; }
@@ -120,8 +203,17 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Opens the list of issues.</summary>
     public UserAction ReportProblem { get; }
 
-    /// <summary>Shows the version.</summary>
+    /// <summary>Shows the version, on the settings page.</summary>
     public UserAction About { get; }
+
+    /// <summary>Every action, for the keyboard shortcuts.</summary>
+    public IReadOnlyList<UserAction> Actions =>
+    [
+        Open, CloseAll, OpenSettings, Exit,
+        ExpandAll, CollapseAll, NextFailure, PreviousFailure, ToggleLog,
+        RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, Build, Refresh, OpenSource, CopyName, CopyDetails,
+        Documentation, ReportProblem, About,
+    ];
 
     /// <summary>The selected row.</summary>
     public TestNode? SelectedNode
@@ -133,7 +225,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 Details.Show(value);
                 RequestDetails();
-                RunSelected.Command.NotifyCanExecuteChanged();
+                NotifyCommands();
             }
         }
     }
@@ -152,7 +244,28 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>Whether nothing was opened yet.</summary>
-    public bool IsEmpty => _sourceCount == 0 && _activity is WorkspaceActivity.Idle;
+    public bool IsEmpty => _sources.Count == 0 && _activity is WorkspaceActivity.Idle;
+
+    /// <summary>Whether tests exist, but the filter hides all of them.</summary>
+    public bool HasNoMatch => Tree.TestCount > 0 && Tree.Rows.Count == 0;
+
+    /// <summary>Whether the settings page covers the tests.</summary>
+    public bool IsSettingsOpen
+    {
+        get => _isSettingsOpen;
+        set => SetProperty(ref _isSettingsOpen, value);
+    }
+
+    /// <summary>Name of the opened source.</summary>
+    public string SourceTitle => _sources.Count switch
+    {
+        0 => string.Empty,
+        1 => Path.GetFileName(_sources[0]),
+        _ => string.Format(CultureInfo.CurrentCulture, Strings.SeveralSources, Path.GetFileName(_sources[0]), _sources.Count - 1),
+    };
+
+    /// <summary>Title of the window.</summary>
+    public string WindowTitle => _sources.Count == 0 ? "TestUI" : string.Format(CultureInfo.CurrentCulture, Strings.WindowTitle, SourceTitle);
 
     /// <summary>Whether tests are running.</summary>
     public bool IsRunning => _isRunning;
@@ -162,6 +275,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Finished part of the run, from 0 to 100.</summary>
     public double Progress { get; private set; }
+
+    /// <summary>Proportions of the results.</summary>
+    public ResultSummary Results { get; private set; }
 
     /// <summary>Whether a test failed in the current results.</summary>
     public bool HasFailures { get; private set; }
@@ -179,6 +295,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         WorkspaceActivity.Building => Strings.ActivityBuilding,
         WorkspaceActivity.Discovering => Strings.ActivityDiscovering,
         _ when _isStopping => Strings.ActivityStopping,
+        _ when _isRunning && _iteration > 1 => string.Format(CultureInfo.CurrentCulture, Strings.ActivityRepeating, _iteration),
         _ when _isRunning => Strings.ActivityRunning,
         _ => Strings.ActivityIdle,
     };
@@ -291,7 +408,43 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         await OpenFilesAsync(await _userInterface.PickFilesAsync().ConfigureAwait(true)).ConfigureAwait(true);
     }
 
-    private Task RunSelectedAsync()
+    private Task OpenRecentAsync(string path)
+    {
+        if (File.Exists(path))
+        {
+            return OpenFilesAsync([path]);
+        }
+
+        AddLog(new LogWritten(_timeProvider.GetLocalNow(), LogSeverity.Error, Path.GetFileName(path), string.Format(CultureInfo.CurrentCulture, Strings.FileMissing, path)));
+
+        return Task.CompletedTask;
+    }
+
+    private async Task OpenSourceAsync(SourceLocation location)
+    {
+        if (Settings.EditorIndex < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await _editors.OpenAsync(Settings.Editors[Settings.EditorIndex].Id, location).ConfigureAwait(true);
+        }
+        catch (InvalidOperationException exception)
+        {
+            AddLog(new LogWritten(_timeProvider.GetLocalNow(), LogSeverity.Error, Strings.SettingsEditor, exception.Message));
+        }
+    }
+
+    private Task RunFailedAsync()
+    {
+        var failed = Tree.Modules.SelectMany(node => node.GetTestNodes()).Where(node => node.Status is TestStatus.Failed or TestStatus.Aborted);
+
+        return SendAsync(new StartRun(_session, new TestSelection([], [.. failed.Select(node => node.Test!.Key)])));
+    }
+
+    private Task RunSelectedAsync(bool untilFailure)
     {
         if (SelectedNode is not { } node)
         {
@@ -301,7 +454,50 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         var tests = node.GetTests().Select(test => test.Key).ToList();
         var selection = node.Kind is TestNodeKind.Module ? new TestSelection([tests[0].Module], []) : new TestSelection([], tests);
 
-        return SendAsync(new StartRun(_session, selection));
+        return SendAsync(new StartRun(_session, selection, untilFailure));
+    }
+
+    private void SelectFailure(bool forward)
+    {
+        if (Tree.FindNext(SelectedNode, forward, TestStatus.Failed, TestStatus.Aborted) is { } node)
+        {
+            Select(node);
+        }
+    }
+
+    private void Select(TestNode node)
+    {
+        // A list of results can name a test that the filter hides.
+        if (!node.IsMatch)
+        {
+            ResetFilter();
+        }
+
+        ChangeTree(() => Tree.Reveal(node));
+        SelectedNode = node;
+    }
+
+    private void SetLayout(TestGrouping grouping, TestSorting sorting)
+    {
+        Settings.Change(settings => settings with { Grouping = grouping, Sorting = sorting });
+        ApplyLayout();
+    }
+
+    private void ApplyLayout()
+    {
+        var (grouping, sorting) = (Settings.Current.Grouping, Settings.Current.Sorting);
+
+        for (var index = 0; index < Groupings.Count; index++)
+        {
+            Groupings[index].IsSelected = index == (int)grouping;
+        }
+
+        for (var index = 0; index < Sortings.Count; index++)
+        {
+            Sortings[index].IsSelected = index == (int)sorting;
+        }
+
+        ChangeTree(() => Tree.SetLayout(grouping, sorting));
     }
 
     private async Task StopAsync()
@@ -318,6 +514,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             NotifyActivity();
             await SendAsync(new StopRun(_session, force)).ConfigureAwait(true);
         }
+    }
+
+    private void ResetFilter()
+    {
+        foreach (var counter in Counters)
+        {
+            counter.IsActive = false;
+        }
+
+        SearchText = string.Empty;
     }
 
     private void ApplyFilter()
@@ -393,8 +599,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         {
             case WorkspaceChanged changed:
                 _activity = changed.Activity;
-                _sourceCount = changed.Sources.Count;
+                SetSources(changed.Sources);
                 ChangeTree(() => Tree.SetModules(changed.Modules));
+                UpdateCounters();
                 NotifyActivity();
                 break;
             case TestsDiscovered discovered:
@@ -405,8 +612,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                 _runStartedAt = _timeProvider.GetTimestamp();
                 _hasRun = true;
                 _runTotal = 0;
+                _iteration = 1;
                 SetRunning(true);
                 UpdateElapsed();
+                break;
+            case RunRepeated repeated when repeated.Session == _session:
+                _iteration = repeated.Iteration;
+                _runTotal = 0;
+                OnPropertyChanged(nameof(StatusMessage));
                 break;
             case ModuleRunStarted started when started.Session == _session:
                 _backend = started.Backend;
@@ -418,16 +631,46 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             case RunFinished finished when finished.Session == _session:
                 _elapsed = finished.Duration;
                 SetRunning(false);
+                ChangeTree(Tree.Sort);
                 UpdateCounters();
                 OnPropertyChanged(nameof(ElapsedText));
                 break;
             case TestDetailsLoaded loaded when loaded.Session == _session:
-                Details.SetDetails(loaded.Details);
+                Details.SetDetails(loaded);
+                OpenSource.Command.NotifyCanExecuteChanged();
                 break;
             case LogWritten written:
                 AddLog(written);
                 break;
         }
+    }
+
+    private void SetSources(IReadOnlyList<string> sources)
+    {
+        var added = sources.Except(_sources).ToList();
+
+        if (added.Count > 0)
+        {
+            Settings.AddRecentFiles(added);
+        }
+        else if (sources.Count == _sources.Count)
+        {
+            return;
+        }
+
+        _sources = sources;
+
+        if (sources.Count == 0)
+        {
+            _hasRun = false;
+            _backend = string.Empty;
+            ResetFilter();
+            OnPropertyChanged(nameof(Backend));
+            OnPropertyChanged(nameof(ElapsedText));
+        }
+
+        OnPropertyChanged(nameof(SourceTitle));
+        OnPropertyChanged(nameof(WindowTitle));
     }
 
     private void Apply(IReadOnlyList<TestUpdate> updates)
@@ -457,6 +700,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         SelectedNode = selected;
+        OnPropertyChanged(nameof(HasNoMatch));
     }
 
     private void SetRunning(bool isRunning)
@@ -486,7 +730,13 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         var waiting = Tree.GetCount(TestStatus.Pending) + Tree.GetCount(TestStatus.Running);
         _runTotal = Math.Max(_runTotal, waiting);
         Progress = !_hasRun ? 0 : _isRunning && _runTotal > 0 ? 100.0 * (_runTotal - waiting) / _runTotal : _isRunning ? 0 : 100;
-        HasFailures = Tree.GetCount(TestStatus.Failed) + Tree.GetCount(TestStatus.Aborted) > 0;
+        Results = new ResultSummary(
+            Tree.GetCount(TestStatus.Passed),
+            Tree.GetCount(TestStatus.Failed) + Tree.GetCount(TestStatus.Aborted),
+            Tree.GetCount(TestStatus.Skipped) + Tree.GetCount(TestStatus.Inconclusive),
+            Tree.GetCount(TestStatus.NotRun) + waiting);
+        HasFailures = Results.Failed > 0;
+        OnPropertyChanged(nameof(Results));
         OnPropertyChanged(nameof(Progress));
         OnPropertyChanged(nameof(HasFailures));
         OnPropertyChanged(nameof(TotalText));
@@ -506,7 +756,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void NotifyCommands()
     {
-        foreach (var action in new[] { Build, Refresh, RunAll, RunSelected, Repeat, Stop })
+        foreach (var action in new[] { Build, Refresh, RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, NextFailure, PreviousFailure, OpenSource, CopyName, CopyDetails, CloseAll })
         {
             action.Command.NotifyCanExecuteChanged();
         }

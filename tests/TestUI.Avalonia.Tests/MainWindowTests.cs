@@ -35,7 +35,7 @@ internal sealed class MainWindowTests
     public void ShowWindow()
     {
         _window = new MainWindow();
-        _viewModel = new MainViewModel(new SampleEngine(), _window, TimeProvider.System);
+        _viewModel = new MainViewModel(new SampleEngine(), _window, new SampleSettings(), new SampleEditors(), TimeProvider.System);
         _window.DataContext = _viewModel;
         _window.Show();
     }
@@ -63,7 +63,7 @@ internal sealed class MainWindowTests
 
         var rows = _window.GetVisualDescendants().OfType<ListBoxItem>().Count(row => row.IsVisible);
         Assert.That(rows, Is.GreaterThan(10));
-        Assert.That(_window.FindControl<SelectableTextBlock>("DetailsMessage")!.Text, Is.EqualTo("The total does not include taxes."));
+        Assert.That(Find<SelectableTextBlock>("DetailsMessage").Text, Does.StartWith("The receipt is wrong."));
         SaveScreenshot($"avalonia-{theme.ToLowerInvariant()}");
     }
 
@@ -73,10 +73,10 @@ internal sealed class MainWindowTests
         await ShowRunAsync();
         Assert.That(GetToolbarLabels(), Does.Contain("Run all"));
 
-        _window.Width = 640;
+        _window.Width = 700;
         await WaitUntilAsync(() => GetToolbarLabels().Count == 0);
 
-        Assert.That(_window.FindControl<StackPanel>("Toolbar")!.GetVisualDescendants().OfType<PathIcon>().Count(), Is.EqualTo(7));
+        Assert.That(Find<StackPanel>("Toolbar").GetVisualDescendants().OfType<LineIcon>().Count(), Is.EqualTo(10));
         SaveScreenshot("avalonia-compact");
     }
 
@@ -88,7 +88,7 @@ internal sealed class MainWindowTests
         var group = _viewModel.Tree.Rows[2];
         _viewModel.SelectedNode = group;
         Dispatcher.UIThread.RunJobs();
-        _window.FindControl<ListBox>("TestList")!.ContainerFromItem(group)!.Focus();
+        Find<ListBox>("TestList").ContainerFromItem(group)!.Focus();
 
         _window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
         var expanded = group.IsExpanded;
@@ -96,6 +96,52 @@ internal sealed class MainWindowTests
 
         Assert.That(expanded, Is.True);
         Assert.That(group.IsExpanded, Is.False);
+    }
+
+    [AvaloniaTest]
+    public async Task Details_ShouldBeBelowTheTree_WhenTheWindowIsVeryNarrow()
+    {
+        await ShowRunAsync();
+
+        _window.Width = 560;
+        await WaitUntilAsync(() => Find<ScrollViewer>("Scroll").Bounds.Width > 400);
+
+        var tree = Find<ListBox>("TestList").TranslatePoint(default, _window);
+        var details = Find<ScrollViewer>("Scroll").TranslatePoint(default, _window);
+        Assert.That(details!.Value.Y, Is.GreaterThan(tree!.Value.Y));
+        SaveScreenshot("avalonia-stacked");
+    }
+
+    [AvaloniaTest]
+    public async Task Group_ShouldListItsFailedAndSlowestTests()
+    {
+        await ShowRunAsync();
+
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.That(_viewModel.Details.HasFailedTests, Is.True);
+        SaveScreenshot("avalonia-group");
+    }
+
+    [AvaloniaTest]
+    public void Settings_ShouldReplaceTheTests_UntilEscapeIsPressed()
+    {
+        _viewModel.OpenSettings.Command.Execute(null);
+        SaveScreenshot("avalonia-settings");
+        Assert.That(Find<StackPanel>("Toolbar").IsEffectivelyVisible, Is.False);
+
+        _window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+
+        Assert.That(Find<StackPanel>("Toolbar").IsEffectivelyVisible, Is.True);
+    }
+
+    private T Find<T>(string name)
+        where T : Control
+    {
+        Dispatcher.UIThread.RunJobs();
+
+        return _window.GetVisualDescendants().OfType<T>().First(control => control.Name == name);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
@@ -128,7 +174,7 @@ internal sealed class MainWindowTests
 
     private List<string?> GetToolbarLabels()
     {
-        return [.. _window.FindControl<StackPanel>("Toolbar")!.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)];
+        return [.. Find<StackPanel>("Toolbar").GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)];
     }
 
     private void SaveScreenshot(string name)

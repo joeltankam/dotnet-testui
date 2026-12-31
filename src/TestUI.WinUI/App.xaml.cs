@@ -12,6 +12,8 @@ public sealed partial class App : Application
     /// <summary>Creates the application.</summary>
     public App()
     {
+        CrashLog.Start();
+        UnhandledException += (_, e) => CrashLog.Write(e.Exception);
         InitializeComponent();
     }
 

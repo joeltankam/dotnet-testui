@@ -15,6 +15,9 @@ public enum TestNodeKind
     /// <summary>A namespace.</summary>
     Namespace,
 
+    /// <summary>A set of categories.</summary>
+    Category,
+
     /// <summary>A test class.</summary>
     Class,
 
@@ -53,6 +56,7 @@ public sealed class TestNode : ObservableObject
         Name = name;
         Parent = parent;
         Path = path;
+        ModuleName = parent?.ModuleName ?? name;
         Depth = parent is null ? 0 : parent.Depth + 1;
     }
 
@@ -118,6 +122,9 @@ public sealed class TestNode : ObservableObject
     /// <summary>Whether the node is one of the visible rows.</summary>
     internal bool IsVisible => IsMatch && (Parent is null || (Parent.IsExpanded && Parent.IsVisible));
 
+    /// <summary>Name of the module that contains the node.</summary>
+    internal string ModuleName { get; }
+
     /// <summary>Text that a search looks into.</summary>
     internal string SearchText { get; set; } = string.Empty;
 
@@ -138,6 +145,12 @@ public sealed class TestNode : ObservableObject
         return _children.SelectMany(child => child.GetTests());
     }
 
+    /// <summary>The row of every test at or below the node, in the order of the tree.</summary>
+    internal IEnumerable<TestNode> GetTestNodes()
+    {
+        return Kind is TestNodeKind.Test ? [this] : _children.SelectMany(child => child.GetTestNodes());
+    }
+
     /// <summary>Returns the accessible name, which WinUI announces for a row.</summary>
     public override string ToString()
     {
@@ -149,18 +162,26 @@ public sealed class TestNode : ObservableObject
         _children.Add(child);
     }
 
-    internal void SortChildren()
+    internal void SortChildren(TestSorting sorting)
     {
-        _children.Sort(static (left, right) =>
-        {
-            var byName = StringComparer.CurrentCultureIgnoreCase.Compare(left.Name, right.Name);
-            return byName != 0 ? byName : string.CompareOrdinal(left.Path, right.Path);
-        });
+        _children.Sort(sorting is TestSorting.Duration ? CompareDuration : CompareName);
 
         foreach (var child in _children)
         {
-            child.SortChildren();
+            child.SortChildren(sorting);
         }
+    }
+
+    internal static int CompareName(TestNode left, TestNode right)
+    {
+        var byName = StringComparer.CurrentCultureIgnoreCase.Compare(left.Name, right.Name);
+        return byName != 0 ? byName : string.CompareOrdinal(left.Path, right.Path);
+    }
+
+    internal static int CompareDuration(TestNode left, TestNode right)
+    {
+        var byDuration = right.Duration.CompareTo(left.Duration);
+        return byDuration != 0 ? byDuration : CompareName(left, right);
     }
 
     /// <summary>Sets the state of a new test and adds it to its groups, without notification.</summary>

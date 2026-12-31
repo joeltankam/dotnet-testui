@@ -41,7 +41,7 @@ public sealed class AppHost : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(activate);
 
         var engine = new TestEngine(new DotnetTestArgumentParser(), new DotnetProjectTools(), [new JsonRpcBackend(), new RelayBackend(), new VSTestBackend()], TimeProvider.System);
-        var host = new AppHost(new MainViewModel(engine, userInterface, TimeProvider.System), userInterface, request.WorkingDirectory, activate);
+        var host = new AppHost(new MainViewModel(engine, userInterface, new SettingsStore(SettingsStore.DefaultFile), new CodeEditorLauncher(), TimeProvider.System), userInterface, request.WorkingDirectory, activate);
         host.Launch(request);
 
         return host;

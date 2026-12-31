@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ActionOpen" xml:space="preserve">
-    <value>Open…</value>
+    <value>Open</value>
   </data>
   <data name="ActionBuild" xml:space="preserve">
     <value>Build</value>
@@ -147,9 +147,6 @@
   <data name="Search" xml:space="preserve">
     <value>Search tests</value>
   </data>
-  <data name="DetailsMessage" xml:space="preserve">
-    <value>Message</value>
-  </data>
   <data name="DetailsExpected" xml:space="preserve">
     <value>Expected</value>
   </data>
@@ -170,5 +167,143 @@
   </data>
   <data name="FilePickerType" xml:space="preserve">
     <value>Solutions, projects and test assemblies</value>
+  </data>
+  <data name="ActionCloseAll" xml:space="preserve">
+    <value>Close all</value>
+  </data>
+  <data name="ActionRunFailed" xml:space="preserve">
+    <value>Run failed</value>
+  </data>
+  <data name="ActionRunUntilFailure" xml:space="preserve">
+    <value>Run until failure</value>
+  </data>
+  <data name="ActionNextFailure" xml:space="preserve">
+    <value>Next failure</value>
+  </data>
+  <data name="ActionPreviousFailure" xml:space="preserve">
+    <value>Previous failure</value>
+  </data>
+  <data name="ActionOpenSource" xml:space="preserve">
+    <value>Open in editor</value>
+  </data>
+  <data name="ActionCopyName" xml:space="preserve">
+    <value>Copy name</value>
+  </data>
+  <data name="ActionCopyDetails" xml:space="preserve">
+    <value>Copy details</value>
+  </data>
+  <data name="ActionSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="ActionClearRecentFiles" xml:space="preserve">
+    <value>Clear list</value>
+  </data>
+  <data name="ActionGroupBy" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="ActionSortBy" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="MenuRecentFiles" xml:space="preserve">
+    <value>Open recent</value>
+  </data>
+  <data name="GroupByNamespace" xml:space="preserve">
+    <value>Namespace</value>
+  </data>
+  <data name="GroupByClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="GroupByCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="SortByName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SortByDuration" xml:space="preserve">
+    <value>Slowest first</value>
+  </data>
+  <data name="NoCategory" xml:space="preserve">
+    <value>No category</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>Use system setting</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SettingsAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>App theme</value>
+  </data>
+  <data name="SettingsThemeHint" xml:space="preserve">
+    <value>Choose which colors TestUI uses</value>
+  </data>
+  <data name="SettingsEditing" xml:space="preserve">
+    <value>Source code</value>
+  </data>
+  <data name="SettingsEditor" xml:space="preserve">
+    <value>Code editor</value>
+  </data>
+  <data name="SettingsEditorHint" xml:space="preserve">
+    <value>Opens the source of tests and stack traces</value>
+  </data>
+  <data name="SettingsAbout" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="SettingsAboutHint" xml:space="preserve">
+    <value>Explore and run .NET tests</value>
+  </data>
+  <data name="SettingsBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="RecentFiles" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="RemoveRecentFile" xml:space="preserve">
+    <value>Remove from the list</value>
+  </data>
+  <data name="FileMissing" xml:space="preserve">
+    <value>This file does not exist any more: {0}</value>
+  </data>
+  <data name="ActivityRepeating" xml:space="preserve">
+    <value>Running tests, repetition {0}…</value>
+  </data>
+  <data name="SeveralSources" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>{0} - TestUI</value>
+  </data>
+  <data name="DetailsComparison" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="DetailsSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="DetailsFailedTests" xml:space="preserve">
+    <value>Failed tests</value>
+  </data>
+  <data name="DetailsSlowestTests" xml:space="preserve">
+    <value>Slowest tests</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>Examples: circle, is:failed, cat:slow, class:Cart, -is:passed</value>
+  </data>
+  <data name="SearchEmpty" xml:space="preserve">
+    <value>No test matches the filter.</value>
+  </data>
+  <data name="EditorDefaultApp" xml:space="preserve">
+    <value>Default app of the system</value>
+  </data>
+  <data name="Splitter" xml:space="preserve">
+    <value>Width of the test tree</value>
+  </data>
+  <data name="ClearFilter" xml:space="preserve">
+    <value>Clear filter</value>
   </data>
 </root>

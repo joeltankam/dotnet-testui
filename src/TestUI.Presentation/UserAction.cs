@@ -35,6 +35,27 @@ public enum ActionIcon
 
     /// <summary>Execution log.</summary>
     Log,
+
+    /// <summary>Run what failed.</summary>
+    RunFailed,
+
+    /// <summary>Run until a failure.</summary>
+    RunUntilFailure,
+
+    /// <summary>Open in the editor.</summary>
+    Code,
+
+    /// <summary>Copy.</summary>
+    Copy,
+
+    /// <summary>Settings.</summary>
+    Settings,
+
+    /// <summary>Group.</summary>
+    Group,
+
+    /// <summary>Sort.</summary>
+    Sort,
 }
 
 /// <summary>A command with everything needed to show it. The menu bar and the toolbar share the same objects.</summary>

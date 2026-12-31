@@ -1,26 +1,40 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Drawn for TestUI on a 24 x 24 grid. -->
-  <StreamGeometry x:Key="IconOpen">M3,5 H10 L12,7 H21 V19 H3 Z M5,9 V17 H19 V9 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconBuild">M13.8,3.2 L20.8,10.2 L18.4,12.6 L16.9,11.1 L6.2,21.8 L2.2,17.8 L12.9,7.1 L11.4,5.6 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconRefresh">M12,5 A7.5,7.5 0 1,0 19.5,12.5 H17 A5,5 0 1,1 12,7.5 V11 L18,6.2 L12,1.5 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconRun">M7,4 L20,12 L7,20 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconRunAll">M3,4 L12,12 L3,20 Z M12,4 L21,12 L12,20 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconRepeat">M12,5 A7.5,7.5 0 1,0 19.5,12.5 H17.5 A5.5,5.5 0 1,1 12,7 V11 L18,6.2 L12,1.5 Z M10.5,10 L15,12.7 L10.5,15.4 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconStop">M6,6 H18 V18 H6 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconForceStop">M8,3 H16 L21,8 V16 L16,21 H8 L3,16 V8 Z M8.5,7 L7,8.5 L10.5,12 L7,15.5 L8.5,17 L12,13.5 L15.5,17 L17,15.5 L13.5,12 L17,8.5 L15.5,7 L12,10.5 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconLog">M4,5 H20 V7 H4 Z M4,11 H20 V13 H4 Z M4,17 H14 V19 H4 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconExpanded">M5,8.5 L6.5,7 L12,12.5 L17.5,7 L19,8.5 L12,15.5 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconCollapsed">M8.5,5 L7,6.5 L12.5,12 L7,17.5 L8.5,19 L15.5,12 Z</StreamGeometry>
+  <!-- Drawn for TestUI on a 24 x 24 grid. LineIcon strokes these. -->
+  <StreamGeometry x:Key="IconOpen">M3,18 V6 A1.5,1.5 0 0,1 4.5,4.5 H9.5 L12,7 H19.5 A1.5,1.5 0 0,1 21,8.5 V18 A1.5,1.5 0 0,1 19.5,19.5 H4.5 A1.5,1.5 0 0,1 3,18 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconBuild">M12,3 L20,7.5 V16.5 L12,21 L4,16.5 V7.5 Z M4,7.5 L12,12 L20,7.5 M12,12 V21</StreamGeometry>
+  <StreamGeometry x:Key="IconRefresh">M19.5,12 A7.5,7.5 0 1,1 17.3,6.7 L19.5,9 M19.5,4.5 V9 H15</StreamGeometry>
+  <StreamGeometry x:Key="IconRunAll">M7,4.5 L19,12 L7,19.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconRun">M4,5.5 L12,12 L4,18.5 Z M12.5,5.5 L20.5,12 L12.5,18.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconRunFailed">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,7.5 V13 M12,16.2 V16.5</StreamGeometry>
+  <StreamGeometry x:Key="IconRepeat">M17,3 L20,6 L17,9 M20,6 H7.5 A4,4 0 0,0 3.5,10 V11 M7,21 L4,18 L7,15 M4,18 H16.5 A4,4 0 0,0 20.5,14 V13</StreamGeometry>
+  <StreamGeometry x:Key="IconRunUntilFailure">M17,3 L20,6 L17,9 M20,6 H7.5 A4,4 0 0,0 3.5,10 V11 M7,21 L4,18 L7,15 M4,18 H16.5 A4,4 0 0,0 20.5,14 V13 M10.8,10.6 L12.4,9.6 V14.4</StreamGeometry>
+  <StreamGeometry x:Key="IconStop">M6.5,5 H17.5 A1.5,1.5 0 0,1 19,6.5 V17.5 A1.5,1.5 0 0,1 17.5,19 H6.5 A1.5,1.5 0 0,1 5,17.5 V6.5 A1.5,1.5 0 0,1 6.5,5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconForceStop">M8.3,3 H15.7 L21,8.3 V15.7 L15.7,21 H8.3 L3,15.7 V8.3 Z M9,9 L15,15 M15,9 L9,15</StreamGeometry>
+  <StreamGeometry x:Key="IconLog">M4,6 H20 M4,12 H20 M4,18 H13</StreamGeometry>
+  <StreamGeometry x:Key="IconCode">M9,6 L3.5,12 L9,18 M15,6 L20.5,12 L15,18</StreamGeometry>
+  <StreamGeometry x:Key="IconCopy">M8.5,8.5 H19.5 V20 H8.5 Z M15.5,8.5 V4 H4.5 V15.5 H8.5</StreamGeometry>
+  <StreamGeometry x:Key="IconSettings">M4,8 H10 M16,8 H20 M13,5 A3,3 0 1,0 13,11 A3,3 0 1,0 13,5 Z M4,16 H6 M12,16 H20 M9,13 A3,3 0 1,0 9,19 A3,3 0 1,0 9,13 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconGroup">M9,6 H20 M9,12 H20 M9,18 H20 M4,6 H5 M4,12 H5 M4,18 H5</StreamGeometry>
+  <StreamGeometry x:Key="IconSort">M8,19.5 V4.5 M4.5,8 L8,4.5 L11.5,8 M16,4.5 V19.5 M12.5,16 L16,19.5 L19.5,16</StreamGeometry>
+  <StreamGeometry x:Key="IconClose">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
+  <StreamGeometry x:Key="IconSearch">M10.5,4 A6.5,6.5 0 1,0 10.5,17 A6.5,6.5 0 1,0 10.5,4 Z M15.3,15.3 L20,20</StreamGeometry>
+  <StreamGeometry x:Key="IconTheme">M12,3.5 A8.5,8.5 0 1,0 12,20.5 A8.5,8.5 0 1,0 12,3.5 Z M12,3.5 V20.5 M12,8 H19 M12,12 H20.5 M12,16 H19</StreamGeometry>
+  <StreamGeometry x:Key="IconBack">M19,12 H5 M11,6 L5,12 L11,18</StreamGeometry>
+  <StreamGeometry x:Key="IconTests">M4,6.5 L5.5,8 L8.5,4.5 M4,12.5 L5.5,14 L8.5,10.5 M4,18.5 L5.5,20 L8.5,16.5 M12,6.5 H20 M12,12.5 H20 M12,18.5 H20</StreamGeometry>
+  <StreamGeometry x:Key="IconExpanded">M6,9 L12,15 L18,9</StreamGeometry>
+  <StreamGeometry x:Key="IconCollapsed">M9,6 L15,12 L9,18</StreamGeometry>
 
-  <StreamGeometry x:Key="IconNotRun">M12,5 A7,7 0 1,0 12,19 A7,7 0 1,0 12,5 Z M12,7 A5,5 0 1,0 12,17 A5,5 0 1,0 12,7 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconPending">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,5 A7,7 0 1,0 12,19 A7,7 0 1,0 12,5 Z M11,7 H13 V11.5 L16.2,13.6 L15.1,15.2 L11,12.5 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconRunning">M12,3 A9,9 0 1,1 3,12 H6 A6,6 0 1,0 12,6 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconPassed">M9.5,18.5 L3,12 L5.2,9.8 L9.5,14.1 L18.8,4.8 L21,7 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconFailed">M6.2,4 L12,9.8 L17.8,4 L20,6.2 L14.2,12 L20,17.8 L17.8,20 L12,14.2 L6.2,20 L4,17.8 L9.8,12 L4,6.2 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconSkipped">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,5 A7,7 0 1,0 12,19 A7,7 0 1,0 12,5 Z M8,11 H16 V13 H8 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconAborted">M5,5 H19 V19 H5 Z M8,8 V16 H16 V8 Z</StreamGeometry>
-  <StreamGeometry x:Key="IconInconclusive">M7.5,9 A4.5,4.5 0 1,1 13.3,13.3 V15 H10.7 V11.2 A2,2 0 1,0 10,9 Z M10.7,17 H13.3 V19.6 H10.7 Z</StreamGeometry>
+  <!-- Filled. The sign of a result is a hole in its circle. -->
+  <StreamGeometry x:Key="IconNotRun">F0 M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,4.8 A7.2,7.2 0 1,0 12,19.2 A7.2,7.2 0 1,0 12,4.8 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconPending">F0 M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,4.8 A7.2,7.2 0 1,0 12,19.2 A7.2,7.2 0 1,0 12,4.8 Z M11.1,7.5 H12.9 V11.6 L16,13.6 L15,15.1 L11.1,12.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconRunning">M12,2.5 A9.5,9.5 0 1,1 2.5,12 H5 A7,7 0 1,0 12,5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconPassed">F0 M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M6.8,12.3 L8.3,10.8 L10.8,13.3 L15.9,8.2 L17.4,9.7 L10.8,16.3 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconFailed">F0 M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M8.6,7.1 L12,10.5 L15.4,7.1 L16.9,8.6 L13.5,12 L16.9,15.4 L15.4,16.9 L12,13.5 L8.6,16.9 L7.1,15.4 L10.5,12 L7.1,8.6 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSkipped">F0 M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M15.4,7.1 L16.9,8.6 L8.6,16.9 L7.1,15.4 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconAborted">F0 M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M10.9,6.3 H13.1 V13.4 H10.9 Z M10.9,15.4 H13.1 V17.6 H10.9 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconInconclusive">F0 M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M8.6,9.8 A3.4,3.4 0 1,1 13,13 V14 H11 V11.5 A1.5,1.5 0 1,0 10.6,9.8 Z M11,15.6 H13 V17.6 H11 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconInformation">F0 M12,2 A10,10 0 1,0 12,22 A10,10 0 1,0 12,2 Z M10.9,6.4 H13.1 V8.6 H10.9 Z M10.9,10.6 H13.1 V17.7 H10.9 Z</StreamGeometry>
 
 </ResourceDictionary>

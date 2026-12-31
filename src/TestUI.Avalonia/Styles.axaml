@@ -1,0 +1,176 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:TestUI.Desktop"
+        xmlns:tree="using:TestUI.Presentation.Tree">
+
+  <Style Selector="local|LineIcon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBox, ComboBox">
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Panes of the window, and the cards inside them. -->
+  <Style Selector="Border.pane">
+    <Setter Property="Background" Value="{DynamicResource PaneBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.failure">
+    <Setter Property="Background" Value="{DynamicResource FailureBrush}" />
+  </Style>
+  <Style Selector="Border.header">
+    <Setter Property="Padding" Value="16,9" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.tag">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="8,1,8,2" />
+  </Style>
+
+  <!-- Buttons without a frame. -->
+  <Style Selector="Button.subtle, ToggleButton.counter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="Button.subtle:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.counter:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.subtle:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.subtle:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.link">
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+  </Style>
+  <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+  </Style>
+
+  <Style Selector="ToggleButton.counter">
+    <Setter Property="Padding" Value="8,4,10,4" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.counter:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.counter:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+
+  <Style Selector="Rectangle.separator">
+    <Setter Property="Fill" Value="{DynamicResource SeparatorBrush}" />
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Margin" Value="6,8" />
+  </Style>
+
+  <!-- Rows of the tree. -->
+  <Style Selector="ListBox.tree ListBoxItem">
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="Margin" Value="4,1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, DataType=tree:TestNode}" />
+  </Style>
+  <Style Selector="ListBox.tree ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+  </Style>
+  <Style Selector="ListBox.tree ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.tree ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.tree ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+  <Style Selector="Border.mark">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="CornerRadius" Value="1.5" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ListBox.tree ListBoxItem:selected Border.mark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <!-- Texts. -->
+  <Style Selector=":is(TextBlock).secondary">
+    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+  </Style>
+  <Style Selector=":is(TextBlock).caption">
+    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector=":is(TextBlock).strong">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector=":is(TextBlock).title">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector=":is(TextBlock).code">
+    <Setter Property="FontFamily" Value="{DynamicResource CodeFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="LineHeight" Value="18" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Lines of a comparison and of source code. -->
+  <Style Selector="Border.line">
+    <Setter Property="Padding" Value="16,0" />
+  </Style>
+  <Style Selector="Border.line.expected">
+    <Setter Property="Background" Value="{DynamicResource DiffExpectedBrush}" />
+  </Style>
+  <Style Selector="Border.line.actual">
+    <Setter Property="Background" Value="{DynamicResource DiffActualBrush}" />
+  </Style>
+  <Style Selector="Border.line.highlighted">
+    <Setter Property="Background" Value="{DynamicResource CodeLineBrush}" />
+  </Style>
+  <Style Selector="Border.line.expected :is(TextBlock).marker">
+    <Setter Property="Foreground" Value="{DynamicResource StatusPassedBrush}" />
+  </Style>
+  <Style Selector="Border.line.actual :is(TextBlock).marker">
+    <Setter Property="Foreground" Value="{DynamicResource StatusFailedBrush}" />
+  </Style>
+
+  <!-- Entries of the log. -->
+  <Style Selector="PathIcon.information">
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+  </Style>
+  <Style Selector="PathIcon.error">
+    <Setter Property="Foreground" Value="{DynamicResource StatusFailedBrush}" />
+  </Style>
+  <Style Selector="PathIcon.warning">
+    <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+  </Style>
+</Styles>

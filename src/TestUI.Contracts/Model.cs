@@ -65,6 +65,17 @@ public sealed record TestModule(
 /// <param name="Line">1-based line number.</param>
 public sealed record SourceLocation(string File, int Line);
 
+/// <summary>A line of a stack trace.</summary>
+/// <param name="Text">The line, without indentation.</param>
+/// <param name="Location">Where it points to, when that file exists.</param>
+public sealed record StackTraceLine(string Text, SourceLocation? Location);
+
+/// <summary>A few lines of a source file.</summary>
+/// <param name="Location">The line of interest.</param>
+/// <param name="FirstLine">1-based number of the first line.</param>
+/// <param name="Lines">The lines.</param>
+public sealed record SourceSnippet(SourceLocation Location, int FirstLine, IReadOnlyList<string> Lines);
+
 /// <summary>What is known about a test without running it.</summary>
 public sealed record TestDescriptor(TestKey Key, string DisplayName)
 {

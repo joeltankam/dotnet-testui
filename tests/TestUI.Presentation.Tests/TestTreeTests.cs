@@ -105,6 +105,76 @@ internal sealed class TestTreeTests
         Assert.That(Describe(tree), Is.EqualTo(before));
     }
 
+    [TestCase("area", ExpectedResult = "Area(1) Area(2)")]
+    [TestCase("circle area", ExpectedResult = "Area(1) Area(2)")]
+    [TestCase("class:square", ExpectedResult = "Side")]
+    [TestCase("is:failed", ExpectedResult = "Area(2)")]
+    [TestCase("is:failed|passed", ExpectedResult = "Area(1) Area(2)")]
+    [TestCase("-is:failed area", ExpectedResult = "Area(1)")]
+    [TestCase("cat:slow", ExpectedResult = "Side")]
+    [TestCase("proj:other", ExpectedResult = "")]
+    [TestCase("-area", ExpectedResult = "Side")]
+    [TestCase("\"circle.area(1)\"", ExpectedResult = "Area(1)")]
+    [TestCase("is:", ExpectedResult = "Area(1) Area(2) Side")]
+    [TestCase("a:b", ExpectedResult = "")]
+    public string SetFilter_ShouldUnderstandTheSearchSyntax(string search)
+    {
+        var tree = CreateTree(Test("Circle", "Area", "Area(1)"), Test("Circle", "Area", "Area(2)"), Test("Square", "Side") with { Categories = ["Slow"] });
+        tree.Apply([Update("Area(1)", TestStatus.Passed, 1), Update("Area(2)", TestStatus.Failed, 1)]);
+
+        tree.SetFilter(search, []);
+        tree.SetAllExpanded(true);
+
+        return string.Join(' ', tree.Rows.Where(row => row.Kind is TestNodeKind.Test).Select(row => row.Name));
+    }
+
+    [Test]
+    public void SetLayout_ShouldGroupByCategory_AndKeepTheResults()
+    {
+        var tree = CreateTree(Test("Circle", "A") with { Categories = ["Slow", "Fast"] }, Test("Circle", "B"));
+        tree.Apply([Update("A", TestStatus.Failed, 1)]);
+
+        tree.SetLayout(TestGrouping.Category, TestSorting.Name);
+
+        Assert.That(Describe(tree), Is.EqualTo(new[] { "0 Tests (2)", "1 Fast, Slow (1)", "2 Circle (1)", $"1 {Strings.NoCategory} (1)", "2 Circle (1)" }));
+        Assert.That(tree.Find(Key("A"))!.Status, Is.EqualTo(TestStatus.Failed));
+    }
+
+    [Test]
+    public void SetLayout_ShouldKeepClassesOfDifferentNamespacesApart()
+    {
+        var tree = CreateTree(Test("Circle", "A"), Test("Circle", "B") with { Namespace = "Solids" });
+
+        tree.SetLayout(TestGrouping.Class, TestSorting.Name);
+
+        Assert.That(Describe(tree), Is.EqualTo(new[] { "0 Tests (2)", "1 Circle (1)", "1 Circle (1)" }));
+    }
+
+    [Test]
+    public void Sort_ShouldPutTheSlowestFirst()
+    {
+        var tree = CreateTree(Test("Circle", "A"), Test("Circle", "B"), Test("Square", "C"));
+        tree.SetLayout(TestGrouping.Namespace, TestSorting.Duration);
+        tree.SetAllExpanded(true);
+        tree.Apply([Update("A", TestStatus.Passed, 1), Update("B", TestStatus.Passed, 5), Update("C", TestStatus.Passed, 9)]);
+
+        tree.Sort();
+
+        Assert.That(Describe(tree).Skip(2), Is.EqualTo(new[] { "2 Square (1)", "3 C", "2 Circle (2)", "3 B", "3 A" }));
+    }
+
+    [Test]
+    public void FindNext_ShouldStartAfterTheRow_WhenItIsAGroup()
+    {
+        var tree = CreateTree(Test("Circle", "A"), Test("Oval", "B"), Test("Square", "C"));
+        tree.Apply([Update("A", TestStatus.Failed, 1), Update("C", TestStatus.Failed, 1)]);
+        var oval = tree.Find(Key("B"))!.Parent;
+
+        Assert.That(tree.FindNext(oval, forward: true, TestStatus.Failed)!.Name, Is.EqualTo("C"));
+        Assert.That(tree.FindNext(oval, forward: false, TestStatus.Failed)!.Name, Is.EqualTo("A"));
+        Assert.That(tree.FindNext(oval, forward: true, TestStatus.Aborted), Is.Null);
+    }
+
     [Test]
     public void SetFilter_ShouldFollowResults_WhenItUsesAStatus()
     {

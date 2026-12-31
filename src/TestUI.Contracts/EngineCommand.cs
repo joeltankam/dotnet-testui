@@ -6,6 +6,7 @@ namespace TestUI.Contracts;
 [JsonPolymorphic]
 [JsonDerivedType(typeof(Launch), "launch")]
 [JsonDerivedType(typeof(OpenSources), "openSources")]
+[JsonDerivedType(typeof(CloseSources), "closeSources")]
 [JsonDerivedType(typeof(RefreshTests), "refreshTests")]
 [JsonDerivedType(typeof(BuildSources), "buildSources")]
 [JsonDerivedType(typeof(CancelWorkspaceActivity), "cancelWorkspaceActivity")]
@@ -25,6 +26,9 @@ public sealed record Launch(SessionId Session, string WorkingDirectory, IReadOnl
 /// <summary>Adds solutions, projects or assemblies and shows the tests of their last build.</summary>
 public sealed record OpenSources(IReadOnlyList<string> Paths) : EngineCommand;
 
+/// <summary>Closes every source and forgets its tests.</summary>
+public sealed record CloseSources : EngineCommand;
+
 /// <summary>Finds the tests again in every module.</summary>
 public sealed record RefreshTests : EngineCommand;
 
@@ -37,7 +41,8 @@ public sealed record CancelWorkspaceActivity : EngineCommand;
 /// <summary>Runs tests in a session, which is created if needed.</summary>
 /// <param name="Session">Session that receives the results.</param>
 /// <param name="Selection">Tests to run.</param>
-public sealed record StartRun(SessionId Session, TestSelection Selection) : EngineCommand;
+/// <param name="UntilFailure">Whether to run the tests again and again until one fails or the run is stopped.</param>
+public sealed record StartRun(SessionId Session, TestSelection Selection, bool UntilFailure = false) : EngineCommand;
 
 /// <summary>Runs the tests of the last run of a session again.</summary>
 public sealed record RepeatRun(SessionId Session) : EngineCommand;

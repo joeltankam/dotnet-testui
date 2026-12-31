@@ -12,6 +12,8 @@ internal sealed class MainViewModelTests
 
     private FakeEngine _engine = null!;
     private FakeUserInterface _userInterface = null!;
+    private FakeSettings _settings = null!;
+    private FakeEditors _editors = null!;
     private MainViewModel _viewModel = null!;
 
     private SessionId Session => _engine.Commands.OfType<StartRun>().Last().Session;
@@ -21,7 +23,9 @@ internal sealed class MainViewModelTests
     {
         _engine = new FakeEngine();
         _userInterface = new FakeUserInterface();
-        _viewModel = new MainViewModel(_engine, _userInterface, TimeProvider.System);
+        _settings = new FakeSettings();
+        _editors = new FakeEditors();
+        _viewModel = new MainViewModel(_engine, _userInterface, _settings, _editors, TimeProvider.System);
     }
 
     [TearDown]
@@ -127,7 +131,7 @@ internal sealed class MainViewModelTests
         Assert.That(_engine.Commands.OfType<LoadTestDetails>(), Is.Empty);
 
         await UpdateAsync(("A", TestStatus.Failed));
-        await RaiseAsync(new TestDetailsLoaded(Session, new TestDetails(Describe("A"), TestStatus.Failed) { Message = "Broken" }));
+        await RaiseAsync(new TestDetailsLoaded(Session, new TestDetails(Describe("A"), TestStatus.Failed) { Message = "Broken" }, [], null));
 
         Assert.That(_engine.Commands.OfType<LoadTestDetails>().Single().Test.Uid, Is.EqualTo("A"));
         Assert.That(_viewModel.Details.Message, Is.EqualTo("Broken"));
@@ -174,6 +178,183 @@ internal sealed class MainViewModelTests
         Assert.That(await _userInterface.Blocked.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
 
         Assert.That(() => _viewModel.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)), Throws.Nothing);
+    }
+
+    [Test]
+    public async Task RunFailed_ShouldRunOnlyTheFailedTests()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Passed), ("B", TestStatus.Failed));
+        await FinishRunAsync();
+
+        await ExecuteAsync(_viewModel.RunFailed);
+
+        Assert.That(_engine.Commands.OfType<StartRun>().Last().Selection.Tests.Select(test => test.Uid), Is.EqualTo(new[] { "B" }));
+    }
+
+    [Test]
+    public async Task RunUntilFailure_ShouldShowTheRepetition()
+    {
+        await OpenAsync();
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+
+        await ExecuteAsync(_viewModel.RunUntilFailure);
+        await RaiseAsync(new RunStarted(Session, default), new RunRepeated(Session, default, 7));
+
+        Assert.That(_engine.Commands.OfType<StartRun>().Single().UntilFailure, Is.True);
+        Assert.That(_viewModel.StatusMessage, Does.Contain("7"));
+    }
+
+    [Test]
+    public async Task NextFailure_ShouldGoThroughTheFailedTests_AndStartAgain()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Failed), ("B", TestStatus.Failed));
+
+        var visited = new List<string>();
+
+        foreach (var action in new[] { _viewModel.NextFailure, _viewModel.NextFailure, _viewModel.NextFailure, _viewModel.PreviousFailure })
+        {
+            action.Command.Execute(null);
+            visited.Add(_viewModel.SelectedNode!.Name);
+        }
+
+        Assert.That(visited, Is.EqualTo(new[] { "A", "B", "A", "B" }));
+        Assert.That(_viewModel.Tree.Rows, Does.Contain(_viewModel.SelectedNode));
+    }
+
+    [Test]
+    public async Task SelectTest_ShouldShowATestThatTheFilterHides()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Failed));
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+        var failed = _viewModel.Details.FailedTests.Single();
+        _viewModel.SearchText = "B";
+
+        _viewModel.Details.SelectTest.Execute(failed);
+
+        Assert.That(_viewModel.SelectedNode, Is.SameAs(failed));
+        Assert.That(_viewModel.SearchText, Is.Empty);
+    }
+
+    [Test]
+    public async Task OpenSource_ShouldUseTheFailedLineAndThePreferredEditor()
+    {
+        await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 12));
+        _viewModel.Settings.EditorIndex = 1;
+
+        await ExecuteAsync(_viewModel.OpenSource);
+        _viewModel.Details.StackTrace[0].Open.Execute(null);
+
+        Assert.That(_editors.Opened, Is.EqualTo(new[] { ("second", new SourceLocation("/src/Circle.cs", 12)), ("second", new SourceLocation("/src/Circle.cs", 12)) }));
+        Assert.That(_viewModel.Details.StackTrace[0].Text, Is.EqualTo("at Circle.A()"));
+        Assert.That(_viewModel.Details.StackTrace[0].File, Is.EqualTo("Circle.cs:12"));
+        Assert.That(_viewModel.Details.StackTrace[1].HasFile, Is.False);
+    }
+
+    [Test]
+    public async Task OpenSource_ShouldWriteToTheLog_WhenTheEditorDoesNotStart()
+    {
+        await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 0));
+
+        await ExecuteAsync(_viewModel.OpenSource);
+
+        Assert.That(_viewModel.Log.Last().Message, Is.EqualTo("Not installed"));
+    }
+
+    [Test]
+    public async Task CopyDetails_ShouldCopyEverythingAboutTheTest()
+    {
+        await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 12));
+
+        await ExecuteAsync(_viewModel.CopyDetails);
+
+        Assert.That(_userInterface.Copied, Does.StartWith("Shapes.Circle.A").And.Contain("Broken").And.Contain("at Circle.A() in /src/Circle.cs:line 12"));
+    }
+
+    [Test]
+    public async Task CloseAll_ShouldEmptyTheWindow()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Passed));
+        await FinishRunAsync();
+        await ExecuteAsync(_viewModel.CloseAll);
+
+        await RaiseAsync(new WorkspaceChanged([], [], WorkspaceActivity.Idle));
+
+        Assert.That(_engine.Commands.Last(), Is.TypeOf<CloseSources>());
+        Assert.That(_viewModel.IsEmpty, Is.True);
+        Assert.That(_viewModel.Counters.Sum(counter => counter.Count), Is.Zero);
+        Assert.That(_viewModel.WindowTitle, Is.EqualTo("TestUI"));
+        Assert.That(GetAvailable(), Is.Empty);
+    }
+
+    [Test]
+    public async Task RecentFiles_ShouldStartWithTheLatest()
+    {
+        _settings.Saved = new AppSettings { RecentFiles = ["old.slnx", "tests.slnx"] };
+
+        await OpenAsync();
+
+        Assert.That(_viewModel.Settings.Current.RecentFiles, Is.EqualTo(new[] { "tests.slnx", "old.slnx" }));
+        _viewModel.Settings.RecentFiles[0].Remove.Execute(null);
+        Assert.That(_settings.Saved.RecentFiles, Is.EqualTo(new[] { "old.slnx" }));
+    }
+
+    [Test]
+    public void RecentFiles_ShouldWriteToTheLog_WhenTheFileIsGone()
+    {
+        _viewModel.Settings.AddRecentFiles([Path.Combine(Path.GetTempPath(), "gone.slnx")]);
+
+        _viewModel.Settings.RecentFiles[0].Open.Execute(null);
+
+        Assert.That(_engine.Commands, Is.Empty);
+        Assert.That(_viewModel.Log.Single().Source, Is.EqualTo("gone.slnx"));
+    }
+
+    [Test]
+    public void Settings_ShouldSaveAndApplyTheTheme()
+    {
+        _viewModel.Settings.ThemeIndex = 2;
+
+        Assert.That(_userInterface.Theme, Is.EqualTo(AppTheme.Dark));
+        Assert.That(_settings.Saved.Theme, Is.EqualTo(AppTheme.Dark));
+    }
+
+    [Test]
+    public async Task Groupings_ShouldChangeTheTree_AndKeepTheSelection()
+    {
+        await OpenAsync();
+        _viewModel.Tree.SetAllExpanded(true);
+        _viewModel.SelectedNode = _viewModel.Tree.Find(new TestKey(_module, "B"));
+
+        _viewModel.Groupings[1].Select.Execute(null);
+
+        Assert.That(_viewModel.Tree.Rows.Select(row => row.Name), Does.Not.Contain("Shapes"));
+        Assert.That(_viewModel.Groupings.Select(option => option.IsSelected), Is.EqualTo(new[] { false, true, false }));
+        Assert.That(_viewModel.SelectedNode?.Name, Is.EqualTo("Circle").Or.EqualTo("B"));
+        Assert.That(_settings.Saved.Grouping, Is.EqualTo(Tree.TestGrouping.Class));
+    }
+
+    private async Task ShowFailureAsync(SourceLocation location)
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Failed));
+        _viewModel.NextFailure.Command.Execute(null);
+        var text = $"at Circle.A() in {location.File}:line {location.Line}";
+        var details = new TestDetails(Describe("A"), TestStatus.Failed) { Message = "Broken", StackTrace = text };
+        await RaiseAsync(new TestDetailsLoaded(Session, details, [new StackTraceLine(text, location), new StackTraceLine("at System.Lazy", null)], new SourceSnippet(location, 1, ["code"])));
+    }
+
+    private Task FinishRunAsync()
+    {
+        return RaiseAsync(new RunFinished(Session, RunId.New(), RunOutcome.Completed, TimeSpan.FromSeconds(1)));
     }
 
     private static Task ExecuteAsync(UserAction action)
@@ -260,6 +441,37 @@ internal sealed class MainViewModelTests
         }
     }
 
+    private sealed class FakeSettings : ISettingsStore
+    {
+        public AppSettings Saved { get; set; } = new();
+
+        public AppSettings Load()
+        {
+            return Saved;
+        }
+
+        public AppSettings Update(Func<AppSettings, AppSettings> change)
+        {
+            return Saved = change(Saved);
+        }
+    }
+
+    private sealed class FakeEditors : ICodeEditorLauncher
+    {
+        public List<(string Editor, SourceLocation Location)> Opened { get; } = [];
+
+        public Task<IReadOnlyList<CodeEditor>> FindEditorsAsync()
+        {
+            return Task.FromResult<IReadOnlyList<CodeEditor>>([new CodeEditor("first", "First"), new CodeEditor("second", "Second")]);
+        }
+
+        public Task OpenAsync(string editor, SourceLocation location)
+        {
+            Opened.Add((editor, location));
+            return location.Line > 0 ? Task.CompletedTask : throw new InvalidOperationException("Not installed");
+        }
+    }
+
     private sealed class FakeUserInterface : IUserInterface
     {
         private readonly Lock _thread = new();
@@ -296,9 +508,19 @@ internal sealed class MainViewModelTests
             return Task.CompletedTask;
         }
 
-        public Task ShowAboutAsync()
+        public string? Copied { get; private set; }
+
+        public AppTheme Theme { get; private set; }
+
+        public Task CopyAsync(string text)
         {
+            Copied = text;
             return Task.CompletedTask;
+        }
+
+        public void ApplyTheme(AppTheme theme)
+        {
+            Theme = theme;
         }
 
         public void Close()

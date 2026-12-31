@@ -13,8 +13,11 @@ public interface IUserInterface
     /// <summary>Opens a web page in the browser.</summary>
     Task OpenUriAsync(Uri uri);
 
-    /// <summary>Shows the name and version of the application.</summary>
-    Task ShowAboutAsync();
+    /// <summary>Puts a text in the clipboard.</summary>
+    Task CopyAsync(string text);
+
+    /// <summary>Changes the colors of the window.</summary>
+    void ApplyTheme(AppTheme theme);
 
     /// <summary>Closes the window.</summary>
     void Close();

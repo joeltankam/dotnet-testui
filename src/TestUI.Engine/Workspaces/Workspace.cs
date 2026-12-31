@@ -70,6 +70,13 @@ internal sealed class Workspace : IAsyncDisposable
         await DiscoverAsync(modules, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task CloseAsync(CancellationToken cancellationToken)
+    {
+        _sources.Clear();
+        _modules.Clear();
+        await PublishAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
         await LoadModulesAsync([.. _sources.Keys], cancellationToken).ConfigureAwait(false);

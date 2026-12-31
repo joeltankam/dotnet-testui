@@ -52,13 +52,28 @@ internal sealed class SampleEngine : IEngineConnection
                 var details = new TestDetails(Tests.First(test => test.Key == load.Test), TestStatus.Failed)
                 {
                     Duration = GetDuration(2),
-                    Message = "The total does not include taxes.",
-                    Expected = "121.00",
-                    Actual = "100.00",
-                    StackTrace = "   at Shop.Orders.CartTests.Total_ShouldIncludeTaxes() in /src/CartTests.cs:line 47",
+                    Message = "The receipt is wrong.\nAssert.That(cart.PrintReceipt(), Is.EqualTo(expected))",
+                    Expected = "Order #42\n2 x Coffee        7.00\n1 x Croissant     3.50\nTaxes             2.10\nTotal            12.60",
+                    Actual = "Order #42\n2 x Coffee        7.00\n1 x Croissant     3.50\nTotal            10.50",
                     StandardOutput = "Added 2 items\nComputed the total",
                 };
-                Write(new TestDetailsLoaded(load.Session, details));
+                var location = new SourceLocation("/src/CartTests.cs", 47);
+                StackTraceLine[] stackTrace =
+                [
+                    new("at Shop.Orders.CartTests.Total_ShouldIncludeTaxes() in /src/CartTests.cs:line 47", location),
+                    new("at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)", null),
+                ];
+                string[] code =
+                [
+                    "[Test]",
+                    "public void Total_ShouldIncludeTaxes()",
+                    "{",
+                    "    var cart = CreateCart(coffees: 2, croissants: 1);",
+                    "",
+                    "    Assert.That(cart.PrintReceipt(), Is.EqualTo(expected));",
+                    "}",
+                ];
+                Write(new TestDetailsLoaded(load.Session, details, stackTrace, new SourceSnippet(location, 42, code)));
                 break;
         }
 

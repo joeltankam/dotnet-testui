@@ -162,7 +162,9 @@ internal sealed class Session : IAsyncDisposable
             case DetailsRequest request:
                 if (await _results.GetAsync(request.Test, _closing.Token).ConfigureAwait(false) is { } details)
                 {
-                    await _events.PublishAsync(new TestDetailsLoaded(_id, details), _closing.Token).ConfigureAwait(false);
+                    var stackTrace = SourceReader.ReadStackTrace(details.StackTrace);
+                    var source = await SourceReader.ReadSnippetAsync(details.Test, stackTrace, _closing.Token).ConfigureAwait(false);
+                    await _events.PublishAsync(new TestDetailsLoaded(_id, AssertionMessage.AddComparison(details), stackTrace, source), _closing.Token).ConfigureAwait(false);
                 }
 
                 break;
@@ -191,6 +193,12 @@ internal sealed class Session : IAsyncDisposable
         // The user interface may have forgotten tests since the last run, so they are described again.
         _statuses.Clear();
         await _events.PublishAsync(new RunStarted(_id, run.Id), _closing.Token).ConfigureAwait(false);
+        BeginIteration(run);
+    }
+
+    private void BeginIteration(ActiveRun run)
+    {
+        var plan = run.Plan;
 
         // With a filter, the tests that will run are not known in advance.
         foreach (var test in plan.Modules.Where(work => !IsFiltered(plan, work)).SelectMany(work => work.Tests))
@@ -310,6 +318,14 @@ internal sealed class Session : IAsyncDisposable
         }
 
         await FlushAsync().ConfigureAwait(false);
+
+        if (run.TryRepeat())
+        {
+            await _events.PublishAsync(new RunRepeated(_id, run.Id, run.Iteration), _closing.Token).ConfigureAwait(false);
+            BeginIteration(run);
+            return;
+        }
+
         var outcome = run switch
         {
             { Cancellation.Stop.IsCancellationRequested: true } => RunOutcome.Stopped,
@@ -368,6 +384,24 @@ internal sealed class Session : IAsyncDisposable
         public Task Execution { get; set; } = Task.CompletedTask;
 
         public bool HasFailedModule { get; set; }
+
+        public int Iteration { get; private set; } = 1;
+
+        /// <summary>Prepares another repetition of a run until failure.</summary>
+        /// <returns>False when the run is over. Nothing would ever fail in a run without tests, so it ends too.</returns>
+        public bool TryRepeat()
+        {
+            if (!Plan.UntilFailure || HasFailedModule || _stop.IsCancellationRequested || _finished.Count == 0
+                || _finished.Values.Any(status => status is not (TestStatus.Passed or TestStatus.Skipped)))
+            {
+                return false;
+            }
+
+            _finished.Clear();
+            Iteration++;
+
+            return true;
+        }
 
         public string? GetModuleName(ModuleKey module)
         {
@@ -432,4 +466,5 @@ internal sealed class Session : IAsyncDisposable
 /// <summary>Everything a session needs to run tests.</summary>
 /// <param name="Modules">Work of each module.</param>
 /// <param name="ApplyFilters">Whether the filters in the options of a module apply.</param>
-internal sealed record RunPlan(IReadOnlyList<ModuleWork> Modules, bool ApplyFilters);
+/// <param name="UntilFailure">Whether to start over until a test fails.</param>
+internal sealed record RunPlan(IReadOnlyList<ModuleWork> Modules, bool ApplyFilters, bool UntilFailure);

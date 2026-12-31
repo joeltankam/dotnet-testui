@@ -1,16 +1,12 @@
-using System.Reflection;
-
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Media;
+using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
 
 using TestUI.Hosting;
 using TestUI.Presentation;
-using TestUI.Presentation.Tree;
 
 namespace TestUI.Desktop;
 
@@ -18,13 +14,13 @@ namespace TestUI.Desktop;
 internal sealed partial class MainWindow : Window, IUserInterface
 {
     private const double CompactWidth = 900;
+    private const double StackedWidth = 640;
 
     private bool _isDisposed;
 
     public MainWindow()
     {
         InitializeComponent();
-        TestList.AddHandler(KeyDownEvent, OnTreeKeyDown, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
@@ -66,45 +62,51 @@ internal sealed partial class MainWindow : Window, IUserInterface
         await Launcher.LaunchUriAsync(uri);
     }
 
-    public async Task ShowAboutAsync()
+    public async Task CopyAsync(string text)
     {
-        var version = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        var about = new Window
+        if (Clipboard is { } clipboard)
         {
-            Title = Strings.ActionAbout,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Margin = new Thickness(32),
-                Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = "TestUI", FontSize = 22, FontWeight = FontWeight.SemiBold },
-                    new SelectableTextBlock { Text = version },
-                },
-            },
+            await clipboard.SetTextAsync(text);
+        }
+    }
+
+    public void ApplyTheme(AppTheme theme)
+    {
+        RequestedThemeVariant = theme switch
+        {
+            AppTheme.Light => ThemeVariant.Light,
+            AppTheme.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
         };
-        await about.ShowDialog(this);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
 
-        // On macOS, the shortcuts of the system menu bar do this.
-        if (ViewModel is { } viewModel && !OperatingSystem.IsMacOS())
+        if (ViewModel is not { } viewModel)
         {
-            KeyBindings.Clear();
+            return;
+        }
 
-            foreach (var action in new[] { viewModel.Open, viewModel.Build, viewModel.Refresh, viewModel.RunAll, viewModel.RunSelected, viewModel.Repeat, viewModel.Stop, viewModel.ToggleLog })
+        NativeMenu.SetMenu(this, MainMenu.Create(viewModel));
+        ApplyTheme(viewModel.Settings.Theme);
+
+        if (viewModel.Settings.WindowSize is { } size)
+        {
+            (Width, Height) = (size.Width, size.Height);
+            WindowState = size.IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        // On macOS, the shortcuts of the system menu bar do this.
+        if (!OperatingSystem.IsMacOS())
+        {
+            foreach (var action in viewModel.Actions.Where(action => action.Shortcut.Length > 0))
             {
                 KeyBindings.Add(new KeyBinding { Gesture = Converters.ParseGesture(action.Shortcut)!, Command = action.Command });
             }
         }
     }
-
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
@@ -113,6 +115,20 @@ internal sealed partial class MainWindow : Window, IUserInterface
         {
             viewModel.ShowLabels = e.NewSize.Width >= CompactWidth;
         }
+
+        Stack(e.NewSize.Width < StackedWidth);
+    }
+
+    /// <summary>Puts the details below the tree when the window is narrow.</summary>
+    private void Stack(bool isStacked)
+    {
+        Splitter.IsVisible = !isStacked;
+        Grid.SetColumnSpan(Tests, isStacked ? 3 : 1);
+        Grid.SetColumnSpan(Details, isStacked ? 3 : 1);
+        Grid.SetColumn(Details, isStacked ? 0 : 2);
+        Grid.SetRow(Details, isStacked ? 1 : 0);
+        Panes.RowSpacing = isStacked ? 8 : 0;
+        Panes.RowDefinitions[1].Height = isStacked ? GridLength.Star : new GridLength(0);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -121,8 +137,12 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
         if (e.Key is Key.F && e.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
         {
-            SearchBox.Focus();
-            SearchBox.SelectAll();
+            Tests.FocusSearch();
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Escape && ViewModel is { IsSettingsOpen: true } viewModel)
+        {
+            viewModel.IsSettingsOpen = false;
             e.Handled = true;
         }
     }
@@ -139,8 +159,19 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
         e.Cancel = true;
         _isDisposed = true;
+        SaveSize();
         Hide();
         _ = CloseAsync(Host);
+    }
+
+    private void SaveSize()
+    {
+        if (ViewModel is { } viewModel)
+        {
+            // Only a normal window has a size of its own.
+            var size = WindowState is WindowState.Normal || viewModel.Settings.WindowSize is null ? new WindowSize(Width, Height, IsMaximized: false) : viewModel.Settings.WindowSize;
+            viewModel.Settings.SaveWindowSize(size with { IsMaximized = WindowState is WindowState.Maximized });
+        }
     }
 
     private async Task CloseAsync(AppHost host)
@@ -173,48 +204,6 @@ internal sealed partial class MainWindow : Window, IUserInterface
         if (ViewModel is { } viewModel && paths.Count > 0)
         {
             _ = viewModel.OpenFilesAsync(paths);
-        }
-    }
-
-    private void OnArrowPressed(object? sender, PointerPressedEventArgs e)
-    {
-        Toggle(sender);
-    }
-
-    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        Toggle(sender);
-    }
-
-    private void Toggle(object? sender)
-    {
-        if (sender is Control { DataContext: TestNode node })
-        {
-            ViewModel?.SetExpanded(node, !node.IsExpanded);
-        }
-    }
-
-    private void OnTreeKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (ViewModel is not { SelectedNode: { } node } viewModel || e.Key is not (Key.Left or Key.Right))
-        {
-            return;
-        }
-
-        e.Handled = true;
-
-        if (e.Key is Key.Right)
-        {
-            viewModel.SetExpanded(node, true);
-        }
-        else if (node.IsExpanded)
-        {
-            viewModel.SetExpanded(node, false);
-        }
-        else if (node.Parent is { } parent)
-        {
-            viewModel.SelectedNode = parent;
-            TestList.ScrollIntoView(parent);
         }
     }
 }

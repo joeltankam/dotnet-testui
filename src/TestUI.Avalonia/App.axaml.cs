@@ -11,6 +11,7 @@ internal sealed class App : Application
 {
     public override void Initialize()
     {
+        CrashLog.Start();
         AvaloniaXamlLoader.Load(this);
     }
 

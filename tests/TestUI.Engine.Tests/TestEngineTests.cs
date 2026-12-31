@@ -331,6 +331,50 @@ internal sealed class TestEngineTests
         Assert.That(killed, Is.True);
     }
 
+    [Test]
+    public async Task StartRun_ShouldStartOver_WhenItRunsUntilAFailure()
+    {
+        var runs = 0;
+        var backend = new ScriptedBackend("Fake", "A")
+        {
+            OnRun = async (request, sink, _) =>
+                await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), ++runs == 3 ? TestStatus.Failed : TestStatus.Passed),
+        };
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All, UntilFailure: true));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(runs, Is.EqualTo(3));
+        Assert.That(harness.Events.OfType<RunStarted>().Count(), Is.EqualTo(1));
+        Assert.That(harness.Events.OfType<RunRepeated>().Select(repeated => repeated.Iteration), Is.EqualTo(new[] { 2, 3 }));
+        Assert.That(harness.Statuses.Values, Is.EqualTo(new[] { TestStatus.Failed }));
+    }
+
+    [Test]
+    public async Task StopRun_ShouldEndARunUntilFailure()
+    {
+        await using var harness = await OpenAsync(new ScriptedBackend("Fake", "A"));
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All, UntilFailure: true));
+        await harness.WaitForAsync<RunRepeated>(repeated => repeated.Iteration == 5);
+        await harness.SendAsync(new StopRun(harness.Session, Force: false));
+
+        Assert.That((await harness.WaitForAsync<RunFinished>()).Outcome, Is.EqualTo(RunOutcome.Stopped));
+    }
+
+    [Test]
+    public async Task CloseSources_ShouldForgetTheTests()
+    {
+        var backend = new ScriptedBackend("Fake", "A");
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new CloseSources());
+        var closed = await harness.WaitForAsync<WorkspaceChanged>(changed => changed.Sources.Count == 0);
+
+        Assert.That(closed.Modules, Is.Empty);
+    }
+
     private static Task<EngineHarness> OpenAsync(ITestBackend backend, params string[] modules)
     {
         return OpenAsync([backend], modules);

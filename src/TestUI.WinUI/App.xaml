@@ -6,53 +6,120 @@
       <ResourceDictionary.MergedDictionaries>
         <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
       </ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="DiffExpectedBrush" Color="#1A0F7B0F" />
+          <SolidColorBrush x:Key="DiffActualBrush" Color="#1AC42B1C" />
+          <SolidColorBrush x:Key="CodeLineBrush" Color="#1FC42B1C" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="DiffExpectedBrush" Color="#266CCB5F" />
+          <SolidColorBrush x:Key="DiffActualBrush" Color="#26FF99A4" />
+          <SolidColorBrush x:Key="CodeLineBrush" Color="#33FF99A4" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <SolidColorBrush x:Key="DiffExpectedBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="DiffActualBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="CodeLineBrush" Color="Transparent" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
 
       <!-- One style per test status. A style follows the theme, a brush chosen in code would not. -->
       <Style x:Key="StatusNotRun" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xEA3A;" />
-        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorNeutralBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
       </Style>
       <Style x:Key="StatusPending" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xE823;" />
-        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorNeutralBrush}" />
-      </Style>
-      <Style x:Key="StatusRunning" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xE895;" />
-        <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
       </Style>
       <Style x:Key="StatusPassed" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xE73E;" />
         <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
       </Style>
       <Style x:Key="StatusFailed" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xE711;" />
         <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
       </Style>
       <Style x:Key="StatusSkipped" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xECC9;" />
         <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
       </Style>
       <Style x:Key="StatusAborted" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xE71A;" />
         <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
       </Style>
       <Style x:Key="StatusInconclusive" TargetType="FontIcon">
-        <Setter Property="Glyph" Value="&#xE897;" />
         <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+      </Style>
+      <Style x:Key="StatusSign" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+      </Style>
+
+      <Style x:Key="ResultPassed" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+      </Style>
+      <Style x:Key="ResultFailed" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+      </Style>
+      <Style x:Key="ResultSkipped" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBrush}" />
+      </Style>
+      <Style x:Key="ResultRemaining" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+      </Style>
+
+      <Style x:Key="LogInformation" TargetType="FontIcon">
+        <Setter Property="Glyph" Value="&#xE946;" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorAttentionBrush}" />
+      </Style>
+      <Style x:Key="LogWarning" TargetType="FontIcon">
+        <Setter Property="Glyph" Value="&#xE7BA;" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+      </Style>
+      <Style x:Key="LogError" TargetType="FontIcon">
+        <Setter Property="Glyph" Value="&#xEB90;" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
       </Style>
 
       <Style x:Key="SecondaryText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
-      <Style x:Key="SectionText" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
-        <Setter Property="Margin" Value="0,16,0,4" />
+      <Style x:Key="CaptionText" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
       <Style x:Key="CodeText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
         <Setter Property="FontSize" Value="12" />
+        <Setter Property="LineHeight" Value="18" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="IsTextSelectionEnabled" Value="True" />
+      </Style>
+      <Style x:Key="LineNumberText" TargetType="TextBlock" BasedOn="{StaticResource CodeText}">
+        <Setter Property="IsTextSelectionEnabled" Value="False" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+      </Style>
+
+      <!-- A pane of the window. -->
+      <Style x:Key="Pane" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+      </Style>
+      <!-- A card inside a pane, as in the Settings app. -->
+      <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+      </Style>
+      <Style x:Key="CardHeader" TargetType="Border">
+        <Setter Property="Padding" Value="16,10,8,10" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+      </Style>
+      <Style x:Key="SubtleButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+        <Setter Property="Padding" Value="8,4" />
       </Style>
     </ResourceDictionary>
   </Application.Resources>

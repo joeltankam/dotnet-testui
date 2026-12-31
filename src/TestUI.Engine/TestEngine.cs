@@ -91,6 +91,9 @@ public sealed class TestEngine : IEngineConnection
             case OpenSources open:
                 _workspace.Enqueue(token => _workspace.OpenAsync(open.Paths, token));
                 break;
+            case CloseSources:
+                _workspace.Enqueue(_workspace.CloseAsync);
+                break;
             case RefreshTests:
                 _workspace.Enqueue(_workspace.RefreshAsync);
                 break;
@@ -102,7 +105,7 @@ public sealed class TestEngine : IEngineConnection
                 break;
             case StartRun start:
                 var started = GetSession(start.Session);
-                _workspace.Enqueue(token => RunAsync(started, new RunRequest(start.Selection, ApplyFilters: false), token));
+                _workspace.Enqueue(token => RunAsync(started, new RunRequest(start.Selection, ApplyFilters: false, start.UntilFailure), token));
                 break;
             case RepeatRun repeat when _sessions.TryGetValue(repeat.Session, out var repeated):
                 _workspace.Enqueue(token => repeated.LastRun is { } lastRun ? RunAsync(repeated, lastRun, token) : Task.CompletedTask);
@@ -136,18 +139,19 @@ public sealed class TestEngine : IEngineConnection
 
         if (await _workspace.LaunchAsync(plan, cancellationToken).ConfigureAwait(false) is { } selection)
         {
-            await RunAsync(entry, new RunRequest(selection, ApplyFilters: true), cancellationToken).ConfigureAwait(false);
+            await RunAsync(entry, new RunRequest(selection, ApplyFilters: true, UntilFailure: false), cancellationToken).ConfigureAwait(false);
         }
     }
 
     private async Task RunAsync(SessionEntry entry, RunRequest request, CancellationToken cancellationToken)
     {
-        entry.LastRun = request;
+        // Repeating means once more, not until a failure again.
+        entry.LastRun = request with { UntilFailure = false };
         var work = await _workspace.ResolveAsync(request.Selection, cancellationToken).ConfigureAwait(false);
 
         if (work.Count > 0)
         {
-            await entry.Session.StartAsync(new RunPlan(work, request.ApplyFilters), cancellationToken).ConfigureAwait(false);
+            await entry.Session.StartAsync(new RunPlan(work, request.ApplyFilters, request.UntilFailure), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -161,7 +165,7 @@ public sealed class TestEngine : IEngineConnection
         return entry;
     }
 
-    private sealed record RunRequest(TestSelection Selection, bool ApplyFilters);
+    private sealed record RunRequest(TestSelection Selection, bool ApplyFilters, bool UntilFailure);
 
     private sealed class SessionEntry(Session session)
     {

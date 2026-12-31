@@ -32,9 +32,13 @@ public sealed class StatusCounter : ObservableObject
             if (SetProperty(ref _count, value))
             {
                 OnPropertyChanged(nameof(AccessibleName));
+                OnPropertyChanged(nameof(IsVisible));
             }
         }
     }
+
+    /// <summary>Whether the counter is worth showing.</summary>
+    public bool IsVisible => Count > 0 || IsActive;
 
     /// <summary>Whether the tree shows only this status, together with the other active counters.</summary>
     public bool IsActive
@@ -44,6 +48,7 @@ public sealed class StatusCounter : ObservableObject
         {
             if (SetProperty(ref _isActive, value))
             {
+                OnPropertyChanged(nameof(IsVisible));
                 _onFilterChanged();
             }
         }

@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:TestUI.Desktop"
+             xmlns:p="using:TestUI.Presentation"
+             x:Class="TestUI.Desktop.StartView"
+             x:DataType="p:MainViewModel">
+
+  <ScrollViewer>
+    <StackPanel VerticalAlignment="Center" MaxWidth="480" Margin="24,32" Spacing="8">
+      <Image Source="/Assets/icon.png" Width="72" Height="72" RenderOptions.BitmapInterpolationMode="HighQuality" />
+      <TextBlock Text="{x:Static p:Strings.EmptyTitle}" Classes="title" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+      <TextBlock Text="{x:Static p:Strings.EmptyHint}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+      <Button Command="{Binding Open.Command}" Classes="accent" HorizontalAlignment="Center" Margin="0,12,0,0" Padding="14,8" ToolTip.Tip="{Binding Open.ToolTip}" AutomationProperties.Name="{Binding Open.Label}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <local:LineIcon Data="{StaticResource IconOpen}" />
+          <TextBlock Text="{Binding Open.Label}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <StackPanel IsVisible="{Binding Settings.HasRecentFiles}" Margin="0,24,0,0" Spacing="8">
+        <TextBlock Text="{x:Static p:Strings.RecentFiles}" Classes="strong" />
+        <Border Classes="card" Padding="4">
+          <ItemsControl ItemsSource="{Binding Settings.RecentFiles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="p:RecentFile">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Command="{Binding Remove}" Classes="subtle" VerticalAlignment="Stretch" Padding="14,0" ToolTip.Tip="{x:Static p:Strings.RemoveRecentFile}" AutomationProperties.Name="{x:Static p:Strings.RemoveRecentFile}">
+                    <local:LineIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+                  </Button>
+                  <Button Command="{Binding Open}" Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,8" ToolTip.Tip="{Binding Path}" AutomationProperties.Name="{Binding Name}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Folder}" Classes="caption" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Button>
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

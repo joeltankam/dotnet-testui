@@ -1,5 +1,3 @@
-using System.Reflection;
-
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,7 +6,6 @@ using Microsoft.Windows.Storage.Pickers;
 
 using TestUI.Hosting;
 using TestUI.Presentation;
-using TestUI.Presentation.Tree;
 
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
@@ -21,6 +18,11 @@ namespace TestUI.WinUI;
 internal sealed partial class MainWindow : Window, IUserInterface
 {
     private const double CompactWidth = 900;
+    private const double StackedWidth = 640;
+    private const int MinWidth = 420;
+    private const int MinHeight = 360;
+
+    private static readonly WindowSize _defaultSize = new(1180, 760, IsMaximized: false);
 
     private readonly AppHost _host;
     private bool _isClosing;
@@ -32,17 +34,18 @@ internal sealed partial class MainWindow : Window, IUserInterface
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        Resize(1100, 720);
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico"));
+        ApplyTheme(ViewModel.Settings.Theme);
+        RestoreSize();
+        AddOptions(ViewModel.Groupings, GroupMenu.Items, GroupFlyout.Items);
+        AddOptions(ViewModel.Sortings, SortMenu.Items, SortFlyout.Items);
+        UpdateRecentMenu();
+        ViewModel.Settings.RecentFiles.CollectionChanged += (_, _) => UpdateRecentMenu();
         AddShortcuts();
         AppWindow.Closing += OnClosing;
     }
 
     public MainViewModel ViewModel { get; }
-
-    public static object? ToObject(TestNode? node)
-    {
-        return node;
-    }
 
     public void BringToFront()
     {
@@ -92,22 +95,96 @@ internal sealed partial class MainWindow : Window, IUserInterface
         await Launcher.LaunchUriAsync(uri);
     }
 
-    public async Task ShowAboutAsync()
+    public Task CopyAsync(string text)
     {
-        var version = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "TestUI", Content = version, CloseButtonText = "OK" };
-        await dialog.ShowAsync();
+        var data = new DataPackage();
+        data.SetText(text);
+        Clipboard.SetContent(data);
+
+        return Task.CompletedTask;
     }
 
-    private void Resize(int width, int height)
+    public void ApplyTheme(AppTheme theme)
     {
-        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
-        AppWindow.Resize(new SizeInt32((int)(width * scale), (int)(height * scale)));
+        (Root.RequestedTheme, AppWindow.TitleBar.PreferredTheme) = theme switch
+        {
+            AppTheme.Light => (ElementTheme.Light, TitleBarTheme.Light),
+            AppTheme.Dark => (ElementTheme.Dark, TitleBarTheme.Dark),
+            _ => (ElementTheme.Default, TitleBarTheme.UseDefaultAppMode),
+        };
+    }
+
+    private static void AddOptions(IReadOnlyList<MenuOption> options, params IList<MenuFlyoutItemBase>[] menus)
+    {
+        foreach (var menu in menus)
+        {
+            // Items of the same group exclude each other, even in different menus.
+            var group = Guid.NewGuid().ToString();
+
+            foreach (var option in options)
+            {
+                var item = new RadioMenuFlyoutItem { Text = option.Label, Command = option.Select, GroupName = group, IsChecked = option.IsSelected };
+                option.PropertyChanged += (_, _) => item.IsChecked = option.IsSelected;
+                menu.Add(item);
+            }
+        }
+    }
+
+    private void UpdateRecentMenu()
+    {
+        RecentMenu.Items.Clear();
+        RecentMenu.IsEnabled = ViewModel.Settings.RecentFiles.Count > 0;
+
+        foreach (var file in ViewModel.Settings.RecentFiles)
+        {
+            RecentMenu.Items.Add(new MenuFlyoutItem { Text = file.Path, Command = file.Open });
+        }
+
+        RecentMenu.Items.Add(new MenuFlyoutSeparator());
+        RecentMenu.Items.Add(new ActionMenuItem { Action = ViewModel.ClearRecentFiles });
+    }
+
+    private double GetScale()
+    {
+        return GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+    }
+
+    private void RestoreSize()
+    {
+        var size = ViewModel.Settings.WindowSize ?? _defaultSize;
+        var scale = GetScale();
+        AppWindow.Resize(new SizeInt32((int)(size.Width * scale), (int)(size.Height * scale)));
+
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = (int)(MinWidth * scale);
+            presenter.PreferredMinimumHeight = (int)(MinHeight * scale);
+
+            if (size.IsMaximized)
+            {
+                presenter.Maximize();
+            }
+        }
+    }
+
+    private void SaveSize()
+    {
+        if (AppWindow.Presenter is not OverlappedPresenter presenter)
+        {
+            return;
+        }
+
+        var scale = GetScale();
+
+        // Only a restored window has a size of its own.
+        ViewModel.Settings.SaveWindowSize(presenter.State is OverlappedPresenterState.Restored
+            ? new WindowSize(AppWindow.Size.Width / scale, AppWindow.Size.Height / scale, IsMaximized: false)
+            : (ViewModel.Settings.WindowSize ?? _defaultSize) with { IsMaximized = presenter.State is OverlappedPresenterState.Maximized });
     }
 
     private void AddShortcuts()
     {
-        foreach (var action in new[] { ViewModel.Open, ViewModel.Build, ViewModel.Refresh, ViewModel.RunAll, ViewModel.RunSelected, ViewModel.Repeat, ViewModel.Stop, ViewModel.ToggleLog })
+        foreach (var action in ViewModel.Actions.Where(action => action.Shortcut.Length > 0))
         {
             AddShortcut(action.Shortcut, () =>
             {
@@ -118,7 +195,8 @@ internal sealed partial class MainWindow : Window, IUserInterface
             });
         }
 
-        AddShortcut("Ctrl+F", () => SearchBox.Focus(FocusState.Keyboard));
+        AddShortcut("Ctrl+F", Tests.FocusSearch);
+        AddShortcut("Escape", () => ViewModel.IsSettingsOpen = false);
     }
 
     private void AddShortcut(string shortcut, Action execute)
@@ -138,6 +216,10 @@ internal sealed partial class MainWindow : Window, IUserInterface
                 case ".":
                     // VK_OEM_PERIOD has no name in this enumeration.
                     accelerator.Key = (VirtualKey)190;
+                    break;
+                case ",":
+                    // Neither has VK_OEM_COMMA.
+                    accelerator.Key = (VirtualKey)188;
                     break;
                 default:
                     accelerator.Key = Enum.Parse<VirtualKey>(part);
@@ -164,6 +246,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
         args.Cancel = true;
         _isClosing = true;
+        SaveSize();
         sender.Hide();
         _ = CloseAsync();
     }
@@ -181,9 +264,27 @@ internal sealed partial class MainWindow : Window, IUserInterface
         }
     }
 
+    private void OnBackRequested(TitleBar sender, object args)
+    {
+        ViewModel.IsSettingsOpen = false;
+    }
+
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         ViewModel.ShowLabels = e.NewSize.Width >= CompactWidth;
+        Stack(e.NewSize.Width < StackedWidth);
+    }
+
+    /// <summary>Puts the details below the tree when the window is narrow.</summary>
+    private void Stack(bool isStacked)
+    {
+        Splitter.Visibility = isStacked ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumnSpan(Tests, isStacked ? 3 : 1);
+        Grid.SetColumnSpan(Details, isStacked ? 3 : 1);
+        Grid.SetColumn(Details, isStacked ? 0 : 2);
+        Grid.SetRow(Details, isStacked ? 1 : 0);
+        Panes.RowSpacing = isStacked ? 8 : 0;
+        Panes.RowDefinitions[1].Height = isStacked ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     }
 
     private void OnDragOver(object sender, DragEventArgs e)
@@ -203,63 +304,6 @@ internal sealed partial class MainWindow : Window, IUserInterface
     {
         var items = await data.GetStorageItemsAsync();
         await ViewModel.OpenFilesAsync([.. items.OfType<StorageFile>().Select(file => file.Path)]);
-    }
-
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        ViewModel.SelectedNode = TestList.SelectedItem as TestNode;
-    }
-
-    private void OnArrowTapped(object sender, TappedRoutedEventArgs e)
-    {
-        Toggle(sender);
-    }
-
-    private void OnRowDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
-    {
-        Toggle(sender);
-    }
-
-    private void Toggle(object sender)
-    {
-        if (TestList.ItemFromContainer(FindRow(sender as DependencyObject)) is TestNode node)
-        {
-            ViewModel.SetExpanded(node, !node.IsExpanded);
-        }
-    }
-
-    private static ListViewItem? FindRow(DependencyObject? element)
-    {
-        while (element is not null and not ListViewItem)
-        {
-            element = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(element);
-        }
-
-        return element as ListViewItem;
-    }
-
-    private void OnTreeKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (ViewModel.SelectedNode is not { } node || e.Key is not (VirtualKey.Left or VirtualKey.Right))
-        {
-            return;
-        }
-
-        e.Handled = true;
-
-        if (e.Key is VirtualKey.Right)
-        {
-            ViewModel.SetExpanded(node, true);
-        }
-        else if (node.IsExpanded)
-        {
-            ViewModel.SetExpanded(node, false);
-        }
-        else if (node.Parent is { } parent)
-        {
-            ViewModel.SelectedNode = parent;
-            TestList.ScrollIntoView(parent);
-        }
     }
 
     [System.Runtime.InteropServices.LibraryImport("user32.dll")]

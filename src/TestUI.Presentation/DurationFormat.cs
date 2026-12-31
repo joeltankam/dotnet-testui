@@ -24,6 +24,29 @@ internal static class DurationFormat
 /// <summary>Names of the test statuses.</summary>
 public static class StatusText
 {
+    private static readonly TestStatus[] _summaryOrder =
+    [
+        TestStatus.Failed,
+        TestStatus.Aborted,
+        TestStatus.Passed,
+        TestStatus.Skipped,
+        TestStatus.Inconclusive,
+        TestStatus.Running,
+        TestStatus.Pending,
+        TestStatus.NotRun,
+    ];
+
+    /// <summary>Lists the number of tests of each status, such as "1 failed, 3 passed".</summary>
+    public static string Summarize(Func<TestStatus, int> getCount)
+    {
+        ArgumentNullException.ThrowIfNull(getCount);
+
+        return string.Join(", ", _summaryOrder
+            .Select(status => (Status: status, Count: getCount(status)))
+            .Where(pair => pair.Count > 0)
+            .Select(pair => $"{pair.Count} {Get(pair.Status).ToLower(CultureInfo.CurrentCulture)}"));
+    }
+
     /// <summary>Gets the name to display.</summary>
     public static string Get(TestStatus status)
     {

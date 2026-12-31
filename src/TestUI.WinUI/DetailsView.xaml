@@ -1,0 +1,198 @@
+<local:WindowPart x:Class="TestUI.WinUI.DetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:TestUI.WinUI"
+             xmlns:p="using:TestUI.Presentation"
+             xmlns:tree="using:TestUI.Presentation.Tree">
+
+  <local:WindowPart.Resources>
+    <!-- Lines of a comparison. -->
+    <DataTemplate x:Key="SameLine" x:DataType="p:DiffLine">
+      <Grid Padding="16,0" ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="10" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Grid.Column="1" Text="{x:Bind Start}" Style="{StaticResource CodeText}" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="ExpectedLine" x:DataType="p:DiffLine">
+      <Grid Padding="16,0" ColumnSpacing="10" Background="{ThemeResource DiffExpectedBrush}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="10" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Marker}" Style="{StaticResource CodeText}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource CodeText}"><Run Text="{x:Bind Start}" /><Run Text="{x:Bind Changed}" FontWeight="Bold" Foreground="{ThemeResource SystemFillColorSuccessBrush}" /><Run Text="{x:Bind End}" /></TextBlock>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="ActualLine" x:DataType="p:DiffLine">
+      <Grid Padding="16,0" ColumnSpacing="10" Background="{ThemeResource DiffActualBrush}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="10" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Marker}" Style="{StaticResource CodeText}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource CodeText}"><Run Text="{x:Bind Start}" /><Run Text="{x:Bind Changed}" FontWeight="Bold" Foreground="{ThemeResource SystemFillColorCriticalBrush}" /><Run Text="{x:Bind End}" /></TextBlock>
+      </Grid>
+    </DataTemplate>
+    <local:DiffLineTemplateSelector x:Key="DiffLines" Same="{StaticResource SameLine}" Expected="{StaticResource ExpectedLine}" Actual="{StaticResource ActualLine}" />
+
+    <!-- A test in the summary of a group. -->
+    <DataTemplate x:Key="TestLink" x:DataType="tree:TestNode">
+      <Button Tag="{x:Bind}" AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}" Click="OnTestLinkClick" Style="{StaticResource SubtleButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,6">
+        <Grid ColumnSpacing="10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <local:StatusIcon Status="{x:Bind Status, Mode=OneWay}" />
+          <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+          <TextBlock Grid.Column="2" Text="{x:Bind DurationText, Mode=OneWay}" Style="{StaticResource CaptionText}" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </local:WindowPart.Resources>
+
+  <Border Style="{StaticResource Pane}">
+    <Grid>
+      <StackPanel Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.Details.IsVisible), Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="16">
+        <FontIcon Glyph="&#xE9D5;" FontSize="32" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+        <TextBlock Text="{x:Bind p:Strings.DetailsEmpty}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <ScrollViewer x:Name="Scroll" Visibility="{x:Bind ViewModel.Details.IsVisible, Mode=OneWay}">
+        <StackPanel Margin="20,16,20,20" Spacing="12">
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="{x:Bind ViewModel.Details.Subtitle, Mode=OneWay}" Visibility="{x:Bind ViewModel.Details.HasSubtitle, Mode=OneWay}" Style="{StaticResource CaptionText}" />
+            <TextBlock Text="{x:Bind ViewModel.Details.Title, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+              <local:StatusIcon Status="{x:Bind ViewModel.Details.Status, Mode=OneWay}" Size="16" />
+              <TextBlock Text="{x:Bind ViewModel.Details.Summary, Mode=OneWay}" VerticalAlignment="Center" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Details.Categories, Mode=OneWay}" Margin="8,0,0,0" IsTabStop="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Border Background="{ThemeResource ControlAltFillColorTertiaryBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="8,1,8,2">
+                      <TextBlock Text="{x:Bind}" Style="{StaticResource CaptionText}" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+
+          <CommandBar Margin="-8,-6,0,-6" HorizontalAlignment="Left" Background="Transparent" DefaultLabelPosition="Right" OverflowButtonVisibility="Auto">
+            <local:ActionButton Action="{x:Bind ViewModel.RunSelected, Mode=OneWay}" />
+            <local:ActionButton Action="{x:Bind ViewModel.OpenSource, Mode=OneWay}" />
+            <local:ActionButton Action="{x:Bind ViewModel.CopyDetails, Mode=OneWay}" />
+            <local:ActionButton Action="{x:Bind ViewModel.RunUntilFailure, Mode=OneWay}" />
+          </CommandBar>
+
+          <!-- Failure, or reason of a skipped test. -->
+          <Border Visibility="{x:Bind ViewModel.Details.HasMessage, Mode=OneWay}" Style="{StaticResource Card}">
+            <Grid>
+              <Border Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" CornerRadius="4" Visibility="{x:Bind ViewModel.Details.IsFailure, Mode=OneWay}" />
+              <TextBlock Text="{x:Bind ViewModel.Details.Message, Mode=OneWay}" Style="{StaticResource CodeText}" Margin="16,12" />
+            </Grid>
+          </Border>
+
+          <Border Visibility="{x:Bind ViewModel.Details.HasComparison, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <TextBlock Text="{x:Bind p:Strings.DetailsComparison}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                  <TextBlock Style="{StaticResource CaptionText}" Foreground="{ThemeResource SystemFillColorSuccessBrush}"><Run Text="&#x2212; " /><Run Text="{x:Bind p:Strings.DetailsExpected}" /></TextBlock>
+                  <TextBlock Style="{StaticResource CaptionText}" Foreground="{ThemeResource SystemFillColorCriticalBrush}"><Run Text="+ " /><Run Text="{x:Bind p:Strings.DetailsActual}" /></TextBlock>
+                </StackPanel>
+              </Border>
+              <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details.Comparison, Mode=OneWay}" ItemTemplate="{StaticResource DiffLines}" Margin="0,8" />
+            </StackPanel>
+          </Border>
+
+          <Border Visibility="{x:Bind ViewModel.Details.HasSource, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}" Padding="16,6,8,6">
+                <Grid>
+                  <TextBlock Text="{x:Bind p:Strings.DetailsSource}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                  <HyperlinkButton Content="{x:Bind ViewModel.Details.SourceTitle, Mode=OneWay}" Command="{x:Bind ViewModel.OpenSource.Command, Mode=OneWay}" HorizontalAlignment="Right" Padding="8,3" ToolTipService.ToolTip="{x:Bind ViewModel.OpenSource.ToolTip, Mode=OneWay}" />
+                </Grid>
+              </Border>
+              <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details.Source, Mode=OneWay}" Margin="0,8">
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="p:CodeLine">
+                    <Grid>
+                      <Border Background="{ThemeResource CodeLineBrush}" Visibility="{x:Bind IsHighlighted}" />
+                      <Grid Padding="8,0,16,0" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="36" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Number}" Style="{StaticResource LineNumberText}" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Text}" Style="{StaticResource CodeText}" />
+                      </Grid>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+            </StackPanel>
+          </Border>
+
+          <Border Visibility="{x:Bind ViewModel.Details.HasStackTrace, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}">
+                <TextBlock Text="{x:Bind p:Strings.DetailsStackTrace}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </Border>
+              <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details.StackTrace, Mode=OneWay}" Margin="0,8">
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="p:StackFrame">
+                    <Grid Padding="16,1,8,1" ColumnSpacing="8">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Text}" Style="{StaticResource CodeText}" VerticalAlignment="Center" />
+                      <HyperlinkButton Grid.Column="1" Content="{x:Bind File}" Command="{x:Bind Open}" Visibility="{x:Bind HasFile}" FontSize="12" Padding="8,2" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+            </StackPanel>
+          </Border>
+
+          <Border Visibility="{x:Bind ViewModel.Details.HasOutput, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}">
+                <TextBlock Text="{x:Bind p:Strings.DetailsOutput}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </Border>
+              <TextBlock Text="{x:Bind ViewModel.Details.Output, Mode=OneWay}" Style="{StaticResource CodeText}" Margin="16,8,16,12" />
+            </StackPanel>
+          </Border>
+
+          <Border Visibility="{x:Bind ViewModel.Details.HasFailedTests, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}">
+                <TextBlock Text="{x:Bind p:Strings.DetailsFailedTests}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </Border>
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Details.FailedTests, Mode=OneWay}" ItemTemplate="{StaticResource TestLink}" Margin="4" IsTabStop="False" />
+            </StackPanel>
+          </Border>
+
+          <Border Visibility="{x:Bind ViewModel.Details.HasSlowestTests, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}">
+                <TextBlock Text="{x:Bind p:Strings.DetailsSlowestTests}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </Border>
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Details.SlowestTests, Mode=OneWay}" ItemTemplate="{StaticResource TestLink}" Margin="4" IsTabStop="False" />
+            </StackPanel>
+          </Border>
+
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</local:WindowPart>
