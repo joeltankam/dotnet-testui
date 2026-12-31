@@ -253,6 +253,11 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Stops everything.</summary>
     public async ValueTask DisposeAsync()
     {
+        if (_closing.IsCancellationRequested)
+        {
+            return;
+        }
+
         await _closing.CancelAsync().ConfigureAwait(false);
         await _engine.DisposeAsync().ConfigureAwait(false);
         await _pump.ConfigureAwait(false);
@@ -328,6 +333,15 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Runs an action on the user interface thread, but does not wait for that thread once the window is closing: it may
+    /// be waiting for this view model.
+    /// </summary>
+    private Task InvokeAsync(Action action)
+    {
+        return _userInterface.InvokeAsync(action).WaitAsync(_closing.Token);
+    }
+
     /// <summary>Moves events from the engine to the user interface thread, several at a time.</summary>
     private async Task PumpAsync()
     {
@@ -344,7 +358,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                     batch.Add(engineEvent);
                 }
 
-                await _userInterface.InvokeAsync(() => batch.ForEach(Handle)).ConfigureAwait(false);
+                await InvokeAsync(() => batch.ForEach(Handle)).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested)
@@ -364,7 +378,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 if (Volatile.Read(ref _isRunning))
                 {
-                    await _userInterface.InvokeAsync(UpdateElapsed).ConfigureAwait(false);
+                    await InvokeAsync(UpdateElapsed).ConfigureAwait(false);
                 }
             }
         }

@@ -60,10 +60,11 @@ internal sealed class Session : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await StopAsync(force: true).ConfigureAwait(false);
+        // Stop after the end of the loop: until then, it can still start a run that nobody would stop.
         await _closing.CancelAsync().ConfigureAwait(false);
         await _loop.ConfigureAwait(false);
         _mailbox.Writer.TryComplete();
+        await StopAsync(force: true).ConfigureAwait(false);
 
         if (_run is not null)
         {

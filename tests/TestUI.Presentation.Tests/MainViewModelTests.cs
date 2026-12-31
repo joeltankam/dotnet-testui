@@ -166,6 +166,16 @@ internal sealed class MainViewModelTests
         Assert.That(() => _viewModel.OpenFilesAsync(["a.csproj"]), Throws.Nothing);
     }
 
+    [Test]
+    public async Task DisposeAsync_ShouldNotWaitForTheUserInterface_WhenItsThreadIsBusy()
+    {
+        _userInterface.IsBlocked = true;
+        _engine.Raise(new LogWritten(default, LogSeverity.Information, "Test", "Never shown"));
+        Assert.That(await _userInterface.Blocked.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
+
+        Assert.That(() => _viewModel.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)), Throws.Nothing);
+    }
+
     private static Task ExecuteAsync(UserAction action)
     {
         return ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)action.Command).ExecuteAsync(null);
@@ -256,8 +266,18 @@ internal sealed class MainViewModelTests
 
         public IReadOnlyList<string> Files { get; set; } = [];
 
+        public bool IsBlocked { get; set; }
+
+        public SemaphoreSlim Blocked { get; } = new(0);
+
         public Task InvokeAsync(Action action)
         {
+            if (IsBlocked)
+            {
+                Blocked.Release();
+                return Task.Delay(Timeout.Infinite);
+            }
+
             lock (_thread)
             {
                 action();
