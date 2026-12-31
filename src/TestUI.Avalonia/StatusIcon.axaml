@@ -1,0 +1,68 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:TestUI.Desktop">
+
+  <Style Selector="local|StatusIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource StatusNeutralBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <PathIcon Name="PART_Icon" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" Foreground="{TemplateBinding Foreground}" Data="{StaticResource IconNotRun}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="local|StatusIcon:pending /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconPending}" />
+  </Style>
+
+  <Style Selector="local|StatusIcon:running">
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+  </Style>
+  <Style Selector="local|StatusIcon:running /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconRunning}" />
+    <Style.Animations>
+      <Animation Duration="0:0:1" IterationCount="INFINITE">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <Style Selector="local|StatusIcon:passed">
+    <Setter Property="Foreground" Value="{DynamicResource StatusPassedBrush}" />
+  </Style>
+  <Style Selector="local|StatusIcon:passed /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconPassed}" />
+  </Style>
+
+  <Style Selector="local|StatusIcon:failed">
+    <Setter Property="Foreground" Value="{DynamicResource StatusFailedBrush}" />
+  </Style>
+  <Style Selector="local|StatusIcon:failed /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconFailed}" />
+  </Style>
+
+  <Style Selector="local|StatusIcon:skipped">
+    <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+  </Style>
+  <Style Selector="local|StatusIcon:skipped /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconSkipped}" />
+  </Style>
+
+  <Style Selector="local|StatusIcon:aborted">
+    <Setter Property="Foreground" Value="{DynamicResource StatusFailedBrush}" />
+  </Style>
+  <Style Selector="local|StatusIcon:aborted /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconAborted}" />
+  </Style>
+
+  <Style Selector="local|StatusIcon:inconclusive">
+    <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+  </Style>
+  <Style Selector="local|StatusIcon:inconclusive /template/ PathIcon#PART_Icon">
+    <Setter Property="Data" Value="{StaticResource IconInconclusive}" />
+  </Style>
+
+</Styles>

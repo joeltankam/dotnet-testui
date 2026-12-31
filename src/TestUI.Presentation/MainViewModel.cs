@@ -53,8 +53,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", RunSelectedAsync, () => IsIdle && SelectedNode is { TestCount: > 0 });
         Repeat = Create(Strings.ActionRepeat, ActionIcon.Repeat, "Ctrl+T", () => SendAsync(new RepeatRun(_session)), () => IsIdle && _hasRun);
         Stop = Create(Strings.ActionStop, ActionIcon.Stop, "Ctrl+.", StopAsync, () => IsBusy);
-        ExpandAll = Create(Strings.ActionExpandAll, () => Tree.SetAllExpanded(true));
-        CollapseAll = Create(Strings.ActionCollapseAll, () => Tree.SetAllExpanded(false));
+        ExpandAll = Create(Strings.ActionExpandAll, () => ChangeTree(() => Tree.SetAllExpanded(true)));
+        CollapseAll = Create(Strings.ActionCollapseAll, () => ChangeTree(() => Tree.SetAllExpanded(false)));
         ToggleLog = new UserAction(Strings.ActionLog, ActionIcon.Log, "Ctrl+L", new RelayCommand(() => IsLogVisible = !IsLogVisible));
         Exit = Create(Strings.ActionExit, userInterface.Close);
         Documentation = Create(Strings.ActionDocumentation, ActionIcon.None, string.Empty, () => userInterface.OpenUriAsync(_repository));
@@ -235,6 +235,12 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    /// <summary>Shows or hides the children of a row.</summary>
+    public void SetExpanded(TestNode node, bool isExpanded)
+    {
+        ChangeTree(() => Tree.SetExpanded(node, isExpanded));
+    }
+
     /// <summary>Whether a file can be opened.</summary>
     public static bool IsSupported(string path)
     {
@@ -304,7 +310,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void ApplyFilter()
     {
-        Tree.SetFilter(SearchText, [.. Counters.Where(counter => counter.IsActive).Select(counter => counter.Status)]);
+        ChangeTree(() => Tree.SetFilter(SearchText, [.. Counters.Where(counter => counter.IsActive).Select(counter => counter.Status)]));
     }
 
     private void RequestDetails()
@@ -367,13 +373,11 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             case WorkspaceChanged changed:
                 _activity = changed.Activity;
                 _sourceCount = changed.Sources.Count;
-                Tree.SetModules(changed.Modules);
-                RestoreSelection();
+                ChangeTree(() => Tree.SetModules(changed.Modules));
                 NotifyActivity();
                 break;
             case TestsDiscovered discovered:
-                Tree.SetTests(discovered.Module, discovered.Tests);
-                RestoreSelection();
+                ChangeTree(() => Tree.SetTests(discovered.Module, discovered.Tests));
                 UpdateCounters();
                 break;
             case RunStarted started when started.Session == _session:
@@ -407,8 +411,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void Apply(IReadOnlyList<TestUpdate> updates)
     {
-        Tree.Apply(updates);
-        RestoreSelection();
+        ChangeTree(() => Tree.Apply(updates));
         UpdateCounters();
         Details.Refresh();
 
@@ -419,13 +422,20 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    /// <summary>Selects the new row when the tree replaced the selected one.</summary>
-    private void RestoreSelection()
+    /// <summary>
+    /// Changes the tree and keeps the selection. A list forgets it when many rows change, a row can be replaced by
+    /// another for the same test, and a hidden row gives its place to the closest visible group.
+    /// </summary>
+    private void ChangeTree(Action change)
     {
-        if (SelectedNode is { } selected)
+        var selected = SelectedNode;
+        change();
+
+        for (selected = selected is null ? null : Tree.FindReplacement(selected); selected is { IsVisible: false }; selected = selected.Parent)
         {
-            SelectedNode = Tree.FindReplacement(selected);
         }
+
+        SelectedNode = selected;
     }
 
     private void SetRunning(bool isRunning)

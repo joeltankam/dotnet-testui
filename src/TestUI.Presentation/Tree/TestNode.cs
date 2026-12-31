@@ -115,6 +115,9 @@ public sealed class TestNode : ObservableObject
     /// <summary>Whether the node, or a test below it, passes the filter.</summary>
     internal bool IsMatch { get; set; } = true;
 
+    /// <summary>Whether the node is one of the visible rows.</summary>
+    internal bool IsVisible => IsMatch && (Parent is null || (Parent.IsExpanded && Parent.IsVisible));
+
     /// <summary>Text that a search looks into.</summary>
     internal string SearchText { get; set; } = string.Empty;
 

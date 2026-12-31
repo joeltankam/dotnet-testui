@@ -59,3 +59,11 @@ jobs:
         with:
           name: test-results-${{ matrix.os }}
           path: artifacts/test-results
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: artifacts/screenshots
+          if-no-files-found: ignore

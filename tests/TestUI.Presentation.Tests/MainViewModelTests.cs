@@ -137,11 +137,25 @@ internal sealed class MainViewModelTests
     public async Task SelectedNode_ShouldFollowTheTest_WhenTestsAreFoundAgain()
     {
         await OpenAsync();
+        _viewModel.Tree.SetAllExpanded(true);
         _viewModel.SelectedNode = _viewModel.Tree.Find(new TestKey(_module, "A"));
 
         await RaiseAsync(new TestsDiscovered(_module, [Describe("A"), Describe("C")]));
 
         Assert.That(_viewModel.SelectedNode, Is.SameAs(_viewModel.Tree.Find(new TestKey(_module, "A"))));
+    }
+
+    [Test]
+    public async Task SelectedNode_ShouldMoveToTheGroup_WhenItsRowIsHidden()
+    {
+        await OpenAsync();
+        var group = _viewModel.Tree.Rows[2];
+        _viewModel.SetExpanded(group, true);
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[3];
+
+        _viewModel.SetExpanded(group, false);
+
+        Assert.That(_viewModel.SelectedNode, Is.SameAs(group));
     }
 
     private static Task ExecuteAsync(UserAction action)

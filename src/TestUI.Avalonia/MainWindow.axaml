@@ -1,0 +1,258 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:TestUI.Desktop"
+        xmlns:contracts="using:TestUI.Contracts"
+        xmlns:p="using:TestUI.Presentation"
+        xmlns:tree="using:TestUI.Presentation.Tree"
+        x:Class="TestUI.Desktop.MainWindow"
+        x:DataType="p:MainViewModel"
+        Title="TestUI"
+        Width="1100" Height="720" MinWidth="480" MinHeight="320"
+        Background="{DynamicResource WindowBrush}"
+        DragDrop.AllowDrop="True">
+
+  <!-- The system menu bar on macOS. Elsewhere, NativeMenuBar shows the same menu in the window. -->
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="{x:Static p:Strings.MenuFile}">
+        <NativeMenu>
+          <NativeMenuItem Header="{Binding Open.Label}" Command="{Binding Open.Command}" Gesture="{Binding Open.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{Binding Exit.Label}" Command="{Binding Exit.Command}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{x:Static p:Strings.MenuView}">
+        <NativeMenu>
+          <NativeMenuItem Header="{Binding ExpandAll.Label}" Command="{Binding ExpandAll.Command}" />
+          <NativeMenuItem Header="{Binding CollapseAll.Label}" Command="{Binding CollapseAll.Command}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{Binding ToggleLog.Label}" Command="{Binding ToggleLog.Command}" Gesture="{Binding ToggleLog.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{x:Static p:Strings.MenuTest}">
+        <NativeMenu>
+          <NativeMenuItem Header="{Binding RunAll.Label}" Command="{Binding RunAll.Command}" Gesture="{Binding RunAll.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+          <NativeMenuItem Header="{Binding RunSelected.Label}" Command="{Binding RunSelected.Command}" Gesture="{Binding RunSelected.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+          <NativeMenuItem Header="{Binding Repeat.Label}" Command="{Binding Repeat.Command}" Gesture="{Binding Repeat.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+          <NativeMenuItem Header="{Binding Stop.Label}" Command="{Binding Stop.Command}" Gesture="{Binding Stop.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{Binding Build.Label}" Command="{Binding Build.Command}" Gesture="{Binding Build.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+          <NativeMenuItem Header="{Binding Refresh.Label}" Command="{Binding Refresh.Command}" Gesture="{Binding Refresh.Shortcut, Converter={x:Static local:Converters.Gesture}}" />
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{x:Static p:Strings.MenuHelp}">
+        <NativeMenu>
+          <NativeMenuItem Header="{Binding Documentation.Label}" Command="{Binding Documentation.Command}" />
+          <NativeMenuItem Header="{Binding ReportProblem.Label}" Command="{Binding ReportProblem.Command}" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{Binding About.Label}" Command="{Binding About.Command}" />
+        </NativeMenu>
+      </NativeMenuItem>
+    </NativeMenu>
+  </NativeMenu.Menu>
+
+  <Window.Resources>
+    <DataTemplate x:Key="ToolbarButton" DataType="p:UserAction">
+      <Button Command="{Binding Command}" Classes="toolbar" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Width="16" Height="16" Data="{Binding Icon, Converter={x:Static local:Converters.Icon}}" />
+          <TextBlock Text="{Binding Label}" VerticalAlignment="Center"
+                     IsVisible="{Binding $parent[Window].((p:MainViewModel)DataContext).ShowLabels, FallbackValue=True}" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Button.toolbar">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.toolbar:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.counter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Rectangle.separator">
+      <Setter Property="Fill" Value="{DynamicResource SeparatorBrush}" />
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Margin" Value="6,6" />
+    </Style>
+    <Style Selector="ListBox.tree ListBoxItem">
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, DataType=tree:TestNode}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,16,0,4" />
+    </Style>
+    <Style Selector="SelectableTextBlock.code">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="ProgressBar.failed">
+      <Setter Property="Foreground" Value="{DynamicResource StatusFailedBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.passed">
+      <Setter Property="Foreground" Value="{DynamicResource StatusPassedBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+
+    <NativeMenuBar DockPanel.Dock="Top" />
+
+    <Border DockPanel.Dock="Top" Padding="6,2" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SeparatorBrush}">
+      <StackPanel Name="Toolbar" Orientation="Horizontal" Spacing="2">
+        <ContentControl Content="{Binding Open}" ContentTemplate="{StaticResource ToolbarButton}" />
+        <Rectangle Classes="separator" />
+        <ContentControl Content="{Binding Build}" ContentTemplate="{StaticResource ToolbarButton}" />
+        <ContentControl Content="{Binding Refresh}" ContentTemplate="{StaticResource ToolbarButton}" />
+        <Rectangle Classes="separator" />
+        <ContentControl Content="{Binding RunAll}" ContentTemplate="{StaticResource ToolbarButton}" />
+        <ContentControl Content="{Binding RunSelected}" ContentTemplate="{StaticResource ToolbarButton}" />
+        <ContentControl Content="{Binding Repeat}" ContentTemplate="{StaticResource ToolbarButton}" />
+        <ContentControl Content="{Binding Stop}" ContentTemplate="{StaticResource ToolbarButton}" />
+      </StackPanel>
+    </Border>
+
+    <DockPanel DockPanel.Dock="Top" Margin="8,4" IsVisible="{Binding !IsEmpty}">
+      <TextBlock DockPanel.Dock="Right" Text="{Binding ElapsedText}" VerticalAlignment="Center" Margin="8,0" Classes="secondary" />
+      <TextBlock DockPanel.Dock="Left" Text="{Binding TotalText}" VerticalAlignment="Center" Margin="4,0,8,0" />
+      <ItemsControl ItemsSource="{Binding Counters}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="p:StatusCounter">
+            <ToggleButton Classes="counter" IsChecked="{Binding IsActive}" ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding AccessibleName}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <local:StatusIcon Status="{Binding Status}" />
+                <TextBlock Text="{Binding Count}" VerticalAlignment="Center" />
+              </StackPanel>
+            </ToggleButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+
+    <ProgressBar DockPanel.Dock="Top" Height="3" MinHeight="3" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
+                 Classes.failed="{Binding HasFailures}" Classes.passed="{Binding !HasFailures}" />
+
+    <Border DockPanel.Dock="Bottom" Padding="10,2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Command="{Binding ToggleLog.Command}" Classes="toolbar" ToolTip.Tip="{Binding ToggleLog.ToolTip}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Width="14" Height="14" Data="{StaticResource IconLog}" />
+            <TextBlock Text="{Binding LogSummary}" />
+          </StackPanel>
+        </Button>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Backend}" VerticalAlignment="Center" Margin="12,0" Classes="secondary" />
+        <TextBlock Name="StatusMessage" Text="{Binding StatusMessage}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Height="170" IsVisible="{Binding IsLogVisible}" Background="{DynamicResource PanelBrush}"
+            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}">
+      <ListBox Name="LogList" ItemsSource="{Binding Log}" Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="contracts:LogWritten">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+              <TextBlock Text="{Binding Time, Converter={x:Static local:Converters.Time}}" Classes="secondary" Margin="0,0,10,0" />
+              <TextBlock Grid.Column="1" Text="{Binding Severity}" Width="80" />
+              <TextBlock Grid.Column="2" Text="{Binding Source}" FontWeight="SemiBold" Margin="0,0,10,0" />
+              <SelectableTextBlock Grid.Column="3" Text="{Binding Message}" Classes="code" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <Panel>
+
+      <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="20">
+        <PathIcon Width="40" Height="40" Data="{StaticResource IconOpen}" Foreground="{DynamicResource StatusNeutralBrush}" />
+        <TextBlock Text="{x:Static p:Strings.EmptyTitle}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Text="{x:Static p:Strings.EmptyHint}" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+        <Button Content="{Binding Open.Label}" Command="{Binding Open.Command}" Classes="accent" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="2*,5,3*" IsVisible="{Binding !IsEmpty}">
+
+        <DockPanel>
+          <TextBox Name="SearchBox" DockPanel.Dock="Top" Margin="8,8,4,6" Text="{Binding SearchText}" PlaceholderText="{x:Static p:Strings.Search}"
+                   AutomationProperties.Name="{x:Static p:Strings.Search}" />
+          <ListBox Name="TestList" Classes="tree" ItemsSource="{Binding Tree.Rows}" SelectedItem="{Binding SelectedNode}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="tree:TestNode">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="{Binding Depth, Converter={x:Static local:Converters.Indent}}" Background="Transparent" DoubleTapped="OnRowDoubleTapped">
+                  <Border Width="18" Background="Transparent" PointerPressed="OnArrowPressed">
+                    <PathIcon Width="10" Height="10" IsVisible="{Binding HasChildren}" Data="{Binding IsExpanded, Converter={x:Static local:Converters.Arrow}}" />
+                  </Border>
+                  <local:StatusIcon Grid.Column="1" Status="{Binding Status}" Margin="0,0,7,0" />
+                  <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" />
+                  <TextBlock Grid.Column="3" Text="{Binding Note}" Classes="secondary" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  <TextBlock Grid.Column="4" Text="{Binding CountText}" Classes="secondary" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  <TextBlock Grid.Column="5" Text="{Binding DurationText}" Classes="secondary" VerticalAlignment="Center" TextAlignment="Right" MinWidth="52" Margin="4,0,6,0" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+
+        <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+        <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource SeparatorBrush}">
+          <Panel DataContext="{Binding Details}">
+            <TextBlock Text="{x:Static p:Strings.DetailsEmpty}" IsVisible="{Binding !IsVisible}" Classes="secondary" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ScrollViewer IsVisible="{Binding IsVisible}">
+              <StackPanel Margin="16,12">
+                <TextBlock Text="{Binding Subtitle}" Classes="secondary" TextWrapping="Wrap" />
+                <SelectableTextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                  <local:StatusIcon Status="{Binding Status}" Width="16" Height="16" />
+                  <TextBlock Name="DetailsSummary" Text="{Binding Summary}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,6,0,0">
+                  <TextBlock Text="{Binding Location}" IsVisible="{Binding HasLocation}" Classes="secondary" />
+                  <TextBlock Text="{Binding Categories}" IsVisible="{Binding HasCategories}" Classes="secondary" />
+                </StackPanel>
+
+                <StackPanel IsVisible="{Binding HasMessage}">
+                  <TextBlock Text="{x:Static p:Strings.DetailsMessage}" Classes="section" />
+                  <SelectableTextBlock Name="DetailsMessage" Text="{Binding Message}" Classes="code" />
+                </StackPanel>
+                <Grid IsVisible="{Binding HasComparison}" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="0,12,0,0">
+                  <TextBlock Text="{x:Static p:Strings.DetailsExpected}" FontWeight="SemiBold" Margin="0,0,16,4" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding Expected}" Classes="code" Foreground="{DynamicResource StatusPassedBrush}" />
+                  <TextBlock Grid.Row="1" Text="{x:Static p:Strings.DetailsActual}" FontWeight="SemiBold" Margin="0,0,16,0" />
+                  <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Actual}" Classes="code" Foreground="{DynamicResource StatusFailedBrush}" />
+                </Grid>
+                <StackPanel IsVisible="{Binding HasStackTrace}">
+                  <TextBlock Text="{x:Static p:Strings.DetailsStackTrace}" Classes="section" />
+                  <SelectableTextBlock Text="{Binding StackTrace}" Classes="code" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HasOutput}">
+                  <TextBlock Text="{x:Static p:Strings.DetailsOutput}" Classes="section" />
+                  <SelectableTextBlock Text="{Binding Output}" Classes="code" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Panel>
+        </Border>
+
+      </Grid>
+    </Panel>
+  </DockPanel>
+</Window>

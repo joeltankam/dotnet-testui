@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\TestUI.Backends\TestUI.Backends.csproj" />
+    <ProjectReference Include="..\TestUI.Contracts\TestUI.Contracts.csproj" />
+    <ProjectReference Include="..\TestUI.Engine\TestUI.Engine.csproj" />
+    <ProjectReference Include="..\TestUI.Presentation\TestUI.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

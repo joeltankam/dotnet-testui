@@ -8,16 +8,21 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/TestUI.Avalonia/TestUI.Avalonia.csproj" />
     <Project Path="src/TestUI.Backends/TestUI.Backends.csproj" />
     <Project Path="src/TestUI.Contracts/TestUI.Contracts.csproj" />
     <Project Path="src/TestUI.Engine/TestUI.Engine.csproj" />
+    <Project Path="src/TestUI.Hosting/TestUI.Hosting.csproj" />
     <Project Path="src/TestUI.Presentation/TestUI.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/TestUI.Architecture.Tests/TestUI.Architecture.Tests.csproj" />
+    <Project Path="tests/TestUI.Avalonia.Tests/TestUI.Avalonia.Tests.csproj" />
     <Project Path="tests/TestUI.Backends.Tests/TestUI.Backends.Tests.csproj" />
     <Project Path="tests/TestUI.Contracts.Tests/TestUI.Contracts.Tests.csproj" />
     <Project Path="tests/TestUI.Engine.Tests/TestUI.Engine.Tests.csproj" />
+    <Project Path="tests/TestUI.Hosting.Tests/TestUI.Hosting.Tests.csproj" />
     <Project Path="tests/TestUI.Presentation.Tests/TestUI.Presentation.Tests.csproj" />
   </Folder>
 </Solution>
