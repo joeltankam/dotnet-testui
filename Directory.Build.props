@@ -1,0 +1,42 @@
+<Project>
+
+  <PropertyGroup Label="Compilation">
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Quality">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- A newly published advisory must not break every build; it stays visible as a warning. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Required for IDE0005 (unused usings) to be reported at build time. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Output">
+    <!-- Explicit path: otherwise tests/Directory.Build.props would move test output to tests/artifacts. -->
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <DebugType>embedded</DebugType>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Metadata">
+    <VersionPrefix>0.0.1</VersionPrefix>
+    <VersionSuffix Condition="'$(VersionSuffix)' == '' AND '$(CI)' != 'true'">pre</VersionSuffix>
+    <Authors>joel.tankam</Authors>
+    <Company>Joel Tankam</Company>
+    <Copyright>Copyright (c) $(Company)</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup Label="Friend assemblies">
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    <!-- Lets Moq proxy internal types. -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+
+</Project>

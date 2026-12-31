@@ -1,0 +1,104 @@
+# https://learn.microsoft.com/dotnet/fundamentals/code-analysis/configuration-files
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{json,jsonc,yml,yaml,xml,config,props,targets,csproj,slnx,resx,http,md}]
+indent_size = 2
+
+[*.sh]
+end_of_line = lf
+
+[*.{cmd,bat}]
+end_of_line = crlf
+
+[*.cs]
+max_line_length = 160
+
+# Layout
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = true
+
+# Declarations
+csharp_using_directive_placement = outside_namespace:warning
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_readonly_field = true:warning
+
+# Language usage
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
+dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+dotnet_style_predefined_type_for_member_access = true:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+csharp_style_expression_bodied_methods = false:silent
+csharp_style_expression_bodied_constructors = false:suggestion
+dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion
+
+# Naming: PascalCase constants, _camelCase private and internal fields, I-prefixed interfaces
+dotnet_naming_rule.constants_are_pascal_case.symbols = constants
+dotnet_naming_rule.constants_are_pascal_case.style = pascal_case
+dotnet_naming_rule.constants_are_pascal_case.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_rule.private_fields_are_camel_case.symbols = private_fields
+dotnet_naming_rule.private_fields_are_camel_case.style = underscore_camel_case
+dotnet_naming_rule.private_fields_are_camel_case.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private, internal, private_protected
+
+dotnet_naming_rule.interfaces_are_prefixed.symbols = interfaces
+dotnet_naming_rule.interfaces_are_prefixed.style = prefixed_interface
+dotnet_naming_rule.interfaces_are_prefixed.severity = warning
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+dotnet_naming_style.prefixed_interface.capitalization = pascal_case
+dotnet_naming_style.prefixed_interface.required_prefix = I
+
+# Code-style diagnostics that fail the build
+dotnet_diagnostic.IDE0001.severity = warning # Simplify name
+dotnet_diagnostic.IDE0004.severity = warning # Unnecessary cast
+dotnet_diagnostic.IDE0005.severity = warning # Unnecessary using
+dotnet_diagnostic.IDE0011.severity = warning # Missing braces
+dotnet_diagnostic.IDE0019.severity = warning # Pattern matching over 'as' + null check
+dotnet_diagnostic.IDE0020.severity = warning # Pattern matching over 'is' + cast
+dotnet_diagnostic.IDE0031.severity = warning # Null propagation
+dotnet_diagnostic.IDE0035.severity = warning # Unreachable code
+dotnet_diagnostic.IDE0036.severity = warning # Modifier order
+dotnet_diagnostic.IDE0040.severity = warning # Accessibility modifiers
+dotnet_diagnostic.IDE0041.severity = warning # 'is null' check
+dotnet_diagnostic.IDE0044.severity = warning # Readonly field
+dotnet_diagnostic.IDE0051.severity = warning # Unused private member
+dotnet_diagnostic.IDE0052.severity = warning # Unread private member
+dotnet_diagnostic.IDE0055.severity = warning # Formatting
+dotnet_diagnostic.IDE0065.severity = warning # Using placement
+dotnet_diagnostic.IDE0161.severity = warning # File-scoped namespace
+dotnet_diagnostic.IDE1006.severity = warning # Naming rules
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none # Underscores in test names
+dotnet_diagnostic.VSTHRD103.severity = none # Async alternatives inside tests
+dotnet_diagnostic.VSTHRD200.severity = none # "Async" suffix on test methods
