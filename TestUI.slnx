@@ -17,6 +17,7 @@
     <Project Path="src/TestUI.Presentation/TestUI.Presentation.csproj" />
     <Project Path="src/TestUI.Relay/TestUI.Relay.csproj" />
     <Project Path="src/TestUI.TestLogger/TestUI.TestLogger.csproj" />
+    <Project Path="src/TestUI.Tool/TestUI.Tool.csproj" />
     <Project Path="src/TestUI.WinUI/TestUI.WinUI.csproj" />
   </Folder>
   <Folder Name="/tests/">

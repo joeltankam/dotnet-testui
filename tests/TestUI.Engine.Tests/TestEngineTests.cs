@@ -58,6 +58,27 @@ internal sealed class TestEngineTests
     }
 
     [Test]
+    public async Task Launch_ShouldNotTouchOtherSources_WhenTheWindowIsReused()
+    {
+        var backend = new ScriptedBackend("Fake", "A");
+        await using var harness = new EngineHarness(backend) { Options = TestOptions.Default };
+        harness.AddModule("First", "first.sln");
+        harness.AddModule("Second", "second.sln");
+        await harness.LaunchAsync("first.sln");
+        await harness.WaitForAsync<RunFinished>();
+        harness.Options = TestOptions.Default with { FilterArguments = ["--filter", "A"] };
+
+        await harness.LaunchAsync("second.sln");
+        await harness.WaitForAsync<RunFinished>();
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(harness.BuildCount, Is.EqualTo(2));
+        Assert.That(backend.Requests.Take(2).Select(request => (request.Module.Name, request.ApplyFilters)), Is.EqualTo(new[] { ("First", false), ("Second", true) }));
+        Assert.That(backend.Requests.Skip(2).Single(request => request.Module.Name == "First").Options.HasFilter, Is.False);
+    }
+
+    [Test]
     public async Task StartRun_ShouldRunOnlyTheSelection_WhenTestsAreSelected()
     {
         var backend = new ScriptedBackend("Fake", "A", "B", "C");

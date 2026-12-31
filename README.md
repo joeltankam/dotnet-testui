@@ -20,6 +20,27 @@ It uses WinUI 3 on Windows and [Avalonia](https://avaloniaui.net) on macOS and L
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
+## Try it
+
+There is no package on NuGet.org yet. Build and install it from this repository:
+
+```sh
+dotnet run eng/pack.cs -- win-x64    # or osx-arm64, osx-x64, linux-x64, linux-arm64, win-arm64
+dotnet tool install -g dotnet-testui --prerelease --add-source artifacts/package/release
+```
+
+Then, in any repository with .NET tests:
+
+```sh
+dotnet testui                        # an empty window
+dotnet testui .                      # build and run the tests of the current directory
+dotnet testui MyApp.slnx -c Release  # any arguments of dotnet test
+```
+
+The command returns at once and does not report failed tests. Keep `dotnet test` for scripts.
+
+TestUI is tested with NUnit, MSTest, xUnit v3 and TUnit on Microsoft.Testing.Platform, and with NUnit on VSTest.
+
 ## Build
 
 ```sh

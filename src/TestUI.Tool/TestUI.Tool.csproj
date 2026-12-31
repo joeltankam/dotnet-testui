@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>true</IsPackable>
+    <IsPublishable>true</IsPublishable>
+    <PackAsTool>true</PackAsTool>
+    <PackageId>dotnet-testui</PackageId>
+    <ToolCommandName>dotnet-testui</ToolCommandName>
+    <Description>Explore and run .NET tests in a native desktop window, with the arguments of dotnet test.</Description>
+    <PackageTags>dotnet-tool;testing;test-runner;test-explorer;nunit;mstest;xunit;tunit</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/joeltankam/dotnet-testui</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/joeltankam/dotnet-testui</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <!-- One package per system, because each contains a different application. Create them with eng/pack.cs. -->
+  <PropertyGroup>
+    <ToolPackageRuntimeIdentifiers>win-x64;win-arm64;osx-arm64;osx-x64;linux-x64;linux-arm64</ToolPackageRuntimeIdentifiers>
+    <SelfContained>false</SelfContained>
+    <WindowProject>TestUI.Avalonia</WindowProject>
+    <WindowProject Condition="$(RuntimeIdentifier.StartsWith('win'))">TestUI.WinUI</WindowProject>
+    <WindowDirectory>$(ArtifactsPath)\window\$(RuntimeIdentifier)\</WindowDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TestUI.Hosting\TestUI.Hosting.csproj" />
+  </ItemGroup>
+
+  <!-- Adds the application of the target system to the published files, in the "window" folder. -->
+  <Target Name="PublishWindow" BeforeTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' != ''">
+    <RemoveDir Directories="$(WindowDirectory)" />
+    <!-- In its own process: the properties of this build, such as the target framework, must not apply to the other projects. -->
+    <Exec Command="dotnet publish &quot;$(MSBuildThisFileDirectory)..\$(WindowProject)\$(WindowProject).csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained false -o &quot;$(WindowDirectory.TrimEnd('\'))&quot; --nologo -v q" />
+    <ItemGroup>
+      <WindowFile Include="$(WindowDirectory)**" Exclude="$(WindowDirectory)**\*.pdb;$(WindowDirectory)**\*.xml" />
+      <ResolvedFileToPublish Include="@(WindowFile)" RelativePath="window\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

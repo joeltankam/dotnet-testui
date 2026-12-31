@@ -13,6 +13,7 @@ internal sealed class EngineHarness : IAsyncDisposable, IArgumentParser, IProjec
 
     private readonly TestEngine _engine;
     private readonly List<string> _files = [];
+    private readonly Dictionary<TestModule, string> _sources = [];
 
     public EngineHarness(params ITestBackend[] backends)
     {
@@ -36,12 +37,13 @@ internal sealed class EngineHarness : IAsyncDisposable, IArgumentParser, IProjec
         .GroupBy(update => update.Test)
         .ToDictionary(group => group.Key, group => group.Last().Status);
 
-    public TestModule AddModule(string name)
+    public TestModule AddModule(string name, string source = "tests.sln")
     {
         var path = Path.GetTempFileName();
         _files.Add(path);
         var added = new TestModule(new ModuleKey(name), name, TestPlatform.TestingPlatform, path, ProjectPath: null, "net10.0");
         Modules.Add(added);
+        _sources[added] = source;
 
         return added;
     }
@@ -52,9 +54,9 @@ internal sealed class EngineHarness : IAsyncDisposable, IArgumentParser, IProjec
         await _engine.SendAsync(JsonSerializer.Deserialize(json, ContractsJsonContext.Default.EngineCommand)!);
     }
 
-    public Task LaunchAsync()
+    public Task LaunchAsync(string source = "tests.sln")
     {
-        return SendAsync(new Launch(Session, "/", ["tests.sln"]));
+        return SendAsync(new Launch(Session, "/", [source]));
     }
 
     public async Task<T> WaitForAsync<T>(Func<T, bool>? predicate = null)
@@ -101,7 +103,7 @@ internal sealed class EngineHarness : IAsyncDisposable, IArgumentParser, IProjec
     {
         await Task.Yield();
 
-        foreach (var found in Modules)
+        foreach (var found in Modules.Where(candidate => _sources[candidate] == Path.GetFileName(source)))
         {
             yield return found;
         }

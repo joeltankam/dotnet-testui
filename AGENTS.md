@@ -21,7 +21,8 @@ dotnet test                   # all tests
 dotnet test --filter "TestCategory!=Integration" --ignore-exit-code 8   # unit tests only
 dotnet test --filter "FullyQualifiedName~TestTreeTests" --ignore-exit-code 8
 dotnet format                 # CI runs it with --verify-no-changes
-dotnet run --project src/TestUI.Avalonia
+dotnet run --project src/TestUI.Avalonia -- samples/NUnitSample   # or src/TestUI.WinUI on Windows
+dotnet run eng/smoke.cs       # pack, install and start the tool
 ```
 
 `--ignore-exit-code 8` stops projects with no matching test from failing a filtered run.

@@ -7,6 +7,8 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Not for MSIX: without it, dotnet publish forgets the compiled views. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <!-- The Windows App SDK contains native files, so the app is built for one architecture. -->
     <UseCurrentRuntimeIdentifier>true</UseCurrentRuntimeIdentifier>

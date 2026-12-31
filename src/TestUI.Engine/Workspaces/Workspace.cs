@@ -17,7 +17,7 @@ internal sealed class Workspace : IAsyncDisposable
     private readonly BackendSelector _backends;
     private readonly EventStream _events;
     private readonly CancellationToken _shutdown;
-    private readonly List<string> _sources = [];
+    private readonly Dictionary<string, TestOptions> _sources = new(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ModuleKey, ModuleEntry> _modules = [];
     private readonly Task _loop;
     private CancellationTokenSource _activity = new();
@@ -31,8 +31,6 @@ internal sealed class Workspace : IAsyncDisposable
         _shutdown = shutdown;
         _loop = Task.Run(ProcessAsync, CancellationToken.None);
     }
-
-    public TestOptions Options { get; private set; } = TestOptions.Default;
 
     /// <summary>Queues a job. Only the engine's command loop may call it.</summary>
     public void Enqueue(Func<CancellationToken, Task> job)
@@ -48,42 +46,39 @@ internal sealed class Workspace : IAsyncDisposable
         await canceled.CancelAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Opens the sources of a command line and builds them if asked.</summary>
-    /// <returns>Whether the tests can be run.</returns>
-    public async Task<bool> LaunchAsync(LaunchPlan plan, CancellationToken cancellationToken)
+    /// <summary>Opens the sources of a command line and builds them if asked. Other sources are not touched.</summary>
+    /// <returns>The tests to run, or null when there is nothing to run.</returns>
+    public async Task<TestSelection?> LaunchAsync(LaunchPlan plan, CancellationToken cancellationToken)
     {
-        Options = plan.Options;
-        AddSources(plan.Sources);
-
-        if (Options.Build && !await BuildAsync(cancellationToken).ConfigureAwait(false))
+        foreach (var source in plan.Sources)
         {
-            await LoadModulesAsync(_sources, cancellationToken).ConfigureAwait(false);
-            await DiscoverAsync(cancellationToken).ConfigureAwait(false);
-            return false;
+            _sources[Path.GetFullPath(source)] = plan.Options;
         }
 
-        await LoadModulesAsync(_sources, cancellationToken).ConfigureAwait(false);
-        await DiscoverAsync(cancellationToken).ConfigureAwait(false);
+        var sources = plan.Sources.Select(Path.GetFullPath).ToList();
+        var isBuilt = !plan.Options.Build || await BuildAsync(sources, cancellationToken).ConfigureAwait(false);
+        var modules = await LoadModulesAsync(sources, cancellationToken).ConfigureAwait(false);
+        await DiscoverAsync(modules, cancellationToken).ConfigureAwait(false);
 
-        return !Options.DiscoverOnly;
+        return isBuilt && !plan.Options.DiscoverOnly && modules.Count > 0 ? new TestSelection([.. modules.Select(entry => entry.Module.Key)], []) : null;
     }
 
     public async Task OpenAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
-        var added = AddSources(paths);
+        var added = paths.Select(Path.GetFullPath).Where(path => _sources.TryAdd(path, TestOptions.Default)).ToList();
         var modules = await LoadModulesAsync(added, cancellationToken).ConfigureAwait(false);
         await DiscoverAsync(modules, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
-        await LoadModulesAsync(_sources, cancellationToken).ConfigureAwait(false);
-        await DiscoverAsync(cancellationToken).ConfigureAwait(false);
+        await LoadModulesAsync([.. _sources.Keys], cancellationToken).ConfigureAwait(false);
+        await DiscoverAsync([.. _modules.Values], cancellationToken).ConfigureAwait(false);
     }
 
     public async Task BuildAndRefreshAsync(CancellationToken cancellationToken)
     {
-        await BuildAsync(cancellationToken).ConfigureAwait(false);
+        await BuildAsync([.. _sources.Keys], cancellationToken).ConfigureAwait(false);
         await RefreshAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -112,12 +107,12 @@ internal sealed class Workspace : IAsyncDisposable
 
             if (isWhole)
             {
-                work.Add(new ModuleWork(entry.Module, entry.Tests, IsWholeModule: true));
+                work.Add(new ModuleWork(entry.Module, _sources[entry.Source], entry.Tests, IsWholeModule: true));
                 continue;
             }
 
             var uids = tests[key].Select(test => test.Uid).ToHashSet(StringComparer.Ordinal);
-            work.Add(new ModuleWork(entry.Module, [.. entry.Tests.Where(test => uids.Contains(test.Key.Uid))], IsWholeModule: false));
+            work.Add(new ModuleWork(entry.Module, _sources[entry.Source], [.. entry.Tests.Where(test => uids.Contains(test.Key.Uid))], IsWholeModule: false));
         }
 
         return work;
@@ -161,23 +156,14 @@ internal sealed class Workspace : IAsyncDisposable
         }
     }
 
-    private List<string> AddSources(IReadOnlyList<string> paths)
-    {
-        var comparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-        var added = paths.Select(Path.GetFullPath).Except(_sources, comparer).ToList();
-        _sources.AddRange(added);
-
-        return added;
-    }
-
-    private async Task<bool> BuildAsync(CancellationToken cancellationToken)
+    private async Task<bool> BuildAsync(IReadOnlyList<string> sources, CancellationToken cancellationToken)
     {
         await SetActivityAsync(WorkspaceActivity.Building, cancellationToken).ConfigureAwait(false);
         var succeeded = true;
 
-        foreach (var source in _sources)
+        foreach (var source in sources)
         {
-            succeeded &= await _projectTools.BuildAsync(source, Options, _events, cancellationToken).ConfigureAwait(false);
+            succeeded &= await _projectTools.BuildAsync(source, _sources[source], _events, cancellationToken).ConfigureAwait(false);
         }
 
         return succeeded;
@@ -194,7 +180,7 @@ internal sealed class Workspace : IAsyncDisposable
 
             try
             {
-                await foreach (var module in _projectTools.FindModulesAsync(source, Options, cancellationToken).ConfigureAwait(false))
+                await foreach (var module in _projectTools.FindModulesAsync(source, _sources[source], cancellationToken).ConfigureAwait(false))
                 {
                     found.Add(module.Key);
                     var known = _modules.GetValueOrDefault(module.Key);
@@ -229,11 +215,6 @@ internal sealed class Workspace : IAsyncDisposable
         }
 
         return loaded;
-    }
-
-    private Task DiscoverAsync(CancellationToken cancellationToken)
-    {
-        return DiscoverAsync([.. _modules.Values], cancellationToken);
     }
 
     private async Task DiscoverAsync(IReadOnlyList<ModuleEntry> modules, CancellationToken cancellationToken)
@@ -272,10 +253,11 @@ internal sealed class Workspace : IAsyncDisposable
         try
         {
             var sink = new DiscoverySink(entry.Module, _events);
+            var options = _sources[entry.Source];
             await _backends.InvokeAsync(
                 entry.Module,
-                Options,
-                backend => backend.DiscoverAsync(entry.Module, Options, sink, cancellationToken),
+                options,
+                backend => backend.DiscoverAsync(entry.Module, options, sink, cancellationToken),
                 cancellationToken).ConfigureAwait(false);
 
             return (entry, sink.Tests, null);
@@ -309,7 +291,7 @@ internal sealed class Workspace : IAsyncDisposable
     {
         var modules = _modules.Values.Select(entry => new ModuleSnapshot(entry.Module, entry.State, entry.Message)).ToList();
 
-        return _events.PublishAsync(new WorkspaceChanged([.. _sources], modules, _currentActivity), cancellationToken);
+        return _events.PublishAsync(new WorkspaceChanged([.. _sources.Keys], modules, _currentActivity), cancellationToken);
     }
 
     private sealed class ModuleEntry(string source, TestModule module)
@@ -349,6 +331,7 @@ internal sealed class Workspace : IAsyncDisposable
 
 /// <summary>Tests of one module to run.</summary>
 /// <param name="Module">The module.</param>
+/// <param name="Options">Options of its source.</param>
 /// <param name="Tests">The tests expected to run, as far as they are known.</param>
 /// <param name="IsWholeModule">Whether every test of the module runs, including unknown ones.</param>
-internal sealed record ModuleWork(TestModule Module, IReadOnlyList<TestDescriptor> Tests, bool IsWholeModule);
+internal sealed record ModuleWork(TestModule Module, TestOptions Options, IReadOnlyList<TestDescriptor> Tests, bool IsWholeModule);

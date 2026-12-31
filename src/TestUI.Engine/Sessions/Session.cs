@@ -170,6 +170,11 @@ internal sealed class Session : IAsyncDisposable
         }
     }
 
+    private static bool IsFiltered(RunPlan plan, ModuleWork work)
+    {
+        return plan.ApplyFilters && work.Options.HasFilter;
+    }
+
     private async Task BeginRunAsync(RunPlan plan)
     {
         if (_run is not null)
@@ -184,13 +189,10 @@ internal sealed class Session : IAsyncDisposable
         await _events.PublishAsync(new RunStarted(_id, run.Id), _closing.Token).ConfigureAwait(false);
 
         // With a filter, the tests that will run are not known in advance.
-        if (!plan.ApplyFilters)
+        foreach (var test in plan.Modules.Where(work => !IsFiltered(plan, work)).SelectMany(work => work.Tests))
         {
-            foreach (var test in plan.Modules.SelectMany(work => work.Tests))
-            {
-                SetStatus(test, TestStatus.Pending, duration: null);
-                run.Track(test);
-            }
+            SetStatus(test, TestStatus.Pending, duration: null);
+            run.Track(test);
         }
 
         run.Execution = Task.Run(() => ExecuteAsync(run), CancellationToken.None);
@@ -198,7 +200,7 @@ internal sealed class Session : IAsyncDisposable
 
     private async Task ExecuteAsync(ActiveRun run)
     {
-        var limit = new ParallelOptions { MaxDegreeOfParallelism = run.Plan.Options.MaxParallelModules ?? Environment.ProcessorCount };
+        var limit = new ParallelOptions { MaxDegreeOfParallelism = run.Plan.Modules.Min(work => work.Options.MaxParallelModules) ?? Environment.ProcessorCount };
 
         try
         {
@@ -219,16 +221,16 @@ internal sealed class Session : IAsyncDisposable
     {
         var request = new BackendRunRequest(
             work.Module,
-            run.Plan.Options,
+            work.Options,
             work.IsWholeModule ? null : work.Tests,
-            run.Plan.ApplyFilters);
+            IsFiltered(run.Plan, work));
 
         try
         {
             run.Cancellation.Stop.ThrowIfCancellationRequested();
             await _backends.InvokeAsync(
                 work.Module,
-                run.Plan.Options,
+                work.Options,
                 backend => backend.RunAsync(request, new MailboxSink(_mailbox.Writer), run.Cancellation),
                 _closing.Token).ConfigureAwait(false);
 
@@ -406,4 +408,6 @@ internal sealed class Session : IAsyncDisposable
 }
 
 /// <summary>Everything a session needs to run tests.</summary>
-internal sealed record RunPlan(IReadOnlyList<ModuleWork> Modules, TestOptions Options, bool ApplyFilters);
+/// <param name="Modules">Work of each module.</param>
+/// <param name="ApplyFilters">Whether the filters in the options of a module apply.</param>
+internal sealed record RunPlan(IReadOnlyList<ModuleWork> Modules, bool ApplyFilters);

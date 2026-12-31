@@ -86,7 +86,6 @@ public sealed class TestEngine : IEngineConnection
         {
             case Launch launch:
                 var launched = GetSession(launch.Session);
-                launched.LastRun = new RunRequest(TestSelection.All, ApplyFilters: true);
                 _workspace.Enqueue(token => LaunchAsync(launch, launched, token));
                 break;
             case OpenSources open:
@@ -103,11 +102,10 @@ public sealed class TestEngine : IEngineConnection
                 break;
             case StartRun start:
                 var started = GetSession(start.Session);
-                started.LastRun = new RunRequest(start.Selection, ApplyFilters: false);
-                EnqueueRun(started, started.LastRun);
+                _workspace.Enqueue(token => RunAsync(started, new RunRequest(start.Selection, ApplyFilters: false), token));
                 break;
-            case RepeatRun repeat when _sessions.GetValueOrDefault(repeat.Session) is { LastRun: { } lastRun } repeated:
-                EnqueueRun(repeated, lastRun);
+            case RepeatRun repeat when _sessions.TryGetValue(repeat.Session, out var repeated):
+                _workspace.Enqueue(token => repeated.LastRun is { } lastRun ? RunAsync(repeated, lastRun, token) : Task.CompletedTask);
                 break;
             case StopRun stop when _sessions.TryGetValue(stop.Session, out var stopped):
                 await stopped.Session.StopAsync(stop.Force).ConfigureAwait(false);
@@ -136,25 +134,20 @@ public sealed class TestEngine : IEngineConnection
             return;
         }
 
-        if (await _workspace.LaunchAsync(plan, cancellationToken).ConfigureAwait(false))
+        if (await _workspace.LaunchAsync(plan, cancellationToken).ConfigureAwait(false) is { } selection)
         {
-            await RunAsync(entry, new RunRequest(TestSelection.All, ApplyFilters: true), cancellationToken).ConfigureAwait(false);
+            await RunAsync(entry, new RunRequest(selection, ApplyFilters: true), cancellationToken).ConfigureAwait(false);
         }
-    }
-
-    private void EnqueueRun(SessionEntry entry, RunRequest request)
-    {
-        _workspace.Enqueue(token => RunAsync(entry, request, token));
     }
 
     private async Task RunAsync(SessionEntry entry, RunRequest request, CancellationToken cancellationToken)
     {
+        entry.LastRun = request;
         var work = await _workspace.ResolveAsync(request.Selection, cancellationToken).ConfigureAwait(false);
 
         if (work.Count > 0)
         {
-            var plan = new RunPlan(work, _workspace.Options, request.ApplyFilters && _workspace.Options.HasFilter);
-            await entry.Session.StartAsync(plan, cancellationToken).ConfigureAwait(false);
+            await entry.Session.StartAsync(new RunPlan(work, request.ApplyFilters), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -174,6 +167,7 @@ public sealed class TestEngine : IEngineConnection
     {
         public Session Session { get; } = session;
 
+        /// <summary>Only used by the jobs of the workspace.</summary>
         public RunRequest? LastRun { get; set; }
     }
 }
