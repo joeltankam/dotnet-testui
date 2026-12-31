@@ -108,6 +108,10 @@ dotnet_diagnostic.VSTHRD200.severity = none # "Async" suffix on test methods
 # The rule prevents deadlocks with a UI thread. These libraries never block one: they await their own background loops.
 dotnet_diagnostic.VSTHRD003.severity = none
 
+[src/TestUI.WinUI/**.cs]
+# The XAML compiler first builds the code without the views, where event handlers look unused.
+dotnet_diagnostic.IDE0051.severity = none
+
 [src/TestUI.Presentation/**.cs]
 # Formats come from resources and are used a few times per second at most.
 dotnet_diagnostic.CA1863.severity = none
