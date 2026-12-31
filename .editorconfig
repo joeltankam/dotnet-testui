@@ -104,6 +104,10 @@ dotnet_diagnostic.CA1861.severity = none # Expected arrays are easier to read ne
 dotnet_diagnostic.VSTHRD103.severity = none # Async alternatives inside tests
 dotnet_diagnostic.VSTHRD200.severity = none # "Async" suffix on test methods
 
-[src/TestUI.{Engine,Backends}/**.cs]
-# The rule prevents deadlocks with a UI thread. These libraries never use one: they await their own background loops.
+[src/TestUI.{Engine,Backends,Presentation}/**.cs]
+# The rule prevents deadlocks with a UI thread. These libraries never block one: they await their own background loops.
 dotnet_diagnostic.VSTHRD003.severity = none
+
+[src/TestUI.Presentation/**.cs]
+# Formats come from resources and are used a few times per second at most.
+dotnet_diagnostic.CA1863.severity = none

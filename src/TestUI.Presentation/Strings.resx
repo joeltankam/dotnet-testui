@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ActionOpen" xml:space="preserve">
+    <value>Open…</value>
+  </data>
+  <data name="ActionBuild" xml:space="preserve">
+    <value>Build</value>
+  </data>
+  <data name="ActionRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ActionRunAll" xml:space="preserve">
+    <value>Run all</value>
+  </data>
+  <data name="ActionRunSelected" xml:space="preserve">
+    <value>Run selected</value>
+  </data>
+  <data name="ActionRepeat" xml:space="preserve">
+    <value>Repeat last run</value>
+  </data>
+  <data name="ActionStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="ActionForceStop" xml:space="preserve">
+    <value>Force stop</value>
+  </data>
+  <data name="ActionExpandAll" xml:space="preserve">
+    <value>Expand all</value>
+  </data>
+  <data name="ActionCollapseAll" xml:space="preserve">
+    <value>Collapse all</value>
+  </data>
+  <data name="ActionLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="ActionExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="ActionDocumentation" xml:space="preserve">
+    <value>Documentation</value>
+  </data>
+  <data name="ActionReportProblem" xml:space="preserve">
+    <value>Report a problem</value>
+  </data>
+  <data name="ActionAbout" xml:space="preserve">
+    <value>About TestUI</value>
+  </data>
+  <data name="MenuFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MenuView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="MenuTest" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="MenuHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="StatusNotRun" xml:space="preserve">
+    <value>Not run</value>
+  </data>
+  <data name="StatusPending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="StatusRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="StatusPassed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="StatusFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="StatusSkipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="StatusAborted" xml:space="preserve">
+    <value>Aborted</value>
+  </data>
+  <data name="StatusInconclusive" xml:space="preserve">
+    <value>Inconclusive</value>
+  </data>
+  <data name="StatusWithDuration" xml:space="preserve">
+    <value>{0} in {1}</value>
+  </data>
+  <data name="ModuleNotBuilt" xml:space="preserve">
+    <value>Not built</value>
+  </data>
+  <data name="ModuleDiscovering" xml:space="preserve">
+    <value>Finding tests…</value>
+  </data>
+  <data name="ModuleFailed" xml:space="preserve">
+    <value>Could not be read, see the log</value>
+  </data>
+  <data name="ActivityIdle" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="ActivityLoading" xml:space="preserve">
+    <value>Reading projects…</value>
+  </data>
+  <data name="ActivityBuilding" xml:space="preserve">
+    <value>Building…</value>
+  </data>
+  <data name="ActivityDiscovering" xml:space="preserve">
+    <value>Finding tests…</value>
+  </data>
+  <data name="ActivityRunning" xml:space="preserve">
+    <value>Running tests…</value>
+  </data>
+  <data name="ActivityStopping" xml:space="preserve">
+    <value>Stopping…</value>
+  </data>
+  <data name="DurationMilliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="TotalTests" xml:space="preserve">
+    <value>{0} tests</value>
+  </data>
+  <data name="LogErrors" xml:space="preserve">
+    <value>Log ({0} errors)</value>
+  </data>
+  <data name="UnsupportedFile" xml:space="preserve">
+    <value>This file cannot be opened. Supported files: {0}</value>
+  </data>
+  <data name="EmptyTitle" xml:space="preserve">
+    <value>Open tests to get started</value>
+  </data>
+  <data name="EmptyHint" xml:space="preserve">
+    <value>Open a solution, a project or a test assembly, or drop it here.</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search tests</value>
+  </data>
+  <data name="DetailsMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="DetailsExpected" xml:space="preserve">
+    <value>Expected</value>
+  </data>
+  <data name="DetailsActual" xml:space="preserve">
+    <value>Actual</value>
+  </data>
+  <data name="DetailsStackTrace" xml:space="preserve">
+    <value>Stack trace</value>
+  </data>
+  <data name="DetailsOutput" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="DetailsEmpty" xml:space="preserve">
+    <value>Select a test to see its details.</value>
+  </data>
+  <data name="FilePickerTitle" xml:space="preserve">
+    <value>Open tests</value>
+  </data>
+  <data name="FilePickerType" xml:space="preserve">
+    <value>Solutions, projects and test assemblies</value>
+  </data>
+</root>

@@ -11,6 +11,7 @@
 
   <!-- Keep each group sorted. -->
   <ItemGroup Label="Application">
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Testing.Platform.ServerMode.Client.Sources" Version="2.5.3" />
     <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
   </ItemGroup>
