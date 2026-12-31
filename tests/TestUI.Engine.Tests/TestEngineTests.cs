@@ -229,17 +229,19 @@ internal sealed class TestEngineTests
     public async Task DisposeAsync_ShouldKillTheRun_WhenTestsAreRunning()
     {
         var killed = false;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var backend = new ScriptedBackend("Fake", "A")
         {
             OnRun = async (_, _, cancellation) =>
             {
                 using var registration = cancellation.Kill.Register(() => killed = true);
+                started.SetResult();
                 await Task.Delay(Timeout.Infinite, cancellation.Kill);
             },
         };
         var harness = await OpenAsync(backend);
         await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
-        await harness.WaitForAsync<RunStarted>();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         await harness.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
 

@@ -4,9 +4,11 @@ using System.Diagnostics;
 namespace TestUI.Backends.Processes;
 
 /// <summary>A child process whose output is read line by line.</summary>
-internal sealed class ChildProcess : IDisposable
+internal sealed class ChildProcess : IAsyncDisposable
 {
     private const int KeptLines = 200;
+
+    private static readonly TimeSpan _killTimeout = TimeSpan.FromSeconds(5);
 
     private readonly Process _process;
     private readonly Queue<string> _lastLines = new();
@@ -72,7 +74,7 @@ internal sealed class ChildProcess : IDisposable
         }
         catch (OperationCanceledException)
         {
-            Kill();
+            await KillAsync().ConfigureAwait(false);
             throw;
         }
 
@@ -86,23 +88,11 @@ internal sealed class ChildProcess : IDisposable
         }
     }
 
-    public void Kill()
-    {
-        try
-        {
-            _process.Kill(entireProcessTree: true);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or AggregateException)
-        {
-            // The process ended at the same moment.
-        }
-    }
-
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         if (!_process.HasExited)
         {
-            Kill();
+            await KillAsync().ConfigureAwait(false);
         }
 
         _process.Dispose();
@@ -119,6 +109,20 @@ internal sealed class ChildProcess : IDisposable
             .ToList();
 
         inherited.ForEach(name => environment.Remove(name));
+    }
+
+    /// <summary>Kills the process and waits until it is gone, so that its files can be used again.</summary>
+    private async Task KillAsync()
+    {
+        try
+        {
+            _process.Kill(entireProcessTree: true);
+            await _process.WaitForExitAsync(CancellationToken.None).WaitAsync(_killTimeout, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or AggregateException or TimeoutException)
+        {
+            // It ended at the same moment, or the system does not let it end. Nothing more can be done.
+        }
     }
 
     private async Task ReadAsync(StreamReader reader, Action<string>? onLine)

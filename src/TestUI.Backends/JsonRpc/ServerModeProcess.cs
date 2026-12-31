@@ -99,7 +99,7 @@ internal sealed class ServerModeProcess : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _process.Dispose();
+        await _process.DisposeAsync().ConfigureAwait(false);
         _listener.Stop();
 
         foreach (var client in _clients)

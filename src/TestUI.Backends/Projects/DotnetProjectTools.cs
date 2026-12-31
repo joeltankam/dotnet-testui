@@ -62,7 +62,8 @@ public sealed class DotnetProjectTools : IProjectTools
         await log.WriteAsync(LogSeverity.Information, name, $"dotnet {string.Join(' ', arguments)}", cancellationToken).ConfigureAwait(false);
 
         var lines = Channel.CreateUnbounded<string>();
-        using var process = Start(arguments, source, line => lines.Writer.TryWrite(line));
+        var process = Start(arguments, source, line => lines.Writer.TryWrite(line));
+        await using var ownedProcess = process.ConfigureAwait(false);
         var exit = WaitAsync();
         var reported = new HashSet<string>(StringComparer.Ordinal);
 
@@ -232,13 +233,14 @@ public sealed class DotnetProjectTools : IProjectTools
         }
 
         var output = new StringBuilder();
-        using var process = Start(arguments, project, line =>
+        var process = Start(arguments, project, line =>
         {
             lock (output)
             {
                 output.AppendLine(line);
             }
         });
+        await using var ownedProcess = process.ConfigureAwait(false);
         await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
 
         if (process.ExitCode != 0)
