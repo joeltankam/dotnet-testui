@@ -8,8 +8,14 @@ public sealed record TestOptions
     /// <summary>No arguments.</summary>
     public static TestOptions Default { get; } = new();
 
-    /// <summary>Arguments for reading and building projects, such as the configuration.</summary>
+    /// <summary>Directory of the command line, where test processes start. Null when there was no command line.</summary>
+    public string? WorkingDirectory { get; init; }
+
+    /// <summary>Arguments for <c>dotnet build</c>, such as the configuration.</summary>
     public IReadOnlyList<string> BuildArguments { get; init; } = [];
+
+    /// <summary>MSBuild properties with the same meaning as <see cref="BuildArguments"/>, for reading projects.</summary>
+    public IReadOnlyDictionary<string, string> ProjectProperties { get; init; } = new Dictionary<string, string>();
 
     /// <summary>Target framework to keep, or null for all.</summary>
     public string? TargetFramework { get; init; }
@@ -28,6 +34,12 @@ public sealed record TestOptions
 
     /// <summary>Tree filter expression of Microsoft.Testing.Platform.</summary>
     public string? TreeFilter { get; init; }
+
+    /// <summary>Arguments that only <c>dotnet test</c> itself understands.</summary>
+    public IReadOnlyList<string> SdkArguments { get; init; } = [];
+
+    /// <summary>Every argument except the sources, unchanged, for backends that start <c>dotnet test</c>.</summary>
+    public IReadOnlyList<string> OriginalArguments { get; init; } = [];
 
     /// <summary>Environment variables of the test processes.</summary>
     public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();

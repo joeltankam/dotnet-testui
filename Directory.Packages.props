@@ -10,6 +10,11 @@
   </ItemGroup>
 
   <!-- Keep each group sorted. -->
+  <ItemGroup Label="Application">
+    <PackageVersion Include="Microsoft.Testing.Platform.ServerMode.Client.Sources" Version="2.5.3" />
+    <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
+  </ItemGroup>
+
   <ItemGroup Label="Testing">
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MSTestSample/MSTestSample.csproj" />
+  <Project Path="NUnitSample/NUnitSample.csproj" />
+  <Project Path="TUnitSample/TUnitSample.csproj" />
+  <Project Path="XunitSample/XunitSample.csproj" />
+</Solution>

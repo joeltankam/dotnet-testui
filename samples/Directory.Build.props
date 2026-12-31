@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Samples stand for the projects of a user, so they do not inherit the settings of this repository. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+</Project>

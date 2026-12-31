@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Testing.Platform.ServerMode.Client.Sources" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VisualStudio.SolutionPersistence" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TestUI.Engine\TestUI.Engine.csproj" />
+  </ItemGroup>
+
+</Project>
