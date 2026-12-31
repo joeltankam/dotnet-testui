@@ -102,3 +102,7 @@ dotnet_diagnostic.IDE1006.severity = warning # Naming rules
 dotnet_diagnostic.CA1707.severity = none # Underscores in test names
 dotnet_diagnostic.VSTHRD103.severity = none # Async alternatives inside tests
 dotnet_diagnostic.VSTHRD200.severity = none # "Async" suffix on test methods
+
+[src/TestUI.{Engine,Backends}/**.cs]
+# The rule prevents deadlocks with a UI thread. These libraries never use one: they await their own background loops.
+dotnet_diagnostic.VSTHRD003.severity = none

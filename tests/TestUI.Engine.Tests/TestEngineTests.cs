@@ -1,0 +1,268 @@
+using TestUI.Contracts;
+using TestUI.Engine.Sessions;
+
+namespace TestUI.Engine.Tests;
+
+[TestFixture(TestOf = typeof(TestEngine))]
+internal sealed class TestEngineTests
+{
+    [Test]
+    public async Task Launch_ShouldBuildDiscoverAndRun_WhenArgumentsAreValid()
+    {
+        await using var harness = new EngineHarness(new ScriptedBackend("Fake", "A", "B")) { Options = TestOptions.Default };
+        var tests = harness.AddModule("Tests");
+
+        await harness.LaunchAsync();
+        var finished = await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(harness.BuildCount, Is.EqualTo(1));
+        Assert.That(finished.Outcome, Is.EqualTo(RunOutcome.Completed));
+        Assert.That(harness.Events.OfType<TestsDiscovered>().Single().Tests, Has.Count.EqualTo(2));
+        Assert.That(harness.Statuses, Is.EquivalentTo(new Dictionary<TestKey, TestStatus>
+        {
+            [new TestKey(tests.Key, "A")] = TestStatus.Passed,
+            [new TestKey(tests.Key, "B")] = TestStatus.Passed,
+        }));
+    }
+
+    [Test]
+    public async Task Launch_ShouldNotRun_WhenTheBuildFails()
+    {
+        var backend = new ScriptedBackend("Fake", "A");
+        await using var harness = new EngineHarness(backend) { Options = TestOptions.Default, BuildSucceeds = false };
+        harness.AddModule("Tests");
+
+        await harness.LaunchAsync();
+        await harness.WaitForIdleAsync();
+
+        Assert.That(backend.Requests, Is.Empty);
+        Assert.That(harness.Events.OfType<RunStarted>(), Is.Empty);
+    }
+
+    [Test]
+    public async Task Launch_ShouldNotMarkTestsAsPending_WhenAFilterApplies()
+    {
+        var backend = new ScriptedBackend("Fake", "A", "B")
+        {
+            OnRun = async (request, sink, _) => await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), TestStatus.Passed),
+        };
+        await using var harness = new EngineHarness(backend);
+        harness.Options = harness.Options with { FilterArguments = ["--filter", "A"] };
+        harness.AddModule("Tests");
+
+        await harness.LaunchAsync();
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(backend.Requests.Single().ApplyFilters, Is.True);
+        Assert.That(harness.Statuses.Select(status => (status.Key.Uid, status.Value)), Is.EqualTo(new[] { ("A", TestStatus.Passed) }));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldRunOnlyTheSelection_WhenTestsAreSelected()
+    {
+        var backend = new ScriptedBackend("Fake", "A", "B", "C");
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, new TestSelection([], [new TestKey(harness.Modules[0].Key, "B")])));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(backend.Requests.Single().Tests!.Single().DisplayName, Is.EqualTo("B"));
+        Assert.That(harness.Statuses, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task RepeatRun_ShouldRunTheSameSelection_WhenARunHasEnded()
+    {
+        var backend = new ScriptedBackend("Fake", "A", "B");
+        await using var harness = await OpenAsync(backend);
+        await harness.SendAsync(new StartRun(harness.Session, new TestSelection([], [new TestKey(harness.Modules[0].Key, "B")])));
+        await harness.WaitForAsync<RunFinished>();
+
+        await harness.SendAsync(new RepeatRun(harness.Session));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(backend.Requests, Has.Count.EqualTo(2));
+        Assert.That(backend.Requests[1].Tests!.Single().DisplayName, Is.EqualTo("B"));
+    }
+
+    [Test]
+    public async Task StopRun_ShouldAbortUnfinishedTests_WhenSentRightAfterTheStart()
+    {
+        var backend = new ScriptedBackend("Fake", "A", "B")
+        {
+            OnRun = async (request, sink, cancellation) =>
+            {
+                await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), TestStatus.Running);
+                await Task.Delay(Timeout.Infinite, cancellation.Stop);
+            },
+        };
+        await using var harness = await OpenAsync(backend);
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunStarted>();
+        await harness.SendAsync(new StopRun(harness.Session, Force: false));
+        var finished = await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(finished.Outcome, Is.EqualTo(RunOutcome.Stopped));
+        Assert.That(harness.Statuses.Values, Is.All.EqualTo(TestStatus.Aborted));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldFinishTheOtherModules_WhenATestProcessCrashes()
+    {
+        var backend = new ScriptedBackend("Fake", "A", "B")
+        {
+            OnRun = async (request, sink, _) =>
+            {
+                await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), TestStatus.Passed);
+
+                if (request.Module.Name == "Crashing")
+                {
+                    throw new TestProcessException("The process crashed.");
+                }
+
+                await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "B"), TestStatus.Passed);
+            },
+        };
+        await using var harness = await OpenAsync(backend, "Crashing", "Healthy");
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        var finished = await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(finished.Outcome, Is.EqualTo(RunOutcome.Failed));
+        Assert.That(harness.Statuses[new TestKey(new ModuleKey("Crashing"), "A")], Is.EqualTo(TestStatus.Passed));
+        Assert.That(harness.Statuses[new TestKey(new ModuleKey("Crashing"), "B")], Is.EqualTo(TestStatus.Aborted));
+        Assert.That(harness.Statuses[new TestKey(new ModuleKey("Healthy"), "B")], Is.EqualTo(TestStatus.Passed));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldReportInconclusive_WhenATestIsNeverReported()
+    {
+        await using var harness = await OpenAsync(new ScriptedBackend("Fake", "A") { OnRun = (_, _, _) => Task.CompletedTask });
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(harness.Statuses.Values, Is.EqualTo(new[] { TestStatus.Inconclusive }));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldUseTheNextBackend_WhenTheFirstIsNotAvailable()
+    {
+        var unsupported = new ScriptedBackend("Unsupported") { UnsupportedReason = "No project." };
+        var broken = new ScriptedBackend("Broken", "A") { OnRun = (_, _, _) => throw new BackendUnavailableException("Cannot connect.") };
+        var working = new ScriptedBackend("Working", "A");
+        await using var harness = await OpenAsync([unsupported, broken, working]);
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(unsupported.Requests, Is.Empty);
+        Assert.That(working.Requests, Has.Count.EqualTo(1));
+        Assert.That(harness.Events.OfType<LogWritten>().Select(log => log.Message), Has.One.Contains("Cannot connect."));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldMergeUpdates_WhenManyTestsReportQuickly()
+    {
+        var names = Enumerable.Range(0, 10_000).Select(index => $"T{index}").ToArray();
+        await using var harness = await OpenAsync(new ScriptedBackend("Fake", names));
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        // Each test changes three times: pending, running, passed.
+        Assert.That(harness.Statuses.Values, Has.Exactly(10_000).EqualTo(TestStatus.Passed));
+        Assert.That(harness.Events.OfType<TestsUpdated>().Count(), Is.LessThan(100));
+        Assert.That(harness.Events.OfType<TestsUpdated>().SelectMany(updated => updated.Updates).Count(update => update.Descriptor is not null), Is.EqualTo(10_000));
+    }
+
+    [Test]
+    public async Task LoadTestDetails_ShouldReturnTheWholeOutput_WhenItIsLarge()
+    {
+        var output = new string('x', ResultStore.LargeOutputLength + 1);
+        var backend = new ScriptedBackend("Fake", "A")
+        {
+            OnRun = async (request, sink, _) => await ScriptedBackend.ReportAsync(sink, request.Tests?[0] ?? ScriptedBackend.Describe(request.Module, "A"), TestStatus.Passed, output),
+        };
+        await using var harness = await OpenAsync(backend);
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        await harness.SendAsync(new LoadTestDetails(harness.Session, new TestKey(harness.Modules[0].Key, "A")));
+        var loaded = await harness.WaitForAsync<TestDetailsLoaded>();
+
+        Assert.That(loaded.Details.StandardOutput, Is.EqualTo(output));
+    }
+
+    [Test]
+    public async Task StartRun_ShouldRunSessionsIndependently_WhenTwoRunAtTheSameTime()
+    {
+        var bothStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = 0;
+        var backend = new ScriptedBackend("Fake", "A")
+        {
+            OnRun = async (request, sink, _) =>
+            {
+                if (Interlocked.Increment(ref started) == 2)
+                {
+                    bothStarted.SetResult();
+                }
+
+                await bothStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                await ScriptedBackend.ReportAsync(sink, ScriptedBackend.Describe(request.Module, "A"), TestStatus.Passed);
+            },
+        };
+        await using var harness = await OpenAsync(backend);
+        var other = SessionId.New();
+
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.SendAsync(new StartRun(other, TestSelection.All));
+        var first = await harness.WaitForAsync<RunFinished>();
+        var second = await harness.WaitForAsync<RunFinished>();
+
+        Assert.That(new[] { first.Session, second.Session }, Is.EquivalentTo(new[] { harness.Session, other }));
+        Assert.That(new[] { first.Outcome, second.Outcome }, Is.All.EqualTo(RunOutcome.Completed));
+    }
+
+    [Test]
+    public async Task DisposeAsync_ShouldKillTheRun_WhenTestsAreRunning()
+    {
+        var killed = false;
+        var backend = new ScriptedBackend("Fake", "A")
+        {
+            OnRun = async (_, _, cancellation) =>
+            {
+                using var registration = cancellation.Kill.Register(() => killed = true);
+                await Task.Delay(Timeout.Infinite, cancellation.Kill);
+            },
+        };
+        var harness = await OpenAsync(backend);
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunStarted>();
+
+        await harness.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(killed, Is.True);
+    }
+
+    private static Task<EngineHarness> OpenAsync(ITestBackend backend, params string[] modules)
+    {
+        return OpenAsync([backend], modules);
+    }
+
+    private static async Task<EngineHarness> OpenAsync(ITestBackend[] backends, params string[] modules)
+    {
+        var harness = new EngineHarness(backends);
+
+        foreach (var name in modules.DefaultIfEmpty("Tests"))
+        {
+            harness.AddModule(name);
+        }
+
+        await harness.SendAsync(new OpenSources(["tests.sln"]));
+        await harness.WaitForIdleAsync();
+
+        return harness;
+    }
+}

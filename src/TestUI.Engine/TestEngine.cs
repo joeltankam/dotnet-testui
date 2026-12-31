@@ -1,0 +1,179 @@
+using System.Threading.Channels;
+
+using TestUI.Contracts;
+using TestUI.Engine.Sessions;
+using TestUI.Engine.Workspaces;
+
+namespace TestUI.Engine;
+
+/// <summary>The engine, reachable from the same process.</summary>
+public sealed class TestEngine : IEngineConnection
+{
+    private readonly Channel<EngineCommand> _commands = Channel.CreateUnbounded<EngineCommand>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly CancellationTokenSource _shutdown = new();
+    private readonly Dictionary<SessionId, SessionEntry> _sessions = [];
+    private readonly IArgumentParser _argumentParser;
+    private readonly BackendSelector _backends;
+    private readonly EventStream _events;
+    private readonly TimeProvider _timeProvider;
+    private readonly Workspace _workspace;
+    private readonly Task _loop;
+
+    /// <summary>Starts an engine with an empty workspace.</summary>
+    /// <param name="argumentParser">Understands command lines.</param>
+    /// <param name="projectTools">Reads and builds projects.</param>
+    /// <param name="backends">Backends by order of preference.</param>
+    /// <param name="timeProvider">Source of time.</param>
+    public TestEngine(IArgumentParser argumentParser, IProjectTools projectTools, IReadOnlyList<ITestBackend> backends, TimeProvider timeProvider)
+    {
+        _argumentParser = argumentParser;
+        _timeProvider = timeProvider;
+        _events = new EventStream(timeProvider);
+        _backends = new BackendSelector(backends, _events);
+        _workspace = new Workspace(projectTools, _backends, _events, _shutdown.Token);
+        _loop = Task.Run(ProcessAsync, CancellationToken.None);
+    }
+
+    /// <inheritdoc />
+    public ChannelReader<EngineEvent> Events => _events.Reader;
+
+    /// <inheritdoc />
+    public ValueTask SendAsync(EngineCommand command, CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(!_commands.Writer.TryWrite(command), this);
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>Kills the running tests and releases everything.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (!_commands.Writer.TryComplete())
+        {
+            return;
+        }
+
+        await _shutdown.CancelAsync().ConfigureAwait(false);
+        await _loop.ConfigureAwait(false);
+        await _workspace.DisposeAsync().ConfigureAwait(false);
+
+        foreach (var entry in _sessions.Values)
+        {
+            await entry.Session.DisposeAsync().ConfigureAwait(false);
+        }
+
+        _events.Complete();
+        _shutdown.Dispose();
+    }
+
+    private async Task ProcessAsync()
+    {
+        try
+        {
+            await foreach (var command in _commands.Reader.ReadAllAsync(_shutdown.Token).ConfigureAwait(false))
+            {
+                await HandleAsync(command).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task HandleAsync(EngineCommand command)
+    {
+        switch (command)
+        {
+            case Launch launch:
+                var launched = GetSession(launch.Session);
+                launched.LastRun = new RunRequest(TestSelection.All, ApplyFilters: true);
+                _workspace.Enqueue(token => LaunchAsync(launch, launched, token));
+                break;
+            case OpenSources open:
+                _workspace.Enqueue(token => _workspace.OpenAsync(open.Paths, token));
+                break;
+            case RefreshTests:
+                _workspace.Enqueue(_workspace.RefreshAsync);
+                break;
+            case BuildSources:
+                _workspace.Enqueue(_workspace.BuildAndRefreshAsync);
+                break;
+            case CancelWorkspaceActivity:
+                await _workspace.CancelActivityAsync().ConfigureAwait(false);
+                break;
+            case StartRun start:
+                var started = GetSession(start.Session);
+                started.LastRun = new RunRequest(start.Selection, ApplyFilters: false);
+                EnqueueRun(started, started.LastRun);
+                break;
+            case RepeatRun repeat when _sessions.GetValueOrDefault(repeat.Session) is { LastRun: { } lastRun } repeated:
+                EnqueueRun(repeated, lastRun);
+                break;
+            case StopRun stop when _sessions.TryGetValue(stop.Session, out var stopped):
+                await stopped.Session.StopAsync(stop.Force).ConfigureAwait(false);
+                break;
+            case LoadTestDetails load when _sessions.TryGetValue(load.Session, out var loaded):
+                await loaded.Session.LoadDetailsAsync(load.Test, _shutdown.Token).ConfigureAwait(false);
+                break;
+            case CloseSession close when _sessions.Remove(close.Session, out var closed):
+                await closed.Session.DisposeAsync().ConfigureAwait(false);
+                await _events.PublishAsync(new SessionClosed(close.Session), _shutdown.Token).ConfigureAwait(false);
+                break;
+        }
+    }
+
+    private async Task LaunchAsync(Launch launch, SessionEntry entry, CancellationToken cancellationToken)
+    {
+        LaunchPlan plan;
+
+        try
+        {
+            plan = _argumentParser.Parse(launch.WorkingDirectory, launch.Arguments);
+        }
+        catch (ArgumentException exception)
+        {
+            await _events.WriteAsync(LogSeverity.Error, "Arguments", exception.Message, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (await _workspace.LaunchAsync(plan, cancellationToken).ConfigureAwait(false))
+        {
+            await RunAsync(entry, new RunRequest(TestSelection.All, ApplyFilters: true), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void EnqueueRun(SessionEntry entry, RunRequest request)
+    {
+        _workspace.Enqueue(token => RunAsync(entry, request, token));
+    }
+
+    private async Task RunAsync(SessionEntry entry, RunRequest request, CancellationToken cancellationToken)
+    {
+        var work = await _workspace.ResolveAsync(request.Selection, cancellationToken).ConfigureAwait(false);
+
+        if (work.Count > 0)
+        {
+            var plan = new RunPlan(work, _workspace.Options, request.ApplyFilters && _workspace.Options.HasFilter);
+            await entry.Session.StartAsync(plan, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private SessionEntry GetSession(SessionId id)
+    {
+        if (!_sessions.TryGetValue(id, out var entry))
+        {
+            _sessions[id] = entry = new SessionEntry(new Session(id, _backends, _events, _timeProvider, _shutdown.Token));
+        }
+
+        return entry;
+    }
+
+    private sealed record RunRequest(TestSelection Selection, bool ApplyFilters);
+
+    private sealed class SessionEntry(Session session)
+    {
+        public Session Session { get; } = session;
+
+        public RunRequest? LastRun { get; set; }
+    }
+}

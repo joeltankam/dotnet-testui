@@ -1,0 +1,354 @@
+using System.Threading.Channels;
+
+using TestUI.Contracts;
+
+namespace TestUI.Engine.Workspaces;
+
+/// <summary>
+/// The opened sources, their modules and tests. Jobs run one after the other on a single loop, which is the only
+/// code that touches the state.
+/// </summary>
+internal sealed class Workspace : IAsyncDisposable
+{
+    private readonly Channel<(Func<CancellationToken, Task> Job, CancellationToken Canceled)> _jobs =
+        Channel.CreateUnbounded<(Func<CancellationToken, Task>, CancellationToken)>(new UnboundedChannelOptions { SingleReader = true });
+
+    private readonly IProjectTools _projectTools;
+    private readonly BackendSelector _backends;
+    private readonly EventStream _events;
+    private readonly CancellationToken _shutdown;
+    private readonly List<string> _sources = [];
+    private readonly Dictionary<ModuleKey, ModuleEntry> _modules = [];
+    private readonly Task _loop;
+    private CancellationTokenSource _activity = new();
+    private WorkspaceActivity _currentActivity;
+
+    public Workspace(IProjectTools projectTools, BackendSelector backends, EventStream events, CancellationToken shutdown)
+    {
+        _projectTools = projectTools;
+        _backends = backends;
+        _events = events;
+        _shutdown = shutdown;
+        _loop = Task.Run(ProcessAsync, CancellationToken.None);
+    }
+
+    public TestOptions Options { get; private set; } = TestOptions.Default;
+
+    /// <summary>Queues a job. Only the engine's command loop may call it.</summary>
+    public void Enqueue(Func<CancellationToken, Task> job)
+    {
+        _jobs.Writer.TryWrite((job, _activity.Token));
+    }
+
+    /// <summary>Cancels the current job and the queued ones. Only the engine's command loop may call it.</summary>
+    public async Task CancelActivityAsync()
+    {
+        var canceled = _activity;
+        _activity = new CancellationTokenSource();
+        await canceled.CancelAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Opens the sources of a command line and builds them if asked.</summary>
+    /// <returns>Whether the tests can be run.</returns>
+    public async Task<bool> LaunchAsync(LaunchPlan plan, CancellationToken cancellationToken)
+    {
+        Options = plan.Options;
+        AddSources(plan.Sources);
+
+        if (Options.Build && !await BuildAsync(cancellationToken).ConfigureAwait(false))
+        {
+            await LoadModulesAsync(_sources, cancellationToken).ConfigureAwait(false);
+            await DiscoverAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
+        await LoadModulesAsync(_sources, cancellationToken).ConfigureAwait(false);
+        await DiscoverAsync(cancellationToken).ConfigureAwait(false);
+
+        return !Options.DiscoverOnly;
+    }
+
+    public async Task OpenAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    {
+        var added = AddSources(paths);
+        var modules = await LoadModulesAsync(added, cancellationToken).ConfigureAwait(false);
+        await DiscoverAsync(modules, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        await LoadModulesAsync(_sources, cancellationToken).ConfigureAwait(false);
+        await DiscoverAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task BuildAndRefreshAsync(CancellationToken cancellationToken)
+    {
+        await BuildAsync(cancellationToken).ConfigureAwait(false);
+        await RefreshAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Turns a selection into the work of each module.</summary>
+    public async Task<IReadOnlyList<ModuleWork>> ResolveAsync(TestSelection selection, CancellationToken cancellationToken)
+    {
+        var tests = selection.Tests.ToLookup(test => test.Module);
+        var whole = selection.Modules.ToHashSet();
+        var work = new List<ModuleWork>();
+
+        foreach (var entry in _modules.Values)
+        {
+            var key = entry.Module.Key;
+            var isWhole = selection.IsAll || whole.Contains(key);
+
+            if (!isWhole && !tests.Contains(key))
+            {
+                continue;
+            }
+
+            if (entry.State is ModuleState.NotBuilt)
+            {
+                await _events.WriteAsync(LogSeverity.Warning, entry.Module.Name, "Not built. Build it to run its tests.", cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            if (isWhole)
+            {
+                work.Add(new ModuleWork(entry.Module, entry.Tests, IsWholeModule: true));
+                continue;
+            }
+
+            var uids = tests[key].Select(test => test.Uid).ToHashSet(StringComparer.Ordinal);
+            work.Add(new ModuleWork(entry.Module, [.. entry.Tests.Where(test => uids.Contains(test.Key.Uid))], IsWholeModule: false));
+        }
+
+        return work;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _jobs.Writer.TryComplete();
+        await _activity.CancelAsync().ConfigureAwait(false);
+        await _loop.ConfigureAwait(false);
+        _activity.Dispose();
+    }
+
+    private async Task ProcessAsync()
+    {
+        await foreach (var (job, canceled) in _jobs.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(canceled, _shutdown);
+
+            try
+            {
+                linked.Token.ThrowIfCancellationRequested();
+                await job(linked.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (linked.IsCancellationRequested)
+            {
+                ResetDiscoveringModules();
+            }
+            catch (Exception exception) when (!_shutdown.IsCancellationRequested)
+            {
+                // A failed job must not end the loop: the user can correct the cause and try again.
+                await _events.WriteAsync(LogSeverity.Error, "Workspace", exception.Message, _shutdown).ConfigureAwait(false);
+            }
+
+            if (_shutdown.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await SetActivityAsync(WorkspaceActivity.Idle, _shutdown).ConfigureAwait(false);
+        }
+    }
+
+    private List<string> AddSources(IReadOnlyList<string> paths)
+    {
+        var comparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+        var added = paths.Select(Path.GetFullPath).Except(_sources, comparer).ToList();
+        _sources.AddRange(added);
+
+        return added;
+    }
+
+    private async Task<bool> BuildAsync(CancellationToken cancellationToken)
+    {
+        await SetActivityAsync(WorkspaceActivity.Building, cancellationToken).ConfigureAwait(false);
+        var succeeded = true;
+
+        foreach (var source in _sources)
+        {
+            succeeded &= await _projectTools.BuildAsync(source, Options, _events, cancellationToken).ConfigureAwait(false);
+        }
+
+        return succeeded;
+    }
+
+    private async Task<List<ModuleEntry>> LoadModulesAsync(IReadOnlyList<string> sources, CancellationToken cancellationToken)
+    {
+        await SetActivityAsync(WorkspaceActivity.Loading, cancellationToken).ConfigureAwait(false);
+        var loaded = new List<ModuleEntry>();
+
+        foreach (var source in sources)
+        {
+            var found = new HashSet<ModuleKey>();
+
+            try
+            {
+                await foreach (var module in _projectTools.FindModulesAsync(source, Options, cancellationToken).ConfigureAwait(false))
+                {
+                    found.Add(module.Key);
+                    var known = _modules.GetValueOrDefault(module.Key);
+                    var entry = new ModuleEntry(source, module)
+                    {
+                        State = File.Exists(module.AssemblyPath) ? ModuleState.Discovering : ModuleState.NotBuilt,
+                        Tests = known?.Tests ?? [],
+                    };
+                    _modules[module.Key] = entry;
+                    loaded.Add(entry);
+                    await PublishAsync(cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (ProjectToolsException exception)
+            {
+                await _events.WriteAsync(LogSeverity.Error, Path.GetFileName(source), exception.Message, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            foreach (var (key, entry) in _modules)
+            {
+                if (entry.Source == source && !found.Contains(key))
+                {
+                    _modules.Remove(key);
+                }
+            }
+
+            if (found.Count == 0)
+            {
+                await _events.WriteAsync(LogSeverity.Warning, Path.GetFileName(source), "No test project was found.", cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return loaded;
+    }
+
+    private Task DiscoverAsync(CancellationToken cancellationToken)
+    {
+        return DiscoverAsync([.. _modules.Values], cancellationToken);
+    }
+
+    private async Task DiscoverAsync(IReadOnlyList<ModuleEntry> modules, CancellationToken cancellationToken)
+    {
+        await SetActivityAsync(WorkspaceActivity.Discovering, cancellationToken).ConfigureAwait(false);
+        using var limit = new SemaphoreSlim(Math.Max(1, Environment.ProcessorCount / 2));
+        var discoveries = modules
+            .Where(entry => entry.State is ModuleState.Discovering)
+            .Select(entry => DiscoverModuleAsync(entry, limit, cancellationToken))
+            .ToList();
+
+        // Discoveries run in parallel, but their results are applied here, one at a time.
+        await foreach (var discovery in Task.WhenEach(discoveries).ConfigureAwait(false))
+        {
+            var (entry, tests, error) = await discovery.ConfigureAwait(false);
+            entry.State = error is null ? ModuleState.Ready : ModuleState.Failed;
+            entry.Message = error;
+            entry.Tests = tests;
+            await _events.PublishAsync(new TestsDiscovered(entry.Module.Key, tests), cancellationToken).ConfigureAwait(false);
+            await PublishAsync(cancellationToken).ConfigureAwait(false);
+
+            if (error is not null)
+            {
+                await _events.WriteAsync(LogSeverity.Error, entry.Module.Name, error, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task<(ModuleEntry Entry, IReadOnlyList<TestDescriptor> Tests, string? Error)> DiscoverModuleAsync(
+        ModuleEntry entry,
+        SemaphoreSlim limit,
+        CancellationToken cancellationToken)
+    {
+        await limit.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            var sink = new DiscoverySink(entry.Module, _events);
+            await _backends.InvokeAsync(
+                entry.Module,
+                Options,
+                backend => backend.DiscoverAsync(entry.Module, Options, sink, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+
+            return (entry, sink.Tests, null);
+        }
+        catch (Exception exception) when (exception is BackendUnavailableException or TestProcessException)
+        {
+            return (entry, [], exception.Message);
+        }
+        finally
+        {
+            limit.Release();
+        }
+    }
+
+    private void ResetDiscoveringModules()
+    {
+        foreach (var entry in _modules.Values.Where(entry => entry.State is ModuleState.Discovering))
+        {
+            entry.State = entry.Tests.Count > 0 ? ModuleState.Ready : ModuleState.Failed;
+            entry.Message = "Canceled.";
+        }
+    }
+
+    private async ValueTask SetActivityAsync(WorkspaceActivity activity, CancellationToken cancellationToken)
+    {
+        _currentActivity = activity;
+        await PublishAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private ValueTask PublishAsync(CancellationToken cancellationToken)
+    {
+        var modules = _modules.Values.Select(entry => new ModuleSnapshot(entry.Module, entry.State, entry.Message)).ToList();
+
+        return _events.PublishAsync(new WorkspaceChanged([.. _sources], modules, _currentActivity), cancellationToken);
+    }
+
+    private sealed class ModuleEntry(string source, TestModule module)
+    {
+        public string Source { get; } = source;
+
+        public TestModule Module { get; } = module;
+
+        public ModuleState State { get; set; }
+
+        public string? Message { get; set; }
+
+        public IReadOnlyList<TestDescriptor> Tests { get; set; } = [];
+    }
+
+    private sealed class DiscoverySink(TestModule module, EventStream events) : IBackendSink
+    {
+        private readonly Dictionary<TestKey, TestDescriptor> _tests = [];
+
+        public IReadOnlyList<TestDescriptor> Tests => [.. _tests.Values];
+
+        public ValueTask ReportAsync(BackendEvent backendEvent, CancellationToken cancellationToken)
+        {
+            switch (backendEvent)
+            {
+                case TestReported reported:
+                    _tests[reported.Details.Test.Key] = reported.Details.Test;
+                    return ValueTask.CompletedTask;
+                case BackendMessage message:
+                    return events.WriteAsync(message.Severity, module.Name, message.Text, cancellationToken);
+                default:
+                    return ValueTask.CompletedTask;
+            }
+        }
+    }
+}
+
+/// <summary>Tests of one module to run.</summary>
+/// <param name="Module">The module.</param>
+/// <param name="Tests">The tests expected to run, as far as they are known.</param>
+/// <param name="IsWholeModule">Whether every test of the module runs, including unknown ones.</param>
+internal sealed record ModuleWork(TestModule Module, IReadOnlyList<TestDescriptor> Tests, bool IsWholeModule);
