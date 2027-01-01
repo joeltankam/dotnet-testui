@@ -44,4 +44,6 @@ Tests that did not finish are shown as *Aborted*. When the status bar says `dotn
 
 Click the counters above the tree to show only passed, failed or skipped tests. Combine them, and add a [search](../reference/search.md).
 
+When a filter is active, **Run all** becomes **Run matches**. **Run selected** and **Run until failure** also exclude tests hidden by the filter, even inside selected groups. Collapsing a group does not exclude its matching tests. Clear the filter to run everything.
+
 **Group** changes the levels of the tree: namespace, class or category. **Sort** can put the slowest tests first.

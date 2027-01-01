@@ -99,10 +99,10 @@
               <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.Refresh.Icon)}" />
             </Button>
             <Rectangle Width="1" Height="14" Margin="5,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            <Button x:Name="RunAllButton" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.RunAll.Command}" AutomationProperties.Name="{x:Bind ViewModel.RunAll.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.RunAll.ToolTip}">
+            <Button x:Name="RunAllButton" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.RunAll.Command}" AutomationProperties.Name="{x:Bind ViewModel.RunAll.Label, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.RunAll.ToolTip, Mode=OneWay}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.RunAll.Icon)}" Style="{x:Bind local:ViewFunctions.GetActionStyle(ViewModel.RunAll.Icon, RunAllButton.IsEnabled), Mode=OneWay}" />
-                <TextBlock Text="{x:Bind ViewModel.RunAll.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind ViewModel.RunAll.Label, Mode=OneWay}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
               </StackPanel>
             </Button>
             <Button x:Name="RunSelectedButton" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.RunSelected.Command}" AutomationProperties.Name="{x:Bind ViewModel.RunSelected.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.RunSelected.ToolTip}">

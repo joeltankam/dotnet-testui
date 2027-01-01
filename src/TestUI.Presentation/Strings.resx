@@ -24,6 +24,9 @@
   <data name="ActionRunAll" xml:space="preserve">
     <value>Run all</value>
   </data>
+  <data name="ActionRunMatching" xml:space="preserve">
+    <value>Run matches</value>
+  </data>
   <data name="ActionRunSelected" xml:space="preserve">
     <value>Run selected</value>
   </data>

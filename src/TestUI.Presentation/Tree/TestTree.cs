@@ -38,7 +38,7 @@ public sealed class TestTree
     /// <summary>Number of tests in the tree.</summary>
     public int TestCount => _tests.Count;
 
-    private bool IsFiltered => !_query.IsEmpty || _statuses.Count > 0;
+    internal bool IsFiltered => !_query.IsEmpty || _statuses.Count > 0;
 
     /// <summary>Number of tests that have a status.</summary>
     public int GetCount(TestStatus status)

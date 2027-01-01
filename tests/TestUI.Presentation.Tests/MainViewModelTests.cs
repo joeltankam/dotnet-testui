@@ -94,6 +94,32 @@ internal sealed class MainViewModelTests
         Assert.That(_engine.Commands.OfType<StartRun>().Single().Selection.Modules, Is.EqualTo(new[] { _module }));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Run_ShouldOnlyIncludeMatchingTests_WhenTheTreeIsFiltered(bool selected)
+    {
+        await OpenAsync();
+        _viewModel.SearchText = "class:Circle -B";
+        var expected = new TestKey(_module, "A");
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+        _viewModel.SetExpanded(_viewModel.Tree.Rows[0], false);
+
+        await ExecuteAsync(selected ? _viewModel.RunSelected : _viewModel.RunAll);
+
+        var selection = _engine.Commands.OfType<StartRun>().Single().Selection;
+        Assert.That(selection.Modules, Is.Empty);
+        Assert.That(selection.Tests, Is.EqualTo(new[] { expected }));
+    }
+
+    [Test]
+    public async Task RunAll_ShouldBeUnavailable_WhenTheFilterHasNoMatches()
+    {
+        await OpenAsync();
+        _viewModel.SearchText = "a-name-that-does-not-exist";
+
+        Assert.That(_viewModel.RunAll.Command.CanExecute(null), Is.False);
+    }
+
     [Test]
     public async Task RunSelected_ShouldRunEachTestOfTheSelectedRowsOnce()
     {

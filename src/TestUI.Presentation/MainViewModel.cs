@@ -77,7 +77,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Open = Create(Strings.ActionOpen, ActionIcon.Open, "Ctrl+O", OpenAsync);
         Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsIdle && _sources.Count > 0);
         Refresh = Create(Strings.ActionRefresh, ActionIcon.Refresh, "F5", () => SendAsync(new RefreshTests()), () => IsIdle && _sources.Count > 0);
-        RunAll = Create(Strings.ActionRunAll, ActionIcon.RunAll, "Ctrl+Shift+R", () => SendAsync(new StartRun(_session, TestSelection.All)), () => IsIdle && Tree.TestCount > 0);
+        RunAll = Create(Strings.ActionRunAll, ActionIcon.RunAll, "Ctrl+Shift+R", RunAllAsync,
+            () => IsIdle && Tree.TestCount > 0 && (!Tree.IsFiltered || Tree.Modules.Any(module => module.IsMatch)));
         RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", () => RunSelectedAsync(untilFailure: false), () => IsIdle && HasSelectedTests);
         RunFailed = Create(Strings.ActionRunFailed, ActionIcon.RunFailed, "Ctrl+Shift+F", RunFailedAsync, () => IsIdle && HasFailures);
         RunUntilFailure = Create(Strings.ActionRunUntilFailure, ActionIcon.RunUntilFailure, string.Empty, () => RunSelectedAsync(untilFailure: true), () => IsIdle && HasSelectedTests);
@@ -493,12 +494,38 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         return SendAsync(new StartRun(_session, new TestSelection([], [.. failed.Select(node => node.Test!.Key)])));
     }
 
+    private Task RunAllAsync()
+    {
+        if (!Tree.IsFiltered)
+        {
+            return SendAsync(new StartRun(_session, TestSelection.All));
+        }
+
+        return RunMatchingAsync(Tree.Modules, untilFailure: false);
+    }
+
     private Task RunSelectedAsync(bool untilFailure)
     {
+        if (Tree.IsFiltered)
+        {
+            return RunMatchingAsync(_selectedNodes, untilFailure);
+        }
+
         return HasSelectedTests ? SendAsync(new StartRun(_session, GetSelection(), untilFailure)) : Task.CompletedTask;
     }
 
-    private bool HasSelectedTests => _selectedNodes.Any(node => node.TestCount > 0);
+    private Task RunMatchingAsync(IEnumerable<TestNode> roots, bool untilFailure)
+    {
+        var tests = roots.SelectMany(node => node.GetTestNodes())
+            .Where(node => node.IsMatch)
+            .Select(node => node.Test!.Key)
+            .Distinct()
+            .ToList();
+
+        return tests.Count > 0 ? SendAsync(new StartRun(_session, new TestSelection([], tests), untilFailure)) : Task.CompletedTask;
+    }
+
+    private bool HasSelectedTests => _selectedNodes.Any(node => node.TestCount > 0 && (!Tree.IsFiltered || node.IsMatch));
 
     /// <summary>Whole modules for the selected assemblies, and the tests of the other rows that those modules do not contain.</summary>
     private TestSelection GetSelection()
@@ -590,6 +617,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private void ApplyFilter()
     {
         ChangeTree(() => Tree.SetFilter(SearchText, [.. Counters.Where(counter => counter.IsActive).Select(counter => counter.Status)]));
+        RunAll.Label = Tree.IsFiltered ? Strings.ActionRunMatching : Strings.ActionRunAll;
+        NotifyCommands();
     }
 
     private void RequestDetails()
