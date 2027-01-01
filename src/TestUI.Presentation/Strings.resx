@@ -30,6 +30,9 @@
   <data name="ActionRepeat" xml:space="preserve">
     <value>Repeat last run</value>
   </data>
+  <data name="ActionMore" xml:space="preserve">
+    <value>More actions</value>
+  </data>
   <data name="ActionStop" xml:space="preserve">
     <value>Stop</value>
   </data>

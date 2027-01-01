@@ -73,11 +73,29 @@ internal sealed class MainWindowTests
         await ShowRunAsync();
         Assert.That(GetToolbarLabels(), Does.Contain("Run all"));
 
-        _window.Width = 700;
-        await WaitUntilAsync(() => GetToolbarLabels().Count == 0);
+        _window.Width = 480;
+        await WaitUntilAsync(() => _window.ClientSize.Width == 480);
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(GetToolbarLabels(), Does.Not.Contain("Run all"));
 
-        Assert.That(Find<StackPanel>("Toolbar").GetVisualDescendants().OfType<LineIcon>().Count(), Is.EqualTo(10));
+        Assert.That(GetToolbarLabels(), Does.Not.Contain("Open"));
+        Assert.That(Find<Button>("MoreActions").IsVisible, Is.True);
+        Assert.That(Find<StackPanel>("OverflowActions").IsVisible, Is.False);
         SaveScreenshot("avalonia-compact");
+    }
+
+    [AvaloniaTest]
+    public async Task Toolbar_ShouldMoveBelowMenus_WhenTheHeaderDoesNotFit()
+    {
+        await ShowRunAsync();
+
+        _window.MinWidth = 0;
+        _window.Width = 320;
+        await WaitUntilAsync(() => Grid.GetRow(Find<StackPanel>("Toolbar")) == 1 && Find<Button>("MoreActions").IsVisible);
+
+        _window.Width = 1180;
+        await WaitUntilAsync(() => Grid.GetRow(Find<StackPanel>("Toolbar")) == 0);
+        Assert.That(Find<Button>("MoreActions").IsVisible, Is.False);
     }
 
     [AvaloniaTest]

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -13,7 +14,6 @@ namespace TestUI.Desktop;
 /// <summary>The main window.</summary>
 internal sealed partial class MainWindow : Window, IUserInterface
 {
-    private const double CompactWidth = 900;
     private const double StackedWidth = 640;
 
     private bool _isDisposed;
@@ -99,6 +99,8 @@ internal sealed partial class MainWindow : Window, IUserInterface
             WindowState = size.IsMaximized ? WindowState.Maximized : WindowState.Normal;
         }
 
+        UpdateHeaderLayout(ClientSize.Width);
+
         // On macOS, the shortcuts of the system menu bar do this.
         if (!OperatingSystem.IsMacOS())
         {
@@ -112,12 +114,37 @@ internal sealed partial class MainWindow : Window, IUserInterface
     {
         base.OnSizeChanged(e);
 
-        if (ViewModel is { } viewModel)
-        {
-            viewModel.ShowLabels = e.NewSize.Width >= CompactWidth;
-        }
+        UpdateHeaderLayout(e.NewSize.Width);
 
         Stack(e.NewSize.Width < StackedWidth);
+    }
+
+    private void UpdateHeaderLayout(double width)
+    {
+        if (ViewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        var availableWidth = Math.Max(0, width - Header.Margin.Left - Header.Margin.Right);
+        var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        Toolbar.Measure(unbounded);
+        var labeledToolbarWidth = Toolbar.DesiredSize.Width;
+        viewModel.ShowLabels = availableWidth >= labeledToolbarWidth;
+        Toolbar.Measure(unbounded);
+
+        var compactToolbarWidth = Toolbar.DesiredSize.Width;
+        var showOverflow = compactToolbarWidth >= availableWidth;
+        OverflowActions.IsVisible = !showOverflow;
+        MoreActions.IsVisible = showOverflow;
+        Toolbar.Measure(unbounded);
+
+        var menuWidth = OperatingSystem.IsMacOS() ? 0 : MenuBar.DesiredSize.Width;
+        var isInline = menuWidth + Toolbar.DesiredSize.Width + 12 <= availableWidth;
+        Grid.SetRow(Toolbar, isInline ? 0 : 1);
+        Grid.SetColumn(Toolbar, isInline ? 1 : 0);
+        Grid.SetColumnSpan(Toolbar, isInline ? 1 : 2);
+        Toolbar.HorizontalAlignment = isInline ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Left;
     }
 
     /// <summary>Puts the details below the tree when the window is narrow.</summary>
