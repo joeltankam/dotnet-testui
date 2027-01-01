@@ -11,7 +11,7 @@ Start it with the arguments of `dotnet test`.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555)
 
-[Get started](docs/tutorials/get-started.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/joeltankam/dotnet-testui/issues)
+[Get started](docs/tutorials/get-started.md) · [Documentation](docs/README.md) · [Releases](https://github.com/joeltankam/dotnet-testui/releases) · [Report a problem](https://github.com/joeltankam/dotnet-testui/issues)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">

@@ -51,7 +51,7 @@ dotnet test
 ```
 
 1. Keep the change focused, and add tests for changed behavior.
-2. Add a line to **Unreleased** in [CHANGELOG.md](CHANGELOG.md) when users will notice the change.
+2. Update the pages in `docs/` when users will notice the change.
 3. Describe what changed, why, and how you verified it.
 
 Layout, commands and working rules are in [AGENTS.md](AGENTS.md). They apply to people and AI assistants alike. Review AI-generated changes as carefully as your own before submitting them.

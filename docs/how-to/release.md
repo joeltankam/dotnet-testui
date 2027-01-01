@@ -32,9 +32,7 @@ For maintainers. Pushing a version tag publishes the tool to NuGet.org and creat
    gh workflow run release.yml
    ```
 
-2. In [CHANGELOG.md](../../CHANGELOG.md), rename `[Unreleased]` to the version and its date, such as `## [0.1.0] - 2027-01-15`. Add a new empty `[Unreleased]` section above it, and update the links at the end.
-
-3. Commit, wait until CI passes, then push the tag:
+2. Wait until CI passes on the commit to release, then push the tag:
 
    ```sh
    git tag v0.1.0
@@ -51,7 +49,7 @@ A version with a suffix, such as `v0.1.0-beta.1`, is a prerelease: people only g
 1. **Pack**, on Windows: reads the version from the tag, runs the tests, and creates one package per system and the main package.
 2. **Try**, on Windows, macOS and Linux: installs those packages, starts the tool twice and saves a picture of the screen.
 3. **Publish**: attests where the packages were built, then uploads them unchanged. The main package comes last, because it refers to the others.
-4. **GitHub release**: attaches the packages and copies the section of the changelog.
+4. **GitHub release**: attaches the packages. GitHub writes the notes from the pull requests and commits since the previous release.
 
 NuGet.org needs a few minutes before a new version can be installed.
 
@@ -62,7 +60,6 @@ NuGet.org needs a few minutes before a new version can be installed.
 | *No matching trust policy* | Compare the policy with the table above. The workflow file is a name, without folder |
 | The login fails | `NUGET_USER` must be the user who created the policy |
 | Publishing stopped in the middle | Run the failed job again. Packages that are already there are skipped |
-| *CHANGELOG.md has no section* | Add it, delete the tag, and push the tag again. Nothing was published yet |
 
 ## Check a downloaded package
 

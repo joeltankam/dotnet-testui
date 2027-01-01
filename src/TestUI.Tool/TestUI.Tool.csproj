@@ -15,7 +15,7 @@
     <RepositoryUrl>https://github.com/joeltankam/dotnet-testui</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>https://github.com/joeltankam/dotnet-testui/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/joeltankam/dotnet-testui/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <RollForward>Major</RollForward>
   </PropertyGroup>

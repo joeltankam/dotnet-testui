@@ -32,5 +32,5 @@ dotnet testui MyApp.slnx -c Release  # any arguments of dotnet test
 ## Learn more
 
 - [Documentation](https://github.com/joeltankam/dotnet-testui/tree/master/docs)
-- [Changelog](https://github.com/joeltankam/dotnet-testui/blob/master/CHANGELOG.md)
+- [Releases](https://github.com/joeltankam/dotnet-testui/releases)
 - [Report a problem](https://github.com/joeltankam/dotnet-testui/issues)

@@ -53,10 +53,6 @@ jobs:
             echo "::error::$version is not a semantic version."
             exit 1
           fi
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! grep -qF "## [$version]" CHANGELOG.md; then
-            echo "::error::CHANGELOG.md has no section for $version."
-            exit 1
-          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "is-prerelease=$([[ "$version" == *-* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
@@ -175,6 +171,4 @@ jobs:
           VERSION: ${{ needs.pack.outputs.version }}
           IS_PRERELEASE: ${{ needs.pack.outputs.is-prerelease }}
         run: |
-          # The section of this version in the changelog, without its title.
-          awk -v title="## [$VERSION]" 'index($0, "## [") == 1 { found = index($0, title) == 1; next } /^\[.*\]: / { found = 0 } found' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" packages/*.nupkg --title "TestUI $VERSION" --notes-file notes.md --verify-tag --prerelease="$IS_PRERELEASE"
+          gh release create "$GITHUB_REF_NAME" packages/*.nupkg --title "TestUI $VERSION" --generate-notes --verify-tag --prerelease="$IS_PRERELEASE"
