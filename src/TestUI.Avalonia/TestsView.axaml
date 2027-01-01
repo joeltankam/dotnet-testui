@@ -109,6 +109,11 @@
               <MenuItem Header="{Binding CopyDetails.Label}" Command="{Binding CopyDetails.Command}" />
             </MenuFlyout>
           </ListBox.ContextFlyout>
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem" x:DataType="tree:TestNode">
+              <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            </Style>
+          </ListBox.Styles>
           <ListBox.ItemTemplate>
             <DataTemplate DataType="tree:TestNode">
               <Panel Background="Transparent" DoubleTapped="OnRowDoubleTapped">

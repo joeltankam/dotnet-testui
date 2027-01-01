@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -111,6 +112,19 @@ internal sealed class MainWindowTests
 
         Assert.That(expanded, Is.True);
         Assert.That(group.IsExpanded, Is.False);
+    }
+
+    [AvaloniaTest]
+    public async Task Tree_ShouldNameEachRowWithItsStatus_ForScreenReaders()
+    {
+        await _viewModel.OpenFilesAsync(["shop.slnx"]);
+        await WaitUntilAsync(() => _viewModel.Tree.TestCount > 0);
+        var row = _viewModel.Tree.Rows[0];
+        Dispatcher.UIThread.RunJobs();
+
+        var name = AutomationProperties.GetName(Find<ListBox>("TestList").ContainerFromItem(row)!);
+
+        Assert.That(name, Is.EqualTo(row.AccessibleName));
     }
 
     [AvaloniaTest]
