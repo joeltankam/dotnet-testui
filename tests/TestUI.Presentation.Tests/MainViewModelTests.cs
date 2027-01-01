@@ -85,6 +85,14 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task OpenFilesAsync_ShouldOpenEachSavedSessionInItsOwnSession()
+    {
+        await _viewModel.OpenFilesAsync([Path.GetFullPath("first.testuisession"), Path.GetFullPath("second.testuisession")]);
+
+        Assert.That(_viewModel.Sessions.Select(session => session.Name), Is.EqualTo(new[] { "first", "second" }));
+    }
+
+    [Test]
     public async Task SaveSession_ShouldSaveTheCurrentSession_WhereTheUserChooses()
     {
         await OpenAsync();
@@ -699,55 +707,6 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
-    public async Task OpenFilesAsync_ShouldRestoreTheSessionsOfTheSource_WhenNothingIsOpen()
-    {
-        _settings.Sessions.AddRange(["tests.slnx.1.testuisession", "tests.slnx.2.testuisession", "other.slnx.3.testuisession"]);
-
-        await _viewModel.OpenFilesAsync(["tests.slnx"]);
-
-        Assert.That(_engine.Commands.OfType<ImportResults>().Select(import => import.Path), Is.EqualTo(new[] { "tests.slnx.1.testuisession", "tests.slnx.2.testuisession" }));
-        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(2));
-    }
-
-    [Test]
-    public async Task LaunchAsync_ShouldNotRestoreSavedSessions()
-    {
-        _settings.Sessions.Add("a.slnx.1.testuisession");
-
-        await _viewModel.LaunchAsync(".", ["a.slnx"]);
-
-        Assert.That(_engine.Commands.OfType<ImportResults>(), Is.Empty);
-    }
-
-    [Test]
-    public async Task RunFinished_ShouldSaveTheSession_ForTheNextOpeningOfTheSource()
-    {
-        await OpenAsync();
-        await StartRunAsync();
-        await UpdateAsync(("A", TestStatus.Passed));
-
-        await FinishRunAsync();
-
-        var saved = _engine.Commands.OfType<SaveSession>().Single();
-        Assert.That((saved.Session, saved.Path), Is.EqualTo((Session, _viewModel.SelectedSession.SavedFile)));
-        Assert.That(saved.Path, Does.StartWith("tests.slnx."));
-    }
-
-    [Test]
-    public async Task CloseSession_ShouldForgetTheSavedSession()
-    {
-        await OpenAsync();
-        await StartRunAsync();
-        await UpdateAsync(("A", TestStatus.Passed));
-        await FinishRunAsync();
-        var file = _viewModel.SelectedSession.SavedFile;
-
-        await ExecuteAsync(_viewModel.CloseSession);
-
-        Assert.That(_settings.Deleted, Is.EqualTo(new[] { file }));
-    }
-
-    [Test]
     public async Task RemoveFromSession_ShouldResetTheSelectedTests()
     {
         await OpenAsync();
@@ -878,25 +837,6 @@ internal sealed class MainViewModelTests
         public void Update(Func<AppSettings, AppSettings> change)
         {
             Saved = change(Saved);
-        }
-
-        public List<string> Sessions { get; } = [];
-
-        public List<string> Deleted { get; } = [];
-
-        public IReadOnlyList<string> FindSessions(string source)
-        {
-            return [.. Sessions.Where(file => file.StartsWith(source, StringComparison.Ordinal))];
-        }
-
-        public string GetSessionFile(string source, string session)
-        {
-            return $"{source}.{session}{MainViewModel.SessionFileExtension}";
-        }
-
-        public void DeleteSession(string file)
-        {
-            Deleted.Add(file);
         }
     }
 

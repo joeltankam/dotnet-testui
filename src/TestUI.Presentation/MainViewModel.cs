@@ -25,7 +25,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private readonly IEngineConnection _engine;
     private readonly IUserInterface _userInterface;
-    private readonly ISettingsStore _store;
     private readonly ICodeEditorLauncher _editors;
     private readonly TimeProvider _timeProvider;
     private readonly CancellationTokenSource _closing = new();
@@ -33,7 +32,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private TestSession _session;
     private WorkspaceActivity _activity;
     private IReadOnlyList<string> _sources = [];
-    private string? _savedSource;
     private int _runningSessions;
     private int _sessionNumber;
     private bool _isLogVisible;
@@ -56,7 +54,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
         _engine = engine;
         _userInterface = userInterface;
-        _store = settings;
         _editors = editors;
         _timeProvider = timeProvider;
         Tree = new TestTree(timeProvider);
@@ -447,16 +444,10 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         var sources = supported.Where(path => !IsResultsFile(path)).ToList();
-        var saved = _sources.Count == 0 && Sessions.Count == 1 && IsSessionBlank && sources.Count > 0 ? _store.FindSessions(sources[0]) : [];
 
         if (sources.Count > 0)
         {
             await SendAsync(new OpenSources(sources)).ConfigureAwait(true);
-        }
-
-        foreach (var file in saved)
-        {
-            await ImportResultsAsync(file, isSaved: true).ConfigureAwait(true);
         }
     }
 
@@ -719,11 +710,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>
     /// Shows a results or session file in a new session, which replaces the current one when it has nothing to lose.
     /// </summary>
-    /// <param name="path">Full path of the file.</param>
-    /// <param name="isSaved">Whether the file is where the session is saved in the profile of the user.</param>
-    private Task ImportResultsAsync(string path, bool isSaved = false)
+    private Task ImportResultsAsync(string path)
     {
-        var session = Track(new TestSession(Path.GetFileNameWithoutExtension(path), OpenFileAsync) { IsReadOnly = IsTrxFile(path), IsImported = true, SavedFile = isSaved ? path : null });
+        var session = new TestSession(Path.GetFileNameWithoutExtension(path), OpenFileAsync) { IsReadOnly = IsTrxFile(path), IsImported = true };
         var replaced = Sessions.Count == 1 && IsSessionBlank ? _session : null;
         Sessions.Add(session);
         SelectedSession = session;
@@ -739,33 +728,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private TestSession CreateSession()
     {
-        return Track(new TestSession(string.Format(CultureInfo.CurrentCulture, Strings.SessionName, ++_sessionNumber), OpenFileAsync));
-    }
-
-    /// <summary>Saves a session again when the user renames it.</summary>
-    private TestSession Track(TestSession session)
-    {
-        session.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(TestSession.Name))
-            {
-                Remember(session);
-            }
-        };
-
-        return session;
-    }
-
-    /// <summary>Saves a session with results in the profile of the user, to restore it when its sources open again.</summary>
-    private void Remember(TestSession session)
-    {
-        if (_savedSource is null || session.IsReadOnly || session.Results.Count == 0)
-        {
-            return;
-        }
-
-        session.SavedFile ??= _store.GetSessionFile(_savedSource, session.Id.Value.ToString("N", CultureInfo.InvariantCulture));
-        _ = SendAsync(new SaveSession(session.Id, session.SavedFile, session.Name, session.Options));
+        return new TestSession(string.Format(CultureInfo.CurrentCulture, Strings.SessionName, ++_sessionNumber), OpenFileAsync);
     }
 
     private TestSession AddSession()
@@ -815,11 +778,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         SelectedSession = Sessions[index == Sessions.Count - 1 ? index - 1 : index + 1];
         Sessions.Remove(closed);
 
-        if (closed.SavedFile is { } file)
-        {
-            _store.DeleteSession(file);
-        }
-
         if (closed.IsRunning)
         {
             SetRunning(closed, isRunning: false);
@@ -847,7 +805,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         _session.Options = options;
         ShowOptions();
         _ = SendAsync(new SetSessionOptions(_session.Id, options));
-        Remember(_session);
     }
 
     private void ShowOptions()
@@ -1074,7 +1031,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             case RunFinished finished:
                 session.Elapsed = finished.Duration;
                 SetRunning(session, isRunning: false);
-                Remember(session);
 
                 if (isShown)
                 {
@@ -1120,7 +1076,6 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         _sources = sources;
-        _savedSource = sources.Count == 0 ? null : _savedSource ?? sources[0];
 
         if (sources.Count == 0)
         {

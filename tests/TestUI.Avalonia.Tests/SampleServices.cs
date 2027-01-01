@@ -17,20 +17,6 @@ internal sealed class SampleSettings : ISettingsStore
     {
         _settings = change(_settings);
     }
-
-    public IReadOnlyList<string> FindSessions(string source)
-    {
-        return [];
-    }
-
-    public string GetSessionFile(string source, string session)
-    {
-        return Path.Combine(Path.GetTempPath(), session + MainViewModel.SessionFileExtension);
-    }
-
-    public void DeleteSession(string file)
-    {
-    }
 }
 
 /// <summary>Editors that do not open.</summary>

@@ -52,14 +52,4 @@ public interface ISettingsStore
 
     /// <summary>Changes the saved preferences. Other windows may have changed them since they were read.</summary>
     void Update(Func<AppSettings, AppSettings> change);
-
-    /// <summary>Finds the sessions saved for a solution, a project or an assembly.</summary>
-    /// <returns>Full paths of the session files, oldest first.</returns>
-    IReadOnlyList<string> FindSessions(string source);
-
-    /// <summary>Chooses the file of a session of a source, which may not exist yet.</summary>
-    string GetSessionFile(string source, string session);
-
-    /// <summary>Forgets a saved session.</summary>
-    void DeleteSession(string file);
 }

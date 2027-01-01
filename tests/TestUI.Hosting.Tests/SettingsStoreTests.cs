@@ -46,22 +46,6 @@ internal sealed class SettingsStoreTests
     }
 
     [Test]
-    public void FindSessions_ShouldFindTheSessionsOfTheSameSourceOnly()
-    {
-        var store = new SettingsStore(File);
-        var source = Path.Combine(_folder, "Shop.slnx");
-        var saved = store.GetSessionFile(source, "first");
-        System.IO.File.WriteAllText(saved, "{}");
-        System.IO.File.WriteAllText(store.GetSessionFile(Path.Combine(_folder, "Other.slnx"), "second"), "{}");
-
-        var found = store.FindSessions(source);
-        store.DeleteSession(saved);
-
-        Assert.That(found, Is.EqualTo(new[] { saved }));
-        Assert.That(store.FindSessions(source), Is.Empty);
-    }
-
-    [Test]
     public void Update_ShouldNotEraseTheSettings_WhenTheFileCannotBeRead()
     {
         var store = new SettingsStore(File);
