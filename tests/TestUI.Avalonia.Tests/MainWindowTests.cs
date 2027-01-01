@@ -68,31 +68,30 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
-    public async Task Toolbar_ShouldKeepIconsAlignedAndCentered_WhenTheWindowResizes()
+    public async Task Toolbar_ShouldKeepActionsOnTheLeftAndHideLabels_WhenTheWindowNarrows()
     {
         await ShowRunAsync();
-        AssertToolbarLayout();
+        AssertToolbarLayout(showLabels: true);
 
         _window.Width = 480;
         await WaitUntilAsync(() => _window.ClientSize.Width == 480);
         Dispatcher.UIThread.RunJobs();
-        AssertToolbarLayout();
+        AssertToolbarLayout(showLabels: false);
         SaveScreenshot("avalonia-compact");
     }
 
     [AvaloniaTest]
-    public async Task Toolbar_ShouldMoveBelowMenus_WhenTheHeaderDoesNotFit()
+    public async Task Toolbar_ShouldRestoreLabelsAndActions_AfterOverflow()
     {
         await ShowRunAsync();
 
         _window.MinWidth = 0;
         _window.Width = 320;
-        await WaitUntilAsync(() => Grid.GetRow(Find<StackPanel>("Toolbar")) == 1 && Find<Button>("MoreActions").IsVisible);
+        await WaitUntilAsync(() => Find<Button>("MoreActions").IsVisible);
 
         _window.Width = 1180;
-        await WaitUntilAsync(() => Grid.GetRow(Find<StackPanel>("Toolbar")) == 0);
-        Assert.That(Find<Button>("MoreActions").IsVisible, Is.False);
-        AssertToolbarLayout();
+        await WaitUntilAsync(() => !Find<Button>("MoreActions").IsVisible);
+        AssertToolbarLayout(showLabels: true);
     }
 
     [AvaloniaTest]
@@ -187,18 +186,21 @@ internal sealed class MainWindowTests
         await WaitUntilAsync(() => _viewModel.Details.HasMessage);
     }
 
-    private void AssertToolbarLayout()
+    private void AssertToolbarLayout(bool showLabels)
     {
         var toolbar = Find<StackPanel>("Toolbar");
         var buttons = toolbar.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible).ToArray();
 
-        Assert.That(toolbar.Bounds.Center.X, Is.EqualTo(Find<Grid>("Header").Bounds.Width / 2).Within(1));
+        Assert.That(Find<Grid>("Header").Bounds.Top, Is.GreaterThanOrEqualTo(Find<NativeMenuBar>("MenuBar").Bounds.Bottom));
+        Assert.That(toolbar.Bounds.Left, Is.Zero);
+        Assert.That(toolbar.Bounds.Right, Is.LessThan(Find<Button>("SettingsButton").Bounds.Left));
         Assert.That(buttons, Has.Length.EqualTo(9));
-        Assert.That(buttons.Select(button => button.Bounds.Size), Is.All.EqualTo(buttons[0].Bounds.Size));
+        Assert.That(buttons.Select(button => button.Bounds.Height), Is.All.EqualTo(buttons[0].Bounds.Height));
         Assert.That(buttons.Select(button => button.TranslatePoint(new Rect(button.Bounds.Size).Center, toolbar)!.Value.Y),
             Is.All.EqualTo(toolbar.Bounds.Height / 2).Within(1));
         Assert.That(buttons.Select(button => button.Command), Does.Not.Contain(_viewModel.Open.Command));
-        Assert.That(toolbar.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible), Is.False);
+        var labels = toolbar.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible);
+        Assert.That(labels.Count(), Is.EqualTo(showLabels ? buttons.Length : 0));
     }
 
     private void SaveScreenshot(string name)

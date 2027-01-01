@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -17,6 +16,8 @@ internal sealed partial class MainWindow : Window, IUserInterface
     private const double StackedWidth = 640;
 
     private bool _isDisposed;
+    private double _labeledWidth;
+    private double _compactWidth;
 
     public MainWindow()
     {
@@ -117,19 +118,28 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
     private void OnHeaderSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        if (!Toolbar.IsVisible)
+        if (ViewModel is not { } viewModel || !Header.IsVisible)
         {
             return;
         }
 
-        OverflowActions.IsVisible = true;
-        MoreActions.IsVisible = false;
-        Toolbar.Measure(Size.Infinity);
-        var sideSpace = (Header.Bounds.Width - Toolbar.DesiredSize.Width) / 2;
-        var isInline = sideSpace >= Math.Max(MenuBar.DesiredSize.Width, SettingsButton.DesiredSize.Width) + 8;
-        Grid.SetRow(Toolbar, isInline ? 0 : 1);
-        OverflowActions.IsVisible = sideSpace >= 0;
-        MoreActions.IsVisible = sideSpace < 0;
+        var available = Header.Bounds.Width - SettingsButton.DesiredSize.Width - Header.ColumnSpacing;
+        // Measure only the layout that has actually been applied, before switching modes.
+        if (sender == Toolbar && OverflowActions.IsVisible)
+        {
+            if (viewModel.ShowLabels)
+            {
+                _labeledWidth = e.NewSize.Width;
+            }
+            else
+            {
+                _compactWidth = e.NewSize.Width;
+            }
+        }
+
+        viewModel.ShowLabels = _labeledWidth <= available;
+        OverflowActions.IsVisible = _compactWidth <= available;
+        MoreActions.IsVisible = !OverflowActions.IsVisible;
     }
 
     /// <summary>Puts the details below the tree when the window is narrow.</summary>
