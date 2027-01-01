@@ -16,7 +16,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private const int MaxEventsPerUpdate = 64;
 
     private static readonly Uri _repository = new("https://github.com/joeltankam/dotnet-testui");
-    private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe"];
+    private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".slnf", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe"];
 
     private readonly IEngineConnection _engine;
     private readonly IUserInterface _userInterface;

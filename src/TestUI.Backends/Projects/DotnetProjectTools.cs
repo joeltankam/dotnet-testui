@@ -154,18 +154,22 @@ public sealed class DotnetProjectTools : IProjectTools
             return [source];
         }
 
-        var serializer = SolutionSerializers.GetSerializerByMoniker(source)
+        var (solutionPath, selected) = Path.GetExtension(source).Equals(".slnf", StringComparison.OrdinalIgnoreCase)
+            ? await ReadSolutionFilterAsync(source, cancellationToken).ConfigureAwait(false)
+            : (source, null);
+        var serializer = SolutionSerializers.GetSerializerByMoniker(solutionPath)
             ?? throw new ProjectToolsException($"{Path.GetExtension(source)} files are not supported.");
 
         try
         {
-            var solution = await serializer.OpenAsync(source, cancellationToken).ConfigureAwait(false);
-            var directory = Path.GetDirectoryName(source)!;
+            var solution = await serializer.OpenAsync(solutionPath, cancellationToken).ConfigureAwait(false);
+            var directory = Path.GetDirectoryName(solutionPath)!;
 
             return
             [
                 .. solution.SolutionProjects
-                    .Select(project => Path.GetFullPath(project.FilePath.Replace('\\', Path.DirectorySeparatorChar), directory))
+                    .Select(project => ResolvePath(project.FilePath, directory))
+                    .Where(project => selected is null || selected.Contains(project))
                     .Where(project => _projectExtensions.Contains(Path.GetExtension(project), StringComparer.OrdinalIgnoreCase)),
             ];
         }
@@ -173,6 +177,40 @@ public sealed class DotnetProjectTools : IProjectTools
         {
             throw new ProjectToolsException(exception.Message, exception);
         }
+    }
+
+    private static async Task<(string Solution, HashSet<string> Projects)> ReadSolutionFilterAsync(string source, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var file = File.OpenRead(source);
+            using var document = await JsonDocument.ParseAsync(file, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var filter = document.RootElement.GetProperty("solution");
+            var solution = ResolvePath(ReadPath(filter.GetProperty("path")), Path.GetDirectoryName(source)!);
+            var directory = Path.GetDirectoryName(solution)!;
+            var projects = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+            foreach (var project in filter.GetProperty("projects").EnumerateArray())
+            {
+                projects.Add(ResolvePath(ReadPath(project), directory));
+            }
+
+            return (solution, projects);
+        }
+        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            throw new ProjectToolsException($"Could not read solution filter '{source}': {exception.Message}", exception);
+        }
+
+        static string ReadPath(JsonElement element)
+        {
+            return element.GetString() is { Length: > 0 } path ? path : throw new InvalidOperationException("Expected a nonempty path.");
+        }
+    }
+
+    private static string ResolvePath(string path, string directory)
+    {
+        return Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar), directory);
     }
 
     private static async Task<(IReadOnlyList<TestModule> Modules, string? Error)> ReadProjectAsync(string project, TestOptions options, SemaphoreSlim limit, CancellationToken cancellationToken)

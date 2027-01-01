@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using TestUI.Backends.Projects;
 using TestUI.Contracts;
 using TestUI.Engine;
@@ -24,6 +26,33 @@ internal sealed class DotnetProjectToolsTests
         var modules = await FindAsync(Samples.VSTestProject);
 
         Assert.That(modules.Single().Platform, Is.EqualTo(TestPlatform.VSTest));
+    }
+
+    [Test]
+    public async Task FindModulesAsync_ShouldOnlyFindProjectsIncludedInASolutionFilter()
+    {
+        var directory = Directory.CreateTempSubdirectory("testui-tests-");
+
+        try
+        {
+            var filter = Path.Combine(directory.FullName, "Filtered.slnf");
+            var definition = new
+            {
+                solution = new { path = Path.GetRelativePath(directory.FullName, Samples.Solution), projects = new[] { @"NUnitSample\NUnitSample.csproj" } },
+            };
+            await File.WriteAllTextAsync(filter, JsonSerializer.Serialize(definition));
+
+            var modules = await FindAsync(filter);
+
+            Assert.That(modules.Select(module => module.Name), Is.EqualTo(new[] { "NUnitSample" }));
+
+            await File.WriteAllTextAsync(filter, """{"solution": {"path": null}}""");
+            Assert.That(() => FindAsync(filter), Throws.TypeOf<ProjectToolsException>().With.Message.Contains("Could not read solution filter"));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     [TestCase("NUnitSample", TestPlatform.TestingPlatform)]

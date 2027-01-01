@@ -35,6 +35,7 @@ You can open several files. Their tests share one tree. **File > Close all** sta
 | File | What you see |
 | --- | --- |
 | Solution: `.slnx`, `.sln` | Its test projects. Other projects are ignored |
+| Solution filter: `.slnf` | Only the test projects included in the filter |
 | Project: `.csproj`, `.fsproj`, `.vbproj` | Its tests, once per target framework |
 | Built test assembly: `.dll`, `.exe` | Its tests. The project is not needed |
 
