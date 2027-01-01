@@ -41,6 +41,12 @@ public sealed class TestSession : ObservableObject
 
     internal SessionId Id { get; } = SessionId.New();
 
+    /// <summary>File of the session in the profile of the user, once it was saved there.</summary>
+    internal string? SavedFile { get; set; }
+
+    /// <summary>Whether its results come from a file, even before they arrive.</summary>
+    internal bool IsImported { get; init; }
+
     /// <summary>The last result of each test that the session ran.</summary>
     internal IReadOnlyCollection<TestUpdate> Results => _results.Values;
 

@@ -106,7 +106,7 @@ internal sealed class TestEngineTests
         try
         {
             await harness.SendAsync(new SaveSession(harness.Session, file, "Saved", options));
-            await harness.WaitForAsync<LogWritten>(written => written.Message.Contains(file, StringComparison.Ordinal));
+            await WaitForFileAsync(file);
             var restored = SessionId.New();
             await harness.SendAsync(new ImportResults(restored, file));
             var updated = await harness.WaitForAsync<TestsUpdated>(update => update.Session == restored);
@@ -474,5 +474,24 @@ internal sealed class TestEngineTests
         await harness.WaitForIdleAsync();
 
         return harness;
+    }
+
+    /// <summary>Waits until the session has written a whole file.</summary>
+    private static async Task WaitForFileAsync(string path)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        while (true)
+        {
+            try
+            {
+                await SessionFile.ReadAsync(path, timeout.Token);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or InvalidDataException)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+        }
     }
 }

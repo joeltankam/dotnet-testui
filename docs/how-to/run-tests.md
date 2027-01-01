@@ -43,6 +43,12 @@ A session keeps its own results. Use sessions to compare two runs, or to run a s
 
 **Stop** stops the shown session. A spinner in the list marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
 
+### Sessions come back
+
+TestUI keeps each session with results in your profile, next to the settings, after every run and every change of its name or options. When you open the same solution, project or assembly again in an empty window, its sessions come back with their last results. Close a session to forget it.
+
+A launch with `dotnet testui` arguments starts a new run instead, so it does not restore sessions.
+
 ### Save and share a session
 
 **Save session…**, in the **Test** menu or the **…** menu next to the list, writes the shown session to a `.testuisession` file: its name, its options, the opened sources and the results with their messages and output.

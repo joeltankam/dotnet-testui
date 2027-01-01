@@ -204,7 +204,6 @@ internal sealed class Session : IAsyncDisposable
         {
             var file = saving.File with { Results = await _results.GetAllAsync(_closing.Token).ConfigureAwait(false) };
             await SessionFile.WriteAsync(saving.Path, file, _closing.Token).ConfigureAwait(false);
-            await _events.WriteAsync(LogSeverity.Information, "Session", $"Saved to {saving.Path}.", _closing.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
