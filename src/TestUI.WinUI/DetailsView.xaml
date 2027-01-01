@@ -170,7 +170,10 @@
           <Border Visibility="{x:Bind ViewModel.Details.HasStackTrace, Mode=OneWay}" Style="{StaticResource Card}">
             <StackPanel>
               <Border Style="{StaticResource CardHeader}">
-                <TextBlock Text="{x:Bind p:Strings.DetailsStackTrace}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{x:Bind p:Strings.DetailsStackTrace}" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                  <HyperlinkButton Grid.Column="1" Content="{x:Bind ViewModel.Details.ToggleFramesText, Mode=OneWay}" Command="{x:Bind ViewModel.Details.ToggleFrames}" Visibility="{x:Bind ViewModel.Details.CanToggleFrames, Mode=OneWay}" FontSize="12" Padding="8,2" />
+                </Grid>
               </Border>
               <ItemsRepeater ItemsSource="{x:Bind ViewModel.Details.StackTrace, Mode=OneWay}" Margin="0,8">
                 <ItemsRepeater.ItemTemplate>

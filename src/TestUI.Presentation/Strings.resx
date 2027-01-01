@@ -159,6 +159,12 @@
   <data name="DetailsStackTrace" xml:space="preserve">
     <value>Stack trace</value>
   </data>
+  <data name="StackShowHidden" xml:space="preserve">
+    <value>Show {0} hidden frames</value>
+  </data>
+  <data name="StackOnlyMyCode" xml:space="preserve">
+    <value>Only my code</value>
+  </data>
   <data name="DetailsOutput" xml:space="preserve">
     <value>Output</value>
   </data>

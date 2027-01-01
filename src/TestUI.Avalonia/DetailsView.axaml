@@ -141,7 +141,12 @@
 
           <Border Classes="card" IsVisible="{Binding Details.HasStackTrace}">
             <StackPanel>
-              <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsStackTrace}" Classes="strong" /></Border>
+              <Border Classes="header">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="subtle link" FontSize="12" Content="{Binding Details.ToggleFramesText}" Command="{Binding Details.ToggleFrames}" IsVisible="{Binding Details.CanToggleFrames}" />
+                  <TextBlock Text="{x:Static p:Strings.DetailsStackTrace}" Classes="strong" VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
               <ItemsControl ItemsSource="{Binding Details.StackTrace}" Margin="0,8">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>

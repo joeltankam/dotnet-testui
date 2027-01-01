@@ -15,7 +15,7 @@ Select a project, namespace or class to see its first failures and its slowest t
 | Message | What the framework reported |
 | Difference | Expected and actual values, line by line. The part that differs is bold. JSON values are written on several lines first |
 | Source | The code around the line of the test that failed. If a helper failed, you see where the test called it |
-| Stack trace | Frames whose file exists on your computer have a link |
+| Stack trace | Frames whose file exists on your computer have a link. The frames without a file, such as those of the test framework, are hidden: **Show … hidden frames** brings them back |
 | Output | What the test wrote to the standard and error outputs |
 
 The difference shows the values that the framework reports. Some frameworks shorten long texts with `...`.

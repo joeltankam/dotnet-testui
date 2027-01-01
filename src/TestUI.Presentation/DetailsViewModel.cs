@@ -43,12 +43,20 @@ public sealed class DetailsViewModel : ObservableObject
     private readonly Action<TestNode> _select;
     private TestNode? _node;
     private TestDetailsLoaded? _result;
+    private IReadOnlyList<StackFrame> _allFrames = [];
+    private bool _showAllFrames;
 
     internal DetailsViewModel(Func<SourceLocation, Task> open, Action<TestNode> select)
     {
         _open = open;
         _select = select;
         SelectTest = new RelayCommand<TestNode>(node => _select(node!));
+        ToggleFrames = new RelayCommand(() =>
+        {
+            _showAllFrames = !_showAllFrames;
+            ShowFrames();
+            OnPropertyChanged(string.Empty);
+        });
     }
 
     /// <summary>Whether a row is selected.</summary>
@@ -90,8 +98,19 @@ public sealed class DetailsViewModel : ObservableObject
     /// <summary>Comparison of the expected and actual values.</summary>
     public IReadOnlyList<DiffLine> Comparison { get; private set; } = [];
 
-    /// <summary>Stack trace, with links to the source files.</summary>
+    /// <summary>Stack trace, with links to the source files. Frames of libraries, which have no source file, are hidden until asked for.</summary>
     public IReadOnlyList<StackFrame> StackTrace { get; private set; } = [];
+
+    /// <summary>Whether frames are hidden, or could be.</summary>
+    public bool CanToggleFrames { get; private set; }
+
+    /// <summary>Text of <see cref="ToggleFrames"/>.</summary>
+    public string ToggleFramesText => _showAllFrames
+        ? Strings.StackOnlyMyCode
+        : string.Format(CultureInfo.CurrentCulture, Strings.StackShowHidden, _allFrames.Count - StackTrace.Count);
+
+    /// <summary>Shows or hides the frames that have no source file.</summary>
+    public IRelayCommand ToggleFrames { get; }
 
     /// <summary>File and line of <see cref="Source"/>.</summary>
     public string SourceTitle => FormatLocation(_result?.Source?.Location);
@@ -231,10 +250,20 @@ public sealed class DetailsViewModel : ObservableObject
         _result = result;
         var details = result?.Details;
         Comparison = details?.Expected is null && details?.Actual is null ? [] : TextDiff.Compare(details.Expected ?? string.Empty, details.Actual ?? string.Empty);
-        StackTrace = [.. result?.StackTrace.Select(CreateFrame) ?? []];
+        _allFrames = [.. result?.StackTrace.Select(CreateFrame) ?? []];
+        ShowFrames();
         Source = result?.Source is { } source
             ? [.. source.Lines.Select((line, index) => new CodeLine(source.FirstLine + index, line, source.FirstLine + index == source.Location.Line))]
             : [];
+    }
+
+    private void ShowFrames()
+    {
+        var mine = _allFrames.Where(frame => frame.HasFile).ToList();
+
+        // A trace without any source file has nothing to narrow down to.
+        CanToggleFrames = mine.Count > 0 && mine.Count < _allFrames.Count;
+        StackTrace = _showAllFrames || !CanToggleFrames ? _allFrames : mine;
     }
 
     private StackFrame CreateFrame(StackTraceLine line)

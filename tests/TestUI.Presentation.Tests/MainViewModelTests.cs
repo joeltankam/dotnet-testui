@@ -269,7 +269,21 @@ internal sealed class MainViewModelTests
         Assert.That(_editors.Opened, Is.EqualTo(new[] { ("second", new SourceLocation("/src/Circle.cs", 12)), ("second", new SourceLocation("/src/Circle.cs", 12)) }));
         Assert.That(_viewModel.Details.StackTrace[0].Text, Is.EqualTo("at Circle.A()"));
         Assert.That(_viewModel.Details.StackTrace[0].File, Is.EqualTo("Circle.cs:12"));
-        Assert.That(_viewModel.Details.StackTrace[1].HasFile, Is.False);
+    }
+
+    [Test]
+    public async Task ToggleFrames_ShouldShowTheFramesWithoutSource_OnDemand()
+    {
+        await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 12));
+        var mine = _viewModel.Details.StackTrace.Count;
+        var text = _viewModel.Details.ToggleFramesText;
+
+        _viewModel.Details.ToggleFrames.Execute(null);
+
+        Assert.That(mine, Is.EqualTo(1));
+        Assert.That(text, Is.EqualTo("Show 1 hidden frames"));
+        Assert.That(_viewModel.Details.StackTrace.Select(frame => frame.HasFile), Is.EqualTo(new[] { true, false }));
+        Assert.That(_viewModel.Details.ToggleFramesText, Is.EqualTo("Only my code"));
     }
 
     [Test]
