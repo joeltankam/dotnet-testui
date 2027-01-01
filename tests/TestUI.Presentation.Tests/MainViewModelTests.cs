@@ -91,6 +91,24 @@ internal sealed class MainViewModelTests
         Assert.That(_engine.Commands.OfType<Launch>().Single().Session, Is.EqualTo(_viewModel.SelectedSession.Id));
     }
     [Test]
+    public async Task SessionOptions_ShouldBelongToTheirSession()
+    {
+        await RaiseAsync(new WorkspaceChanged(["tests.slnx"], [new ModuleSnapshot(new TestModule(_module, "Tests", TestPlatform.TestingPlatform, "tests.dll", null, "net8.0"), ModuleState.Ready, null)], WorkspaceActivity.Idle));
+        var first = _viewModel.SelectedSession;
+
+        _viewModel.Configurations.Single(option => option.Label == "Release").Select.Execute(null);
+        _viewModel.Frameworks.Single(option => option.Label == "net8.0").Select.Execute(null);
+        _viewModel.NewSession.Command.Execute(null);
+
+        Assert.That(_engine.Commands.OfType<SetSessionOptions>().Last(), Is.EqualTo(new SetSessionOptions(first.Id, new SessionOptions { Configuration = "Release", TargetFramework = "net8.0" })));
+        Assert.That(_viewModel.Configurations[0].IsSelected && _viewModel.Frameworks[0].IsSelected, Is.True);
+
+        _viewModel.SelectedSession = first;
+
+        Assert.That(_viewModel.Configurations.Single(option => option.IsSelected).Label, Is.EqualTo("Release"));
+        Assert.That(_viewModel.Frameworks.Single(option => option.IsSelected).Label, Is.EqualTo("net8.0"));
+    }
+    [Test]
     public async Task Commands_ShouldBeAvailable_OnlyWhenTheyMakeSense()
     {
         Assert.That(GetAvailable(), Is.Empty);

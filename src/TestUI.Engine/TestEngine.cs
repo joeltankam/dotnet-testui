@@ -107,6 +107,9 @@ public sealed class TestEngine : IEngineConnection
                 var importing = GetSession(import.Session);
                 _workspace.Enqueue(token => ImportAsync(Path.GetFullPath(import.Path), importing.Session, token));
                 break;
+            case SetSessionOptions set:
+                GetSession(set.Session).Options = set.Options;
+                break;
             case StartRun start:
                 var started = GetSession(start.Session);
                 _workspace.Enqueue(token => RunAsync(started, new RunRequest(start.Selection, ApplyFilters: false, start.UntilFailure), token));
@@ -169,7 +172,7 @@ public sealed class TestEngine : IEngineConnection
     {
         // Repeating means once more, not until a failure again.
         entry.LastRun = request with { UntilFailure = false };
-        var work = await _workspace.ResolveAsync(request.Selection, cancellationToken).ConfigureAwait(false);
+        var work = await _workspace.ResolveAsync(request.Selection, entry.Options, cancellationToken).ConfigureAwait(false);
 
         if (work.Count > 0)
         {
@@ -193,7 +196,16 @@ public sealed class TestEngine : IEngineConnection
     {
         public Session Session { get; } = session;
 
+        private volatile SessionOptions _options = SessionOptions.Default;
+
         /// <summary>Only used by the jobs of the workspace.</summary>
         public RunRequest? LastRun { get; set; }
+
+        /// <summary>Set by the command loop, read by the jobs of the workspace.</summary>
+        public SessionOptions Options
+        {
+            get => _options;
+            set => _options = value;
+        }
     }
 }

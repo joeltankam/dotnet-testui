@@ -42,6 +42,10 @@ internal sealed partial class MainWindow : Window, IUserInterface
         RestoreSize();
         AddOptions(ViewModel.Groupings, GroupMenu.Items, GroupFlyout.Items);
         AddOptions(ViewModel.Sortings, SortMenu.Items, SortFlyout.Items);
+        AddOptions(ViewModel.Configurations, ConfigurationMenu.Items);
+        AddOptions(ViewModel.BuildPolicies, BeforeRunMenu.Items);
+        UpdateFrameworkMenu();
+        ViewModel.Frameworks.CollectionChanged += (_, _) => UpdateFrameworkMenu();
         UpdateRecentMenu();
         ViewModel.Settings.RecentFiles.CollectionChanged += (_, _) => UpdateRecentMenu();
         AddShortcuts();
@@ -148,6 +152,12 @@ internal sealed partial class MainWindow : Window, IUserInterface
                 menu.Add(item);
             }
         }
+    }
+
+    private void UpdateFrameworkMenu()
+    {
+        FrameworkMenu.Items.Clear();
+        AddOptions(ViewModel.Frameworks, FrameworkMenu.Items);
     }
 
     private void UpdateRecentMenu()

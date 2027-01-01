@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 
 using Avalonia.Controls;
@@ -41,6 +42,9 @@ internal static class MainMenu
                 Create(viewModel.NewSession),
                 Create(viewModel.RunInNewSession),
                 Create(viewModel.CloseSession),
+                CreateMenu(Strings.MenuConfiguration, [.. viewModel.Configurations.Select(Create)]),
+                CreateMenu(Strings.MenuFramework, viewModel.Frameworks),
+                CreateMenu(Strings.MenuBeforeRun, [.. viewModel.BuildPolicies.Select(Create)]),
                 new NativeMenuItemSeparator(),
                 Create(viewModel.Build),
                 Create(viewModel.Refresh),
@@ -82,6 +86,27 @@ internal static class MainMenu
         }
 
         return new NativeMenuItem(header) { Menu = menu };
+    }
+
+    /// <summary>Creates a menu whose choices change, such as the target frameworks of the modules.</summary>
+    private static NativeMenuItem CreateMenu(string header, ObservableCollection<MenuOption> options)
+    {
+        var menu = CreateMenu(header);
+        Fill();
+        options.CollectionChanged += (_, _) => Fill();
+
+        return menu;
+
+        void Fill()
+        {
+            var items = menu.Menu!.Items;
+            items.Clear();
+
+            foreach (var option in options)
+            {
+                items.Add(Create(option));
+            }
+        }
     }
 
     private static NativeMenuItem Create(UserAction action)

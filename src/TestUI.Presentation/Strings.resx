@@ -387,4 +387,25 @@
   <data name="SearchKeyProject" xml:space="preserve">
     <value>Project of the test</value>
   </data>
+  <data name="MenuBeforeRun" xml:space="preserve">
+    <value>Before a run</value>
+  </data>
+  <data name="MenuConfiguration" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="ConfigurationDefault" xml:space="preserve">
+    <value>Of the sources</value>
+  </data>
+  <data name="BuildPolicyLastBuild" xml:space="preserve">
+    <value>Use the last build</value>
+  </data>
+  <data name="BuildPolicyBuildFirst" xml:space="preserve">
+    <value>Build first</value>
+  </data>
+  <data name="MenuFramework" xml:space="preserve">
+    <value>Framework</value>
+  </data>
+  <data name="FrameworkAll" xml:space="preserve">
+    <value>All frameworks</value>
+  </data>
 </root>

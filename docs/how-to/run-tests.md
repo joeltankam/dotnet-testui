@@ -43,6 +43,17 @@ A session keeps its own results. Use sessions to compare two runs, or to run a s
 
 **Stop** stops the shown session. A spinner in the list marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
 
+### Session options
+
+The **Test** menu sets how the shown session runs. Each session keeps its own choices, from its next run on.
+
+| Menu | Choices |
+| --- | --- |
+| **Configuration** | *Of the sources*, the configuration of the command line or of the last build; **Debug**; **Release**. A configuration that was never built asks for a build: choose **Build first**, or build it from a terminal |
+| **Framework** | *All frameworks*, or one target framework of the opened projects. Tests of the other frameworks do not run |
+| **Before a run** | **Use the last build**, or **Build first** to build the projects of the tests before each run |
+
+A failed build stops the run; its errors are in the log.
 ## Stop a run
 
 Press **Stop**, or Ctrl+. (Ctrl and the period key).

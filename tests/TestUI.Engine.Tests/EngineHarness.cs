@@ -37,11 +37,11 @@ internal sealed class EngineHarness : IAsyncDisposable, IArgumentParser, IProjec
         .GroupBy(update => update.Test)
         .ToDictionary(group => group.Key, group => group.Last().Status);
 
-    public TestModule AddModule(string name, string source = "tests.sln")
+    public TestModule AddModule(string name, string source = "tests.sln", string framework = "net10.0")
     {
         var path = Path.GetTempFileName();
         _files.Add(path);
-        var added = new TestModule(new ModuleKey(name), name, TestPlatform.TestingPlatform, path, ProjectPath: null, "net10.0");
+        var added = new TestModule(new ModuleKey(name), name, TestPlatform.TestingPlatform, path, ProjectPath: null, framework);
         Modules.Add(added);
         _sources[added] = source;
 

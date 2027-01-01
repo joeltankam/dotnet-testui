@@ -109,33 +109,45 @@ internal sealed class Workspace : IAsyncDisposable
         await RefreshAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Turns a selection into the work of each module.</summary>
-    public async Task<IReadOnlyList<ModuleWork>> ResolveAsync(TestSelection selection, CancellationToken cancellationToken)
+    /// <summary>Turns a selection into the work of each module, with the options of a session.</summary>
+    public async Task<IReadOnlyList<ModuleWork>> ResolveAsync(TestSelection selection, SessionOptions session, CancellationToken cancellationToken)
     {
         var tests = selection.Tests.ToLookup(test => test.Module);
         var whole = selection.Modules.ToHashSet();
+        var selected = _modules.Values
+            .Where(entry => (selection.IsAll || whole.Contains(entry.Module.Key) || tests.Contains(entry.Module.Key)) && _sources.ContainsKey(entry.Source))
+            .Where(entry => session.TargetFramework is null || string.Equals(entry.Module.TargetFramework, session.TargetFramework, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var sources = selected.Select(entry => entry.Source).Distinct().ToList();
+
+        if (session.BuildBeforeRun && !await BuildAsync(sources, session, cancellationToken).ConfigureAwait(false))
+        {
+            return [];
+        }
+
+        var configured = session.Configuration is null ? null : await FindConfiguredModulesAsync(sources, session, cancellationToken).ConfigureAwait(false);
         var work = new List<ModuleWork>();
         var isChanged = false;
 
-        foreach (var entry in _modules.Values)
+        foreach (var entry in selected)
         {
             var key = entry.Module.Key;
-            var isWhole = selection.IsAll || whole.Contains(key);
+            var options = WithSession(_sources[entry.Source], session);
 
-            if ((!isWhole && !tests.Contains(key)) || !_sources.TryGetValue(entry.Source, out var options))
+            // The tree knows the module by its key, so the module of the configuration keeps it.
+            var module = configured is null ? entry.Module : configured.GetValueOrDefault((entry.Module.ProjectPath, entry.Module.TargetFramework)) is { } found ? found with { Key = key } : null;
+
+            if (module is null || !File.Exists(module.AssemblyPath))
             {
+                var message = session.Configuration is null ? "Not built. Build it to run its tests." : $"Not built in {session.Configuration}. Build it to run its tests.";
+                await _events.WriteAsync(LogSeverity.Warning, entry.Module.Name, message, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            if (entry.State is ModuleState.NotBuilt)
-            {
-                await _events.WriteAsync(LogSeverity.Warning, entry.Module.Name, "Not built. Build it to run its tests.", cancellationToken).ConfigureAwait(false);
-                continue;
-            }
+            var isOutOfDate = BuildFreshness.IsOutOfDate(module);
 
-            var isOutOfDate = BuildFreshness.IsOutOfDate(entry.Module);
-
-            if (isOutOfDate != entry.IsOutOfDate)
+            // The tree shows the state of the configuration of the sources.
+            if (configured is null && isOutOfDate != entry.IsOutOfDate)
             {
                 entry.IsOutOfDate = isOutOfDate;
                 isChanged = true;
@@ -146,16 +158,16 @@ internal sealed class Workspace : IAsyncDisposable
                 await _events.WriteAsync(LogSeverity.Warning, entry.Module.Name, "Its sources changed after the last build. The run uses the last build.", cancellationToken).ConfigureAwait(false);
             }
 
-            if (isWhole)
+            if (selection.IsAll || whole.Contains(key))
             {
-                work.Add(new ModuleWork(entry.Module, options, entry.Tests, IsWholeModule: true));
+                work.Add(new ModuleWork(module, options, entry.Tests, IsWholeModule: true));
                 continue;
             }
 
             // A test can be missing here when it was first seen in a run. Its id is enough to run it.
             var known = entry.Tests.ToDictionary(test => test.Key);
-            var selected = tests[key].Distinct().Select(test => known.GetValueOrDefault(test) ?? new TestDescriptor(test, test.Uid));
-            work.Add(new ModuleWork(entry.Module, options, [.. selected], IsWholeModule: false));
+            var chosen = tests[key].Distinct().Select(test => known.GetValueOrDefault(test) ?? new TestDescriptor(test, test.Uid));
+            work.Add(new ModuleWork(module, options, [.. chosen], IsWholeModule: false));
         }
 
         if (isChanged)
@@ -215,17 +227,75 @@ internal sealed class Workspace : IAsyncDisposable
         }
     }
 
-    private async Task<bool> BuildAsync(IReadOnlyList<string> sources, CancellationToken cancellationToken)
+    private Task<bool> BuildAsync(IReadOnlyList<string> sources, CancellationToken cancellationToken)
+    {
+        return BuildAsync(sources, SessionOptions.Default, cancellationToken);
+    }
+
+    private async Task<bool> BuildAsync(IReadOnlyList<string> sources, SessionOptions session, CancellationToken cancellationToken)
     {
         await SetActivityAsync(WorkspaceActivity.Building, cancellationToken).ConfigureAwait(false);
         var succeeded = true;
 
         foreach (var source in sources)
         {
-            succeeded &= await _projectTools.BuildAsync(source, _sources[source], _events, cancellationToken).ConfigureAwait(false);
+            succeeded &= await _projectTools.BuildAsync(source, WithSession(_sources[source], session), _events, cancellationToken).ConfigureAwait(false);
         }
 
         return succeeded;
+    }
+
+    /// <summary>Finds where the modules of the sources are built in the configuration of a session.</summary>
+    private async Task<Dictionary<(string?, string?), TestModule>> FindConfiguredModulesAsync(IReadOnlyList<string> sources, SessionOptions session, CancellationToken cancellationToken)
+    {
+        var modules = new Dictionary<(string?, string?), TestModule>();
+
+        foreach (var source in sources)
+        {
+            try
+            {
+                await foreach (var module in _projectTools.FindModulesAsync(source, WithSession(_sources[source], session), cancellationToken).ConfigureAwait(false))
+                {
+                    modules[(module.ProjectPath, module.TargetFramework)] = module;
+                }
+            }
+            catch (ProjectToolsException exception)
+            {
+                await _events.WriteAsync(LogSeverity.Error, Path.GetFileName(source), exception.Message, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return modules;
+    }
+
+    /// <summary>The options of a source, changed by those of a session.</summary>
+    internal static TestOptions WithSession(TestOptions options, SessionOptions session)
+    {
+        if (session.Configuration is not { } configuration)
+        {
+            return options;
+        }
+
+        var arguments = new List<string>();
+
+        for (var index = 0; index < options.BuildArguments.Count; index++)
+        {
+            if (options.BuildArguments[index] is "-c" or "--configuration")
+            {
+                index++;
+                continue;
+            }
+
+            arguments.Add(options.BuildArguments[index]);
+        }
+
+        arguments.AddRange(["--configuration", configuration]);
+
+        return options with
+        {
+            BuildArguments = arguments,
+            ProjectProperties = new Dictionary<string, string>(options.ProjectProperties) { ["Configuration"] = configuration },
+        };
     }
 
     private async Task<List<ModuleEntry>> LoadModulesAsync(IReadOnlyList<string> sources, CancellationToken cancellationToken)

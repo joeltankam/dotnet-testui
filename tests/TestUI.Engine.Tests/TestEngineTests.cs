@@ -92,6 +92,27 @@ internal sealed class TestEngineTests
     }
 
     [Test]
+    public async Task StartRun_ShouldApplyTheOptionsOfTheSession()
+    {
+        var backend = new ScriptedBackend("Fake", "A");
+        await using var harness = new EngineHarness(backend);
+        harness.AddModule("Modern", framework: "net10.0");
+        var legacy = harness.AddModule("Legacy", framework: "net8.0");
+        await harness.SendAsync(new OpenSources(["tests.sln"]));
+        await harness.WaitForIdleAsync();
+
+        await harness.SendAsync(new SetSessionOptions(harness.Session, new SessionOptions { Configuration = "Release", TargetFramework = "net8.0", BuildBeforeRun = true }));
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+
+        var request = backend.Requests.Single();
+        Assert.That(request.Module.Key, Is.EqualTo(legacy.Key));
+        Assert.That(request.Options.BuildArguments, Is.EqualTo(new[] { "--configuration", "Release" }));
+        Assert.That(request.Options.ProjectProperties["Configuration"], Is.EqualTo("Release"));
+        Assert.That(harness.BuildCount, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task RepeatRun_ShouldRunTheSameSelection_WhenARunHasEnded()
     {
         var backend = new ScriptedBackend("Fake", "A", "B");

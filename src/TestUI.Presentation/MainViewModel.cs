@@ -16,6 +16,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private const int MaxEventsPerUpdate = 64;
 
     private static readonly Uri _repository = new("https://github.com/joeltankam/dotnet-testui");
+    private static readonly string?[] _configurations = [null, "Debug", "Release"];
     private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".slnf", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe", ".trx"];
 
     private readonly IEngineConnection _engine;
@@ -67,6 +68,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             new MenuOption(Strings.SortByName, () => SetLayout(Settings.Current.Grouping, TestSorting.Name)),
             new MenuOption(Strings.SortByDuration, () => SetLayout(Settings.Current.Grouping, TestSorting.Duration)),
         ];
+        Configurations = [.. _configurations.Select(configuration => new MenuOption(configuration ?? Strings.ConfigurationDefault, () => SetOptions(_session.Options with { Configuration = configuration })))];
+        BuildPolicies =
+        [
+            new MenuOption(Strings.BuildPolicyLastBuild, () => SetOptions(_session.Options with { BuildBeforeRun = false })),
+            new MenuOption(Strings.BuildPolicyBuildFirst, () => SetOptions(_session.Options with { BuildBeforeRun = true })),
+        ];
+        Frameworks = [new MenuOption(Strings.FrameworkAll, () => SetOptions(_session.Options with { TargetFramework = null }))];
+        ShowOptions();
 
         Open = Create(Strings.ActionOpen, ActionIcon.Open, "Ctrl+O", OpenAsync);
         Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsWorkspaceIdle && _sources.Count > 0);
@@ -125,6 +134,15 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Choices of order of the tree.</summary>
     public IReadOnlyList<MenuOption> Sortings { get; }
+
+    /// <summary>Choices of build configuration of the current session.</summary>
+    public IReadOnlyList<MenuOption> Configurations { get; }
+
+    /// <summary>Choices of target framework of the current session: all, then those of the modules.</summary>
+    public ObservableCollection<MenuOption> Frameworks { get; }
+
+    /// <summary>Choices of what the current session does before a run.</summary>
+    public IReadOnlyList<MenuOption> BuildPolicies { get; }
 
     /// <summary>Counters of the tests by status.</summary>
     public IReadOnlyList<StatusCounter> Counters { get; }
@@ -753,7 +771,55 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         UpdateCounters();
         OnPropertyChanged(nameof(Backend));
         OnPropertyChanged(nameof(ElapsedText));
+        ShowOptions();
         NotifyActivity();
+    }
+
+    private void SetOptions(SessionOptions options)
+    {
+        _session.Options = options;
+        ShowOptions();
+        _ = SendAsync(new SetSessionOptions(_session.Id, options));
+    }
+
+    private void ShowOptions()
+    {
+        var options = _session.Options;
+
+        for (var index = 0; index < Configurations.Count; index++)
+        {
+            Configurations[index].IsSelected = _configurations[index] == options.Configuration;
+        }
+
+        for (var index = 0; index < Frameworks.Count; index++)
+        {
+            Frameworks[index].IsSelected = index == 0 ? options.TargetFramework is null : Frameworks[index].Label == options.TargetFramework;
+        }
+
+        BuildPolicies[0].IsSelected = !options.BuildBeforeRun;
+        BuildPolicies[1].IsSelected = options.BuildBeforeRun;
+    }
+
+    private void UpdateFrameworks(IReadOnlyList<ModuleSnapshot> modules)
+    {
+        var frameworks = modules.Select(module => module.Module.TargetFramework).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (frameworks.SequenceEqual(Frameworks.Skip(1).Select(option => option.Label)))
+        {
+            return;
+        }
+
+        while (Frameworks.Count > 1)
+        {
+            Frameworks.RemoveAt(Frameworks.Count - 1);
+        }
+
+        foreach (var framework in frameworks)
+        {
+            Frameworks.Add(new MenuOption(framework, () => SetOptions(_session.Options with { TargetFramework = framework })));
+        }
+
+        ShowOptions();
     }
 
     private void ResetFilter()
@@ -885,6 +951,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                     session.Attachments.Keep(changed.Modules);
                 }
 
+                UpdateFrameworks(changed.Modules);
                 ChangeTree(() => Tree.SetModules(changed.Modules));
                 UpdateCounters();
                 NotifyActivity();

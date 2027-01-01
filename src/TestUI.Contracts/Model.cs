@@ -158,3 +158,19 @@ public sealed record TestDetails(TestDescriptor Test, TestStatus Status)
     /// <summary>Standard error of the test.</summary>
     public string? StandardError { get; init; }
 }
+
+/// <summary>How a session builds and runs its tests. Null values keep those of the sources.</summary>
+public sealed record SessionOptions
+{
+    /// <summary>The options of the sources.</summary>
+    public static SessionOptions Default { get; } = new();
+
+    /// <summary>Build configuration, such as <c>Release</c>.</summary>
+    public string? Configuration { get; init; }
+
+    /// <summary>Target framework whose tests run. The others are left out.</summary>
+    public string? TargetFramework { get; init; }
+
+    /// <summary>Whether to build the projects of the tests before each run.</summary>
+    public bool BuildBeforeRun { get; init; }
+}

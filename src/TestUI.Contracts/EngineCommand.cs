@@ -16,6 +16,7 @@ namespace TestUI.Contracts;
 [JsonDerivedType(typeof(CloseSession), "closeSession")]
 [JsonDerivedType(typeof(LoadTestDetails), "loadTestDetails")]
 [JsonDerivedType(typeof(ImportResults), "importResults")]
+[JsonDerivedType(typeof(SetSessionOptions), "setSessionOptions")]
 public abstract record EngineCommand;
 
 /// <summary>Opens and runs tests as <c>dotnet test</c> would with the same arguments.</summary>
@@ -63,3 +64,8 @@ public sealed record LoadTestDetails(SessionId Session, TestKey Test) : EngineCo
 /// <param name="Session">Session that receives the results.</param>
 /// <param name="Path">Full path of the file.</param>
 public sealed record ImportResults(SessionId Session, string Path) : EngineCommand;
+
+/// <summary>Changes how a session builds and runs its tests, from its next run on.</summary>
+/// <param name="Session">The session.</param>
+/// <param name="Options">The new options.</param>
+public sealed record SetSessionOptions(SessionId Session, SessionOptions Options) : EngineCommand;
