@@ -120,7 +120,7 @@ public sealed class RelayBackend : ITestBackend
         // Without a session, the application did not run at all. With another exit code, it did not end normally.
         if (!reporter.HasSession || process.ExitCode is not (Success or TestsFailed or NoTests))
         {
-            throw new TestProcessException($"dotnet test ended with exit code {process.ExitCode}.{Environment.NewLine}{process.LastOutput}");
+            throw process.GetFailure($"dotnet test ended with exit code {process.ExitCode}.");
         }
     }
 

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
+using TestUI.Engine;
+
 namespace TestUI.Backends.Processes;
 
 /// <summary>A child process whose output is read line by line.</summary>
@@ -34,6 +36,16 @@ internal sealed class ChildProcess : IAsyncDisposable
                 return string.Join(Environment.NewLine, _lastLines);
             }
         }
+    }
+
+    /// <summary>Explains the end of the process with its last output, or with the application control block that caused it.</summary>
+    public TestProcessException GetFailure(string summary, Exception? cause = null)
+    {
+        var output = LastOutput;
+
+        return ApplicationControl.IsBlock(output)
+            ? new TestProcessException($"{ApplicationControl.Explanation}{Environment.NewLine}{output}", cause)
+            : new TestProcessException($"{summary}{Environment.NewLine}{output}", cause);
     }
 
     /// <exception cref="Win32Exception">The process cannot be started.</exception>

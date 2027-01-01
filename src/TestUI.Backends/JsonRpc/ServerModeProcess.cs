@@ -58,6 +58,12 @@ internal sealed class ServerModeProcess : IAsyncDisposable
 
             return server;
         }
+        catch (Win32Exception exception) when (ApplicationControl.IsBlock(exception))
+        {
+            // Another backend would start the same blocked file, and report the block less clearly.
+            listener.Stop();
+            throw new TestProcessException($"{ApplicationControl.Explanation}{Environment.NewLine}{testModule.AssemblyPath}", exception);
+        }
         catch (Win32Exception exception)
         {
             listener.Stop();
@@ -94,7 +100,7 @@ internal sealed class ServerModeProcess : IAsyncDisposable
     {
         await _process.WaitForExitAsync(kill).ConfigureAwait(false);
 
-        return new TestProcessException($"The test process ended unexpectedly with exit code {_process.ExitCode}.{Environment.NewLine}{_process.LastOutput}", cause);
+        return _process.GetFailure($"The test process ended unexpectedly with exit code {_process.ExitCode}.", cause);
     }
 
     public async ValueTask DisposeAsync()
@@ -135,7 +141,7 @@ internal sealed class ServerModeProcess : IAsyncDisposable
 
                 if (await Task.WhenAny(accepting, exit).ConfigureAwait(false) != accepting)
                 {
-                    throw new TestProcessException($"The test process ended with exit code {_process.ExitCode} before running tests.{Environment.NewLine}{_process.LastOutput}");
+                    throw _process.GetFailure($"The test process ended with exit code {_process.ExitCode} before running tests.");
                 }
 
                 var tcpClient = await accepting.ConfigureAwait(false);

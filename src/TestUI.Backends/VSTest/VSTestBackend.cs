@@ -97,7 +97,7 @@ public sealed class VSTestBackend : ITestBackend
         // The exit code also reports failed tests. Only the last message tells that the command did its work.
         if (!reporter.IsCompleted)
         {
-            throw new TestProcessException($"dotnet test ended with exit code {process.ExitCode}.{Environment.NewLine}{process.LastOutput}");
+            throw process.GetFailure($"dotnet test ended with exit code {process.ExitCode}.");
         }
     }
 
