@@ -34,11 +34,14 @@ Run(samples, "dotnet", "testui", "NUnitSample");
 Console.WriteLine($"The command returned after {watch.ElapsedMilliseconds} ms.");
 Thread.Sleep(TimeSpan.FromSeconds(30));
 var first = FindWindows();
+Console.WriteLine($"{first.Count} window(s) after the first launch.");
 Capture(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "artifacts", "screenshots")).FullName, $"tool-{system}.png"));
 
 Run(samples, "dotnet", "testui", "TUnitSample");
+Console.WriteLine("The second command returned.");
 Thread.Sleep(TimeSpan.FromSeconds(5));
 var second = FindWindows();
+Console.WriteLine($"{second.Count} window(s) after the second launch.");
 second.ForEach(process => process.Kill(entireProcessTree: true));
 
 if (first.Count != 1 || second.Count != 1)
@@ -60,7 +63,7 @@ List<Process> FindWindows()
     // Started as "dotnet .../TestUI.Avalonia.dll", so the name of the process does not help.
     using var search = Process.Start(new ProcessStartInfo("pgrep", ["-f", $"{directory}.*TestUI.Avalonia.dll"]) { RedirectStandardOutput = true })!;
     var output = search.StandardOutput.ReadToEnd();
-    search.WaitForExit();
+    Wait(search, "pgrep");
 
     return [.. output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(id => Process.GetProcessById(int.Parse(id)))];
 }
@@ -82,14 +85,20 @@ void Capture(string path)
         _ => ("import", ["-window", "root", path]),
     };
 
+    // The picture is only for people. Its tool can be missing, or wait for a screen recording permission that no one
+    // grants on a build machine.
     try
     {
         using var process = Process.Start(command, arguments);
-        process.WaitForExit();
+
+        if (!process.WaitForExit(TimeSpan.FromSeconds(30)))
+        {
+            process.Kill(entireProcessTree: true);
+            Console.WriteLine($"{command} did not finish: no picture.");
+        }
     }
     catch (System.ComponentModel.Win32Exception)
     {
-        // The picture is only for people. Its tool can be missing.
         Console.WriteLine($"{command} is not installed: no picture.");
     }
 }
@@ -97,11 +106,22 @@ void Capture(string path)
 static void Run(string workingDirectory, string command, params string[] arguments)
 {
     using var process = Process.Start(new ProcessStartInfo(command, arguments) { WorkingDirectory = workingDirectory })!;
-    process.WaitForExit();
+    Wait(process, $"{command} {string.Join(' ', arguments)}");
 
     if (process.ExitCode != 0)
     {
         Console.Error.WriteLine($"{command} {string.Join(' ', arguments)} failed with exit code {process.ExitCode}.");
         Environment.Exit(process.ExitCode);
+    }
+}
+
+// A command that hangs fails the check with its name instead of blocking until the job times out.
+static void Wait(Process process, string command)
+{
+    if (!process.WaitForExit(TimeSpan.FromMinutes(5)))
+    {
+        process.Kill(entireProcessTree: true);
+        Console.Error.WriteLine($"{command} did not finish in 5 minutes.");
+        Environment.Exit(1);
     }
 }
