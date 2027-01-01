@@ -29,4 +29,16 @@ A search with `is:` follows the results during a run: tests appear and disappear
 
 The counters below the search box filter by status too. A test must pass both.
 
+## Suggestions
+
+The search box completes the last word while you type, so you don't have to remember the keys.
+
+| You type | The list shows |
+| --- | --- |
+| nothing, or the start of a word | the keys, such as `is:` and `cat:`. A partial key narrows them: `ca` lists `cat:` |
+| a key and a colon, such as `is:` | the values of the tests, such as the statuses, or the categories and classes that exist |
+| a part of a value | the values that start with it, then those that contain it |
+
+Press **↓** and **↑** to move in the list, then **Enter** to take the highlighted one, or **Tab** to take the highlighted one, or the first. **Esc** closes the list, and a click chooses too. A key is followed by its values, and a value that has spaces is quoted. `-` in front of a word stays, and with `|`, the values already used are not offered again.
+
 A word with another key, such as `a:b`, is a normal text, because data rows can contain colons.

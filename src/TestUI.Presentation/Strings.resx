@@ -330,6 +330,9 @@
   <data name="SearchKeyStatus" xml:space="preserve">
     <value>Status of the test</value>
   </data>
+  <data name="SearchSuggestions" xml:space="preserve">
+    <value>Search suggestions</value>
+  </data>
   <data name="SearchKeyCategory" xml:space="preserve">
     <value>Category of the test</value>
   </data>

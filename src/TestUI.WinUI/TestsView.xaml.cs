@@ -52,6 +52,73 @@ public sealed partial class TestsView : WindowPart
         }
     }
 
+    private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e)
+    {
+        if (e.Reason is AutoSuggestionBoxTextChangeReason.UserInput)
+        {
+            ShowSuggestions(sender);
+        }
+    }
+
+    private void OnSearchGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (SearchBox.Text.Length == 0)
+        {
+            ShowSuggestions(SearchBox);
+        }
+    }
+
+    /// <summary>Replaces the last word with the choice. A key is followed by its values.</summary>
+    private void OnSearchSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs e)
+    {
+        if (e.SelectedItem is not SearchSuggestion suggestion)
+        {
+            return;
+        }
+
+        sender.Text = suggestion.Text;
+        sender.ItemsSource = null;
+
+        // Setting the text moves the caret to the start.
+        if (FindTextBox(sender) is { } box)
+        {
+            box.SelectionStart = box.Text.Length;
+        }
+
+        if (suggestion.IsKey)
+        {
+            ShowSuggestions(sender);
+        }
+    }
+
+    private void ShowSuggestions(AutoSuggestBox box)
+    {
+        var suggestions = ViewModel.GetSearchSuggestions(box.Text);
+
+        box.ItemsSource = suggestions;
+        box.IsSuggestionListOpen = suggestions.Count > 0;
+    }
+
+    private static TextBox? FindTextBox(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+
+            if (child is TextBox textBox)
+            {
+                return textBox;
+            }
+
+            if (FindTextBox(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         ViewModel.SelectedNode = TestList.SelectedItem as TestNode;

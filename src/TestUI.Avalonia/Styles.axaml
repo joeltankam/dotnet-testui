@@ -45,6 +45,14 @@
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="8,1,8,2" />
   </Style>
+  <Style Selector="Border.menu">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="BoxShadow" Value="0 4 16 0 #33000000" />
+  </Style>
 
   <Style Selector="Button.subtle">
     <Setter Property="Background" Value="Transparent" />

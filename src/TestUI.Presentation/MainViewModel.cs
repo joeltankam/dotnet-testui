@@ -358,6 +358,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         ChangeTree(() => Tree.SetExpanded(node, isExpanded));
     }
 
+    /// <summary>Lists the ways to complete the last word of the search box.</summary>
+    public IReadOnlyList<SearchSuggestion> GetSearchSuggestions(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return SearchSuggester.Suggest(text, Tree.Modules.SelectMany(node => node.GetTestNodes()));
+    }
+
     /// <summary>Whether a file can be opened.</summary>
     public static bool IsSupported(string path)
     {

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -136,6 +137,31 @@ internal sealed class MainWindowTests
 
         Assert.That(_viewModel.Details.HasFailedTests, Is.True);
         SaveScreenshot("avalonia-group");
+    }
+
+    [AvaloniaTest]
+    public async Task Search_ShouldSuggestTheSyntaxWhileTyping()
+    {
+        await ShowRunAsync();
+        var search = Find<TextBox>("SearchBox");
+        var suggestions = Find<Popup>("SuggestionPopup");
+
+        search.Focus();
+        Dispatcher.UIThread.RunJobs();
+        var keysShown = suggestions.IsOpen;
+        SaveScreenshot("avalonia-search");
+
+        _window.KeyTextInput("is:f");
+        Dispatcher.UIThread.RunJobs();
+        var valuesShown = suggestions.IsOpen;
+
+        _window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.That(keysShown, Is.True);
+        Assert.That(valuesShown, Is.True);
+        Assert.That(_viewModel.SearchText, Is.EqualTo("is:failed "));
+        Assert.That(suggestions.IsOpen, Is.False);
     }
 
     [AvaloniaTest]

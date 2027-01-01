@@ -1,5 +1,3 @@
-using TestUI.Contracts;
-
 namespace TestUI.Presentation.Tree;
 
 /// <summary>
@@ -9,18 +7,6 @@ namespace TestUI.Presentation.Tree;
 internal sealed class SearchQuery
 {
     public static readonly SearchQuery Empty = new([]);
-
-    private static readonly Dictionary<string, Func<TestNode, string, bool>> _keys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["is"] = HasStatus,
-        ["cat"] = HasCategory,
-        ["category"] = HasCategory,
-        ["class"] = static (node, value) => Contains(node.Test!.ClassName, value),
-        ["ns"] = static (node, value) => Contains(node.Test!.Namespace, value),
-        ["namespace"] = static (node, value) => Contains(node.Test!.Namespace, value),
-        ["proj"] = static (node, value) => Contains(node.ModuleName, value),
-        ["project"] = static (node, value) => Contains(node.ModuleName, value),
-    };
 
     private readonly IReadOnlyList<Term> _terms;
 
@@ -33,7 +19,7 @@ internal sealed class SearchQuery
     public bool IsEmpty => _terms.Count == 0;
 
     /// <summary>Whether the matches change with the results.</summary>
-    public bool UsesStatus => _terms.Any(term => term.Matches == HasStatus);
+    public bool UsesStatus => _terms.Any(term => term.Key == SearchKeys.Status);
 
     public static SearchQuery Parse(string text)
     {
@@ -46,19 +32,19 @@ internal sealed class SearchQuery
             var colon = term.IndexOf(':', StringComparison.Ordinal);
 
             // An unknown key is a text: data rows can contain colons.
-            if (colon > 0 && _keys.TryGetValue(term[..colon], out var matches))
+            if (colon > 0 && SearchKeys.TryGet(term[..colon], out var key))
             {
                 var values = term[(colon + 1)..].Replace("\"", string.Empty, StringComparison.Ordinal).Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
                 // The user is still typing.
                 if (values.Length > 0)
                 {
-                    terms.Add(new Term(matches, values, isExcluded));
+                    terms.Add(new Term(key, key.Matches, values, isExcluded));
                 }
             }
             else if (term.Trim('"') is { Length: > 0 } value)
             {
-                terms.Add(new Term(static (node, value) => Contains(node.SearchText, value), [value], isExcluded));
+                terms.Add(new Term(null, static (node, value) => SearchKeys.Contains(node.SearchText, value), [value], isExcluded));
             }
         }
 
@@ -76,21 +62,6 @@ internal sealed class SearchQuery
         }
 
         return true;
-    }
-
-    private static bool Contains(string text, string value)
-    {
-        return text.Contains(value, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool HasStatus(TestNode node, string value)
-    {
-        return Enum.TryParse<TestStatus>(value, ignoreCase: true, out var status) && node.Status == status;
-    }
-
-    private static bool HasCategory(TestNode node, string value)
-    {
-        return node.Test!.Categories.Any(category => Contains(category, value));
     }
 
     /// <summary>Splits at spaces that are not between quotes.</summary>
@@ -118,5 +89,5 @@ internal sealed class SearchQuery
         }
     }
 
-    private sealed record Term(Func<TestNode, string, bool> Matches, IReadOnlyList<string> Values, bool IsExcluded);
+    private sealed record Term(SearchKey? Key, Func<TestNode, string, bool> Matches, IReadOnlyList<string> Values, bool IsExcluded);
 }

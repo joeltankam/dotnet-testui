@@ -128,6 +128,62 @@ internal sealed class TestTreeTests
         return string.Join(' ', tree.Rows.Where(row => row.Kind is TestNodeKind.Test).Select(row => row.Name));
     }
 
+    [TestCase("", ExpectedResult = "is: cat: class: ns: proj:")]
+    [TestCase("area ", ExpectedResult = "is: cat: class: ns: proj:")]
+    [TestCase("c", ExpectedResult = "cat: class:")]
+    [TestCase("cate", ExpectedResult = "category:")]
+    [TestCase("-p", ExpectedResult = "proj:")]
+    [TestCase("circle", ExpectedResult = "")]
+    [TestCase("a:b", ExpectedResult = "")]
+    [TestCase("is:", ExpectedResult = "failed passed skipped running pending aborted inconclusive notrun")]
+    [TestCase("is:fa", ExpectedResult = "failed")]
+    [TestCase("is:failed", ExpectedResult = "")]
+    [TestCase("is:failed|", ExpectedResult = "passed skipped running pending aborted inconclusive notrun")]
+    [TestCase("class:", ExpectedResult = "Circle Square")]
+    [TestCase("class:ir", ExpectedResult = "Circle")]
+    [TestCase("area class:sq", ExpectedResult = "Square")]
+    [TestCase("cat:", ExpectedResult = "Slow Very slow")]
+    public string Suggest_ShouldCompleteTheLastWord(string text)
+    {
+        var tree = CreateTree(Test("Circle", "Area"), Test("Square", "Side") with { Categories = ["Slow", "Very slow"] });
+        tree.Apply([Update("Area", TestStatus.Passed, 1)]);
+
+        return string.Join(' ', SearchSuggester.Suggest(text, tree.Modules.SelectMany(node => node.GetTestNodes())).Select(suggestion => suggestion.Label));
+    }
+
+    [TestCase("area is:fa", ExpectedResult = "area is:failed ")]
+    [TestCase("-cat:ve", ExpectedResult = "-cat:\"Very slow\" ")]
+    [TestCase("cat:slow|ve", ExpectedResult = "cat:slow|\"Very slow\" ")]
+    [TestCase("proj", ExpectedResult = "proj:")]
+    public string Suggest_ShouldReplaceTheLastWord_WhenChosen(string text)
+    {
+        var tree = CreateTree(Test("Circle", "Area") with { Categories = ["Slow", "Very slow"] });
+
+        return SearchSuggester.Suggest(text, tree.Modules.SelectMany(node => node.GetTestNodes()))[0].Text;
+    }
+
+    [Test]
+    public void Suggest_ShouldOnlyOfferKeysThatTheFilterUnderstands()
+    {
+        var tree = CreateTree(Test("Circle", "Area") with { Categories = ["Slow"] });
+        var tests = tree.Modules.SelectMany(node => node.GetTestNodes()).ToList();
+
+        foreach (var suggestion in SearchSuggester.Suggest(string.Empty, tests).Concat(SearchSuggester.Suggest("category", tests)))
+        {
+            Assert.That(SearchQuery.Parse($"{suggestion.Text}x").IsEmpty, Is.False, suggestion.Text);
+        }
+
+        foreach (var key in SearchKeys.All)
+        {
+            foreach (var value in SearchSuggester.Suggest($"{key.Name}:", tests))
+            {
+                Assert.That(SearchQuery.Parse(value.Text).IsEmpty, Is.False, value.Text);
+            }
+        }
+
+        Assert.That(SearchKeys.All.Select(key => key.Name), Is.Unique.IgnoreCase);
+    }
+
     [Test]
     public void SetLayout_ShouldGroupByCategory_AndKeepTheResults()
     {
