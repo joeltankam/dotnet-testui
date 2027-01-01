@@ -4,6 +4,7 @@
 | --- | --- |
 | Every test | **Run all**, or Ctrl+Shift+R |
 | A test, class, namespace or project | Select it, then **Run selected**, or Ctrl+R |
+| Several of them | Select them with Ctrl+click or Shift+click, then **Run selected** |
 | The tests that failed | **Run failed**, or Ctrl+Shift+F |
 | The last selection again | **Repeat last run**, or Ctrl+T |
 

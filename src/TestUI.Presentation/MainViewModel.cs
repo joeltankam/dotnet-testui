@@ -41,6 +41,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private string _backend = string.Empty;
     private string _searchText = string.Empty;
     private TestNode? _selectedNode;
+    private IReadOnlyList<TestNode> _selectedNodes = [];
 
     /// <summary>Creates the view model and starts to listen to the engine.</summary>
     /// <param name="engine">Finds and runs the tests.</param>
@@ -75,15 +76,15 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsIdle && _sources.Count > 0);
         Refresh = Create(Strings.ActionRefresh, ActionIcon.Refresh, "F5", () => SendAsync(new RefreshTests()), () => IsIdle && _sources.Count > 0);
         RunAll = Create(Strings.ActionRunAll, ActionIcon.RunAll, "Ctrl+Shift+R", () => SendAsync(new StartRun(_session, TestSelection.All)), () => IsIdle && Tree.TestCount > 0);
-        RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", () => RunSelectedAsync(untilFailure: false), () => IsIdle && SelectedNode is { TestCount: > 0 });
+        RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", () => RunSelectedAsync(untilFailure: false), () => IsIdle && HasSelectedTests);
         RunFailed = Create(Strings.ActionRunFailed, ActionIcon.RunFailed, "Ctrl+Shift+F", RunFailedAsync, () => IsIdle && HasFailures);
-        RunUntilFailure = Create(Strings.ActionRunUntilFailure, ActionIcon.RunUntilFailure, string.Empty, () => RunSelectedAsync(untilFailure: true), () => IsIdle && SelectedNode is { TestCount: > 0 });
+        RunUntilFailure = Create(Strings.ActionRunUntilFailure, ActionIcon.RunUntilFailure, string.Empty, () => RunSelectedAsync(untilFailure: true), () => IsIdle && HasSelectedTests);
         Repeat = Create(Strings.ActionRepeat, ActionIcon.Repeat, "Ctrl+T", () => SendAsync(new RepeatRun(_session)), () => IsIdle && _hasRun);
         Stop = Create(Strings.ActionStop, ActionIcon.Stop, "Ctrl+.", StopAsync, () => IsBusy);
         NextFailure = new UserAction(Strings.ActionNextFailure, ActionIcon.None, "F8", new RelayCommand(() => SelectFailure(forward: true), () => HasFailures));
         PreviousFailure = new UserAction(Strings.ActionPreviousFailure, ActionIcon.None, "Shift+F8", new RelayCommand(() => SelectFailure(forward: false), () => HasFailures));
         OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => Details.SourceLocation is { } location ? OpenSourceAsync(location) : Task.CompletedTask, () => Details.SourceLocation is not null);
-        CopyName = Create(Strings.ActionCopyName, ActionIcon.Copy, string.Empty, () => userInterface.CopyAsync(Details.GetFullName()), () => SelectedNode is not null);
+        CopyName = Create(Strings.ActionCopyName, ActionIcon.Copy, string.Empty, () => userInterface.CopyAsync(string.Join(Environment.NewLine, _selectedNodes.Select(DetailsViewModel.GetFullName))), () => SelectedNode is not null);
         CopyDetails = Create(Strings.ActionCopyDetails, ActionIcon.Copy, "Ctrl+Shift+C", () => userInterface.CopyAsync(Details.GetText()), () => SelectedNode is not null);
         CloseAll = Create(Strings.ActionCloseAll, ActionIcon.None, "Ctrl+Shift+W", () => SendAsync(new CloseSources()), () => IsIdle && _sources.Count > 0);
         ClearRecentFiles = Create(Strings.ActionClearRecentFiles, Settings.ClearRecentFiles);
@@ -216,12 +217,18 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Documentation, ReportProblem, About,
     ];
 
-    /// <summary>The selected row.</summary>
+    /// <summary>The current row, whose details are shown.</summary>
     public TestNode? SelectedNode
     {
         get => _selectedNode;
         set
         {
+            if (value is null ? _selectedNodes.Count > 0 : !_selectedNodes.Contains(value))
+            {
+                _selectedNodes = value is null ? [] : [value];
+                OnPropertyChanged(nameof(SelectedNodes));
+            }
+
             if (SetProperty(ref _selectedNode, value))
             {
                 Details.Show(value);
@@ -230,6 +237,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             }
         }
     }
+
+    /// <summary>Every selected row. Running and copying the names act on all of them.</summary>
+    public IReadOnlyList<TestNode> SelectedNodes => _selectedNodes;
 
     /// <summary>Text that visible tests contain.</summary>
     public string SearchText
@@ -359,6 +369,22 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         ChangeTree(() => Tree.SetExpanded(node, isExpanded));
     }
 
+    /// <summary>
+    /// Takes the selection of the list. The last added row becomes the current one, and the current row stays when it is
+    /// still selected.
+    /// </summary>
+    /// <param name="selected">Every selected row.</param>
+    /// <param name="added">The rows that the change selected.</param>
+    public void Select(IReadOnlyList<TestNode> selected, IReadOnlyList<TestNode> added)
+    {
+        _selectedNodes = selected;
+        OnPropertyChanged(nameof(SelectedNodes));
+        SelectedNode = added.Count > 0 ? added[^1]
+            : SelectedNode is { } current && selected.Contains(current) ? current
+            : selected.Count > 0 ? selected[0] : null;
+        NotifyCommands();
+    }
+
     /// <summary>Lists the ways to complete the last word of the search box.</summary>
     public IReadOnlyList<SearchSuggestion> GetSearchSuggestions(string text)
     {
@@ -455,15 +481,27 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private Task RunSelectedAsync(bool untilFailure)
     {
-        if (SelectedNode is not { } node)
-        {
-            return Task.CompletedTask;
-        }
+        return HasSelectedTests ? SendAsync(new StartRun(_session, GetSelection(), untilFailure)) : Task.CompletedTask;
+    }
 
-        var tests = node.GetTests().Select(test => test.Key).ToList();
-        var selection = node.Kind is TestNodeKind.Module ? new TestSelection([tests[0].Module], []) : new TestSelection([], tests);
+    private bool HasSelectedTests => _selectedNodes.Any(node => node.TestCount > 0);
 
-        return SendAsync(new StartRun(_session, selection, untilFailure));
+    /// <summary>Whole modules for the selected assemblies, and the tests of the other rows that those modules do not contain.</summary>
+    private TestSelection GetSelection()
+    {
+        var modules = _selectedNodes
+            .Where(node => node.Kind is TestNodeKind.Module)
+            .SelectMany(node => node.GetTests().Take(1), (_, test) => test.Key.Module)
+            .Distinct()
+            .ToList();
+        var tests = _selectedNodes
+            .Where(node => node.Kind is not TestNodeKind.Module)
+            .SelectMany(node => node.GetTests(), (_, test) => test.Key)
+            .Where(test => !modules.Contains(test.Module))
+            .Distinct()
+            .ToList();
+
+        return new TestSelection(modules, tests);
     }
 
     private void SelectFailure(bool forward)

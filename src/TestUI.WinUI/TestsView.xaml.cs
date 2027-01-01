@@ -46,7 +46,20 @@ public sealed partial class TestsView : WindowPart
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.SelectedNode) && ViewModel.SelectedNode is { } node)
+        if (e.PropertyName is not nameof(MainViewModel.SelectedNode))
+        {
+            return;
+        }
+
+        var node = ViewModel.SelectedNode;
+
+        // The current row of a selection of several rows keeps the others.
+        if (node is null ? TestList.SelectedItems.Count > 0 : !TestList.SelectedItems.Contains(node))
+        {
+            TestList.SelectedItem = node;
+        }
+
+        if (node is not null)
         {
             TestList.ScrollIntoView(node);
         }
@@ -121,7 +134,7 @@ public sealed partial class TestsView : WindowPart
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        ViewModel.SelectedNode = TestList.SelectedItem as TestNode;
+        ViewModel.Select([.. TestList.SelectedItems.OfType<TestNode>()], [.. e.AddedItems.OfType<TestNode>()]);
     }
 
     /// <summary>Selects the row below the pointer, so that the context menu acts on it.</summary>

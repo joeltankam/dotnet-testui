@@ -54,9 +54,30 @@ internal sealed partial class TestsView : UserControl
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.SelectedNode) && ViewModel?.SelectedNode is { } node)
+        if (e.PropertyName is not nameof(MainViewModel.SelectedNode) || TestList.SelectedItems is not { } selected)
+        {
+            return;
+        }
+
+        var node = ViewModel?.SelectedNode;
+
+        // The current row of a selection of several rows keeps the others.
+        if (node is null ? selected.Count > 0 : !selected.Contains(node))
+        {
+            TestList.SelectedItem = node;
+        }
+
+        if (node is not null)
         {
             TestList.ScrollIntoView(node);
+        }
+    }
+
+    private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ViewModel is { } viewModel && TestList.SelectedItems is { } selected)
+        {
+            viewModel.Select([.. selected.OfType<TestNode>()], [.. e.AddedItems.OfType<TestNode>()]);
         }
     }
 

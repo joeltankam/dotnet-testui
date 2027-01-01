@@ -95,6 +95,60 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task RunSelected_ShouldRunEachTestOfTheSelectedRowsOnce()
+    {
+        await OpenAsync();
+        var group = _viewModel.Tree.Rows[2];
+
+        _viewModel.Select([group, group.Children[0]], [group.Children[0]]);
+        await ExecuteAsync(_viewModel.RunSelected);
+
+        Assert.That(_engine.Commands.OfType<StartRun>().Single().Selection.Tests.Select(test => test.Uid), Is.EqualTo(new[] { "A", "B" }));
+        Assert.That(_viewModel.SelectedNode, Is.SameAs(group.Children[0]));
+    }
+
+    [Test]
+    public async Task RunSelected_ShouldLeaveOutTheTestsOfASelectedModule()
+    {
+        await OpenAsync();
+        var module = _viewModel.Tree.Rows[0];
+
+        _viewModel.Select([module, _viewModel.Tree.Rows[2]], []);
+        await ExecuteAsync(_viewModel.RunSelected);
+
+        var selection = _engine.Commands.OfType<StartRun>().Single().Selection;
+        Assert.That(selection.Modules, Is.EqualTo(new[] { _module }));
+        Assert.That(selection.Tests, Is.Empty);
+        Assert.That(_viewModel.SelectedNode, Is.SameAs(module));
+    }
+
+    [Test]
+    public async Task SelectedNode_ShouldKeepTheOtherRows_OnlyWhenItIsOneOfThem()
+    {
+        await OpenAsync();
+        var rows = _viewModel.Tree.Rows;
+        _viewModel.Select([rows[0], rows[2]], [rows[2]]);
+
+        _viewModel.SelectedNode = rows[0];
+        Assert.That(_viewModel.SelectedNodes, Is.EqualTo(new[] { rows[0], rows[2] }));
+
+        _viewModel.SelectedNode = rows[1];
+        Assert.That(_viewModel.SelectedNodes, Is.EqualTo(new[] { rows[1] }));
+    }
+
+    [Test]
+    public async Task CopyName_ShouldCopyTheNameOfEverySelectedRow()
+    {
+        await OpenAsync();
+        var group = _viewModel.Tree.Rows[2];
+
+        _viewModel.Select([.. group.Children], []);
+        await ExecuteAsync(_viewModel.CopyName);
+
+        Assert.That(_userInterface.Copied, Is.EqualTo($"Shapes.Circle.A{Environment.NewLine}Shapes.Circle.B"));
+    }
+
+    [Test]
     public async Task Run_ShouldUpdateCountersAndProgress()
     {
         await OpenAsync();

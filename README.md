@@ -61,7 +61,7 @@ The window opens and your terminal is free again. A second launch in the same re
 | **[Readable failures](docs/how-to/investigate-failures.md)** | Comparison of expected and actual values, the code that failed, your own stack frames first, and the output |
 | **Live results** | A progress bar, a count per group, and a note on tests that may be hanging |
 | **Your editor** | Open tests and stack frames in Visual Studio, Visual Studio Code, Cursor or Rider |
-| **[Fast reruns](docs/how-to/run-tests.md)** | Run what failed, repeat the last run, or run until something fails |
+| **[Fast reruns](docs/how-to/run-tests.md)** | Run what failed, the rows you selected, the last run again, or until something fails |
 | **[Open anything](docs/how-to/open-tests.md)** | Solutions, projects and built assemblies, from the command line, a dialog or a drop |
 | **Native look** | WinUI 3 with Mica on Windows 11, [Avalonia](https://avaloniaui.net) on macOS and Linux, light and dark |
 | **[Keyboard](docs/reference/keyboard-shortcuts.md)** | Shortcuts for everything you do often |

@@ -29,4 +29,4 @@ TestUI uses the editor whose terminal started it, or the first one it finds. Cho
 
 ## Share a failure
 
-**Copy details** (Ctrl+Shift+C) copies the name, result, message, stack trace and output as text. **Copy name** copies the full name of the test, for example for a filter.
+**Copy details** (Ctrl+Shift+C) copies the name, result, message, stack trace and output as text. **Copy name** copies the full name of the test, for example for a filter. When several rows are selected, it copies one name per line.

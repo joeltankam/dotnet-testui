@@ -60,7 +60,7 @@
       </DockPanel>
 
       <Panel>
-        <ListBox Name="TestList" Classes="tree" Padding="0,0,0,8" ItemsSource="{Binding Tree.Rows}" SelectedItem="{Binding SelectedNode}" Background="Transparent">
+        <ListBox Name="TestList" Classes="tree" Padding="0,0,0,8" ItemsSource="{Binding Tree.Rows}" SelectionMode="Multiple" SelectionChanged="OnSelectionChanged" Background="Transparent">
           <ListBox.ContextFlyout>
             <MenuFlyout>
               <MenuItem Header="{Binding RunSelected.Label}" Command="{Binding RunSelected.Command}" />

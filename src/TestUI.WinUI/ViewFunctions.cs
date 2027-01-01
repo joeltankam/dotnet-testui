@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Controls;
 
 using TestUI.Contracts;
 using TestUI.Presentation;
-using TestUI.Presentation.Tree;
 
 namespace TestUI.WinUI;
 
@@ -44,12 +43,6 @@ internal static class ViewFunctions
             ActionIcon.Sort => "\uE8CB",
             _ => string.Empty,
         };
-    }
-
-    /// <summary>Selected items are objects, and generated bindings do not convert them.</summary>
-    public static object? ToObject(TestNode? node)
-    {
-        return node;
     }
 
     public static Visibility Not(bool value)

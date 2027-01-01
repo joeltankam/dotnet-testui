@@ -203,9 +203,14 @@ public sealed class DetailsViewModel : ObservableObject
 
     internal string GetFullName()
     {
-        return _node?.Test is { } test
+        return _node is null ? string.Empty : GetFullName(_node);
+    }
+
+    internal static string GetFullName(TestNode node)
+    {
+        return node.Test is { } test
             ? string.Join('.', new[] { test.Namespace, test.ClassName, test.DisplayName }.Where(part => part.Length > 0))
-            : Title;
+            : node.Name;
     }
 
     private static void Replace(ObservableCollection<TestNode> list, IEnumerable<TestNode> nodes)

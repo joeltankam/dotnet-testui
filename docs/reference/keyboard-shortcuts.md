@@ -22,6 +22,9 @@ On macOS, use **⌘** instead of **Ctrl**.
 | Previous failure | Shift+F8 |
 | Expand | Right |
 | Collapse, or go to the parent | Left |
+| Add a row to the selection | Ctrl+click |
+| Select a range of rows | Shift+click, or Shift+Up and Shift+Down |
+| Select every visible row | Ctrl+A |
 | **Details** | |
 | Open in editor | F12 |
 | Copy details | Ctrl+Shift+C |

@@ -114,6 +114,29 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
+    public async Task Tree_ShouldSelectSeveralRows_UntilAnotherRowIsChosen()
+    {
+        await _viewModel.OpenFilesAsync(["shop.slnx"]);
+        await WaitUntilAsync(() => _viewModel.Tree.TestCount > 0);
+        var rows = _viewModel.Tree.Rows;
+        var list = Find<ListBox>("TestList");
+        _viewModel.SelectedNode = rows[0];
+        Dispatcher.UIThread.RunJobs();
+        list.ContainerFromItem(rows[0])!.Focus();
+
+        _window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.Shift);
+
+        Assert.That(_viewModel.SelectedNodes, Is.EquivalentTo(new[] { rows[0], rows[1] }));
+        Assert.That(_viewModel.SelectedNode, Is.SameAs(rows[1]));
+
+        _viewModel.SelectedNode = rows[2];
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.That(list.SelectedItems, Is.EqualTo(new[] { rows[2] }));
+        Assert.That(_viewModel.SelectedNodes, Is.EqualTo(new[] { rows[2] }));
+    }
+
+    [AvaloniaTest]
     public async Task Details_ShouldBeBelowTheTree_WhenTheWindowIsVeryNarrow()
     {
         await ShowRunAsync();

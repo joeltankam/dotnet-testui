@@ -73,7 +73,7 @@
         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TotalText, Mode=OneWay}" Style="{StaticResource CaptionText}" />
       </Grid>
 
-      <ListView x:Name="TestList" Grid.Row="2" Padding="4,0,4,8" ItemsSource="{x:Bind ViewModel.Tree.Rows, Mode=OneWay}" SelectedItem="{x:Bind local:ViewFunctions.ToObject(ViewModel.SelectedNode), Mode=OneWay}"
+      <ListView x:Name="TestList" Grid.Row="2" Padding="4,0,4,8" ItemsSource="{x:Bind ViewModel.Tree.Rows, Mode=OneWay}" SelectionMode="Extended"
                 SelectionChanged="OnSelectionChanged" PreviewKeyDown="OnTreeKeyDown" RightTapped="OnTreeRightTapped">
         <ListView.ContextFlyout>
           <MenuFlyout>
