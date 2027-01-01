@@ -65,27 +65,31 @@ public enum WorkspaceActivity
 /// <summary>The complete list of tests of a module, which replaces any previous list.</summary>
 public sealed record TestsDiscovered(ModuleKey Module, IReadOnlyList<TestDescriptor> Tests) : EngineEvent;
 
+/// <summary>An event about one session.</summary>
+/// <param name="Session">The session.</param>
+public abstract record SessionEvent(SessionId Session) : EngineEvent;
+
 /// <summary>A session was closed.</summary>
-public sealed record SessionClosed(SessionId Session) : EngineEvent;
+public sealed record SessionClosed(SessionId Session) : SessionEvent(Session);
 
 /// <summary>A run started.</summary>
-public sealed record RunStarted(SessionId Session, RunId Run) : EngineEvent;
+public sealed record RunStarted(SessionId Session, RunId Run) : SessionEvent(Session);
 
 /// <summary>Every test passed, and a run until failure starts over.</summary>
 /// <param name="Session">Session of the run.</param>
 /// <param name="Run">The run.</param>
 /// <param name="Iteration">Number of the repetition that starts. The first one, which has no event, is 1.</param>
-public sealed record RunRepeated(SessionId Session, RunId Run, int Iteration) : EngineEvent;
+public sealed record RunRepeated(SessionId Session, RunId Run, int Iteration) : SessionEvent(Session);
 
 /// <summary>A module started running.</summary>
 /// <param name="Session">Session of the run.</param>
 /// <param name="Module">The module.</param>
 /// <param name="Backend">Name of the backend that runs it.</param>
 /// <param name="ProcessId">Process started by the backend.</param>
-public sealed record ModuleRunStarted(SessionId Session, ModuleKey Module, string Backend, int ProcessId) : EngineEvent;
+public sealed record ModuleRunStarted(SessionId Session, ModuleKey Module, string Backend, int ProcessId) : SessionEvent(Session);
 
 /// <summary>A batch of status changes, with at most one change per test.</summary>
-public sealed record TestsUpdated(SessionId Session, IReadOnlyList<TestUpdate> Updates) : EngineEvent;
+public sealed record TestsUpdated(SessionId Session, IReadOnlyList<TestUpdate> Updates) : SessionEvent(Session);
 
 /// <summary>New status of a test.</summary>
 /// <param name="Test">The test.</param>
@@ -101,10 +105,10 @@ public sealed record TestUpdate(TestKey Test, TestStatus Status, TimeSpan? Durat
 /// <param name="Name">Name to display.</param>
 /// <param name="Kind">Format of the file as declared by its producer, when known.</param>
 /// <param name="Test">Test that attached the file, or null for a file of the whole module.</param>
-public sealed record ArtifactProduced(SessionId Session, ModuleKey Module, string Path, string Name, string? Kind, TestKey? Test = null) : EngineEvent;
+public sealed record ArtifactProduced(SessionId Session, ModuleKey Module, string Path, string Name, string? Kind, TestKey? Test = null) : SessionEvent(Session);
 
 /// <summary>A run ended.</summary>
-public sealed record RunFinished(SessionId Session, RunId Run, RunOutcome Outcome, TimeSpan Duration) : EngineEvent;
+public sealed record RunFinished(SessionId Session, RunId Run, RunOutcome Outcome, TimeSpan Duration) : SessionEvent(Session);
 
 /// <summary>How a run ended. It does not tell whether tests passed.</summary>
 public enum RunOutcome
@@ -128,7 +132,7 @@ public sealed record TestDetailsLoaded(
     SessionId Session,
     TestDetails Details,
     IReadOnlyList<StackTraceLine> StackTrace,
-    SourceSnippet? Source) : EngineEvent;
+    SourceSnippet? Source) : SessionEvent(Session);
 
 /// <summary>An entry was added to the execution log.</summary>
 /// <param name="Time">When it was written.</param>

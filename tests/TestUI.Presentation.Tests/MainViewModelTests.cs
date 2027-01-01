@@ -556,6 +556,84 @@ internal sealed class MainViewModelTests
         }
     }
 
+    [Test]
+    public async Task SelectedSession_ShouldShowItsOwnResults_WhenSwitched()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Failed));
+        var first = _viewModel.SelectedSession;
+
+        _viewModel.NewSession.Command.Execute(null);
+
+        Assert.That(Status("A"), Is.EqualTo(TestStatus.NotRun));
+
+        _viewModel.SelectedSession = first;
+
+        Assert.That(Status("A"), Is.EqualTo(TestStatus.Failed));
+    }
+
+    [Test]
+    public async Task TestsUpdated_ShouldNotChangeTheTree_WhenTheSessionIsNotShown()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var running = Session;
+        _viewModel.NewSession.Command.Execute(null);
+
+        await RaiseAsync(new TestsUpdated(running, [new TestUpdate(new TestKey(_module, "A"), TestStatus.Passed, null, null)]));
+
+        Assert.That(Status("A"), Is.EqualTo(TestStatus.NotRun));
+        Assert.That(_viewModel.Sessions[0].IsRunning, Is.True);
+    }
+
+    [Test]
+    public async Task RunInNewSession_ShouldStartTheRunInAnAddedSession()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var first = Session;
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+
+        await ExecuteAsync(_viewModel.RunInNewSession);
+
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(2));
+        Assert.That(Session, Is.Not.EqualTo(first));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(_viewModel.Sessions[1]));
+    }
+
+    [Test]
+    public async Task CloseSession_ShouldKeepOneSession_WhenTheLastOneIsClosed()
+    {
+        await OpenAsync();
+        var closed = _viewModel.SelectedSession;
+
+        await ExecuteAsync(_viewModel.CloseSession);
+
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(1));
+        Assert.That(_viewModel.SelectedSession, Is.Not.SameAs(closed));
+        Assert.That(_engine.Commands.OfType<CloseSession>().Single().Session, Is.EqualTo(closed.Id));
+    }
+
+    [Test]
+    public async Task RemoveFromSession_ShouldResetTheSelectedTests()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Failed));
+        await FinishRunAsync();
+        _viewModel.SelectedNode = _viewModel.Tree.Find(new TestKey(_module, "A"));
+
+        _viewModel.RemoveFromSession.Command.Execute(null);
+
+        Assert.That(Status("A"), Is.EqualTo(TestStatus.NotRun));
+    }
+
+    private TestStatus? Status(string name)
+    {
+        return _viewModel.Tree.Find(new TestKey(_module, name))?.Status;
+    }
+
     private async Task ShowFailureAsync(SourceLocation location)
     {
         await OpenAsync();

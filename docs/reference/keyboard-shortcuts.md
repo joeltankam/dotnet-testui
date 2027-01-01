@@ -16,6 +16,8 @@ On macOS, use **⌘** instead of **Ctrl**.
 | Stop, then force stop | Ctrl+. |
 | Build | Ctrl+B |
 | Refresh | F5 |
+| New session | Ctrl+N |
+| Close session | Ctrl+W |
 | **Tree** | |
 | Search | Ctrl+F |
 | Next failure | F8 |

@@ -15,7 +15,7 @@ internal sealed class ContractsJsonContextTests
         var declared = root.GetCustomAttributes(typeof(JsonDerivedTypeAttribute), inherit: false)
             .Cast<JsonDerivedTypeAttribute>()
             .Select(attribute => attribute.DerivedType);
-        var existing = root.Assembly.GetTypes().Where(type => type.IsSubclassOf(root));
+        var existing = root.Assembly.GetTypes().Where(type => type.IsSubclassOf(root) && !type.IsAbstract);
 
         Assert.That(declared, Is.EquivalentTo(existing));
     }

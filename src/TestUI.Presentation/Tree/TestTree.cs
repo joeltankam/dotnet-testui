@@ -229,6 +229,15 @@ public sealed class TestTree
         }
     }
 
+    /// <summary>Replaces every result, for example to show another session. Tests without a result become not run.</summary>
+    public void ReplaceResults(IReadOnlyCollection<TestUpdate> results)
+    {
+        ArgumentNullException.ThrowIfNull(results);
+
+        var kept = results.Select(result => result.Test).ToHashSet();
+        Apply([.. _tests.Keys.Where(test => !kept.Contains(test)).Select(test => new TestUpdate(test, TestStatus.NotRun, null, null)), .. results]);
+    }
+
     /// <summary>Flags the tests that have been running for longer than <see cref="HangingAfter"/>. Returns whether any test was flagged.</summary>
     public bool FlagHangingTests()
     {

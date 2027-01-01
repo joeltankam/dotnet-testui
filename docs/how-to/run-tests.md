@@ -31,6 +31,18 @@ The tests run again and again until one fails. The status bar shows the repetiti
 
 Then look at the failure as usual: its details are those of the repetition that failed.
 
+## Work in several sessions
+
+A session keeps its own results. Use sessions to compare two runs, or to run a slow group while you work on another one. Sessions can run at the same time.
+
+- **New session**, or Ctrl+N, adds an empty session. Pick a session in the list above the search box to show its results.
+- **Run in new session**, in the **Test** menu or the tree's context menu, runs the selection in a new session.
+- **Remove from session** forgets the results of the selected tests.
+- **Rename session**, in the **…** menu next to the list, gives the session a name. Press Enter to keep it.
+- **Close session**, or Ctrl+W, stops its run and removes it. TestUI always keeps one session.
+
+**Stop** stops the shown session. A spinner in the list marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
+
 ## Stop a run
 
 Press **Stop**, or Ctrl+. (Ctrl and the period key).

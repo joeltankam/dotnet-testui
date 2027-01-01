@@ -33,6 +33,27 @@
   <data name="ActionRepeat" xml:space="preserve">
     <value>Repeat last run</value>
   </data>
+  <data name="ActionNewSession" xml:space="preserve">
+    <value>New session</value>
+  </data>
+  <data name="ActionRunInNewSession" xml:space="preserve">
+    <value>Run in new session</value>
+  </data>
+  <data name="ActionRemoveFromSession" xml:space="preserve">
+    <value>Remove from session</value>
+  </data>
+  <data name="ActionCloseSession" xml:space="preserve">
+    <value>Close session</value>
+  </data>
+  <data name="ActionRenameSession" xml:space="preserve">
+    <value>Rename session</value>
+  </data>
+  <data name="SessionName" xml:space="preserve">
+    <value>Session {0}</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
   <data name="ActionMore" xml:space="preserve">
     <value>More actions</value>
   </data>

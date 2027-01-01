@@ -48,6 +48,10 @@
               <local:ActionMenuItem Action="{x:Bind ViewModel.Repeat}" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.Stop}" />
               <MenuFlyoutSeparator />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.NewSession}" />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.RunInNewSession}" />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.CloseSession}" />
+              <MenuFlyoutSeparator />
               <local:ActionMenuItem Action="{x:Bind ViewModel.Build}" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.Refresh}" />
               <MenuFlyoutSeparator />

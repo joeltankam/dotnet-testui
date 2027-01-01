@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
@@ -31,7 +32,34 @@ public sealed partial class TestsView : WindowPart
     protected override void OnViewModelChanged()
     {
         Bindings.Update();
+        SessionBox.SelectedItem = ViewModel.SelectedSession;
         ViewModel.PropertyChanged += OnPropertyChanged;
+    }
+
+    private void OnSessionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SessionBox.SelectedItem is TestSession session)
+        {
+            ViewModel.SelectedSession = session;
+        }
+    }
+
+    private void OnRenameSessionClick(object sender, RoutedEventArgs e)
+    {
+        SessionNameBox.Text = ViewModel.SelectedSession.Name;
+        FlyoutBase.ShowAttachedFlyout(SessionMenuButton);
+        SessionNameBox.SelectAll();
+        SessionNameBox.Focus(FocusState.Programmatic);
+    }
+
+    private void OnSessionNameKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is VirtualKey.Enter)
+        {
+            ViewModel.SelectedSession.Name = SessionNameBox.Text;
+            FlyoutBase.GetAttachedFlyout(SessionMenuButton).Hide();
+            e.Handled = true;
+        }
     }
 
     private static ListViewItem? FindRow(DependencyObject? element)
@@ -46,6 +74,11 @@ public sealed partial class TestsView : WindowPart
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(MainViewModel.SelectedSession))
+        {
+            SessionBox.SelectedItem = ViewModel.SelectedSession;
+        }
+
         if (e.PropertyName is not nameof(MainViewModel.SelectedNode))
         {
             return;

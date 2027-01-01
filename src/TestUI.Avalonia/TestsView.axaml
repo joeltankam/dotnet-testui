@@ -8,7 +8,43 @@
 
   <Border Classes="pane">
     <DockPanel>
-      <Panel DockPanel.Dock="Top" Margin="12,12,12,8">
+      <Grid DockPanel.Dock="Top" Margin="12,12,12,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
+                  AutomationProperties.Name="{x:Static p:Strings.Sessions}" ToolTip.Tip="{x:Static p:Strings.Sessions}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate DataType="p:TestSession">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <ProgressBar IsIndeterminate="True" Width="24" MinWidth="24" Height="3" MinHeight="3" VerticalAlignment="Center" IsVisible="{Binding IsRunning}" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="1" Classes="subtle" Command="{Binding NewSession.Command}" AutomationProperties.Name="{Binding NewSession.Label}" ToolTip.Tip="{Binding NewSession.ToolTip}">
+          <local:LineIcon Data="{StaticResource IconAdd}" Width="14" Height="14" />
+        </Button>
+        <Button Name="SessionMenuButton" Grid.Column="2" Classes="subtle" AutomationProperties.Name="{x:Static p:Strings.ActionMore}" ToolTip.Tip="{x:Static p:Strings.ActionMore}">
+          <local:LineIcon Data="{StaticResource IconMore}" Width="14" Height="14" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Header="{x:Static p:Strings.ActionRenameSession}" Click="OnRenameSessionClick" />
+              <MenuItem Header="{Binding RemoveFromSession.Label}" Command="{Binding RemoveFromSession.Command}" />
+              <Separator />
+              <MenuItem Header="{Binding CloseSession.Label}" Command="{Binding CloseSession.Command}" />
+            </MenuFlyout>
+          </Button.Flyout>
+          <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Spacing="6" Width="220">
+                <TextBlock Text="{x:Static p:Strings.ActionRenameSession}" />
+                <TextBox Name="SessionNameBox" KeyDown="OnSessionNameKeyDown" />
+              </StackPanel>
+            </Flyout>
+          </FlyoutBase.AttachedFlyout>
+        </Button>
+      </Grid>
+
+      <Panel DockPanel.Dock="Top" Margin="12,8,12,8">
         <TextBox Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="{x:Static p:Strings.Search}"
                  ToolTip.Tip="{x:Static p:Strings.SearchHint}" AutomationProperties.Name="{x:Static p:Strings.Search}">
           <TextBox.InnerRightContent>
@@ -65,6 +101,8 @@
             <MenuFlyout>
               <MenuItem Header="{Binding RunSelected.Label}" Command="{Binding RunSelected.Command}" />
               <MenuItem Header="{Binding RunUntilFailure.Label}" Command="{Binding RunUntilFailure.Command}" />
+              <MenuItem Header="{Binding RunInNewSession.Label}" Command="{Binding RunInNewSession.Command}" />
+              <MenuItem Header="{Binding RemoveFromSession.Label}" Command="{Binding RemoveFromSession.Command}" />
               <Separator />
               <MenuItem Header="{Binding OpenSource.Label}" Command="{Binding OpenSource.Command}" />
               <MenuItem Header="{Binding CopyName.Label}" Command="{Binding CopyName.Command}" />

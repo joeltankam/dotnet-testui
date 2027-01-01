@@ -10,10 +10,49 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <AutoSuggestBox x:Name="SearchBox" Margin="12,12,12,0" PlaceholderText="{x:Bind p:Strings.Search}" QueryIcon="Find" ToolTipService.ToolTip="{x:Bind p:Strings.SearchHint}"
+      <Grid Margin="12,12,12,0" ColumnSpacing="4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ComboBox x:Name="SessionBox" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Sessions}" SelectionChanged="OnSessionChanged"
+                  AutomationProperties.Name="{x:Bind p:Strings.Sessions}" ToolTipService.ToolTip="{x:Bind p:Strings.Sessions}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="p:TestSession">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                <ProgressRing Width="12" Height="12" IsActive="{x:Bind IsRunning, Mode=OneWay}" Visibility="{x:Bind IsRunning, Mode=OneWay}" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="1" Style="{StaticResource SubtleButtonStyle}" Padding="8,6" Command="{x:Bind ViewModel.NewSession.Command}" AutomationProperties.Name="{x:Bind ViewModel.NewSession.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.NewSession.ToolTip}">
+          <FontIcon Glyph="&#xE710;" FontSize="14" />
+        </Button>
+        <Button x:Name="SessionMenuButton" Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" Padding="8,6" AutomationProperties.Name="{x:Bind p:Strings.ActionMore}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionMore}">
+          <FontIcon Glyph="&#xE712;" FontSize="14" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuFlyoutItem Text="{x:Bind p:Strings.ActionRenameSession}" Click="OnRenameSessionClick" />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.RemoveFromSession}" />
+              <MenuFlyoutSeparator />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.CloseSession}" />
+            </MenuFlyout>
+          </Button.Flyout>
+          <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <TextBox x:Name="SessionNameBox" Width="220" Header="{x:Bind p:Strings.ActionRenameSession}" KeyDown="OnSessionNameKeyDown" />
+            </Flyout>
+          </FlyoutBase.AttachedFlyout>
+        </Button>
+      </Grid>
+
+      <AutoSuggestBox x:Name="SearchBox" Grid.Row="1" Margin="12,8,12,0" PlaceholderText="{x:Bind p:Strings.Search}" QueryIcon="Find" ToolTipService.ToolTip="{x:Bind p:Strings.SearchHint}"
                       UpdateTextOnSelect="False" TextChanged="OnSearchTextChanged" SuggestionChosen="OnSearchSuggestionChosen" GotFocus="OnSearchGotFocus"
                       Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
         <AutoSuggestBox.ItemTemplate>
@@ -30,7 +69,7 @@
         </AutoSuggestBox.ItemTemplate>
       </AutoSuggestBox>
 
-      <Grid Grid.Row="1" Margin="12,8,12,4" ColumnSpacing="8" MinHeight="30">
+      <Grid Grid.Row="2" Margin="12,8,12,4" ColumnSpacing="8" MinHeight="30">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -73,12 +112,14 @@
         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TotalText, Mode=OneWay}" Style="{StaticResource CaptionText}" />
       </Grid>
 
-      <ListView x:Name="TestList" Grid.Row="2" Padding="4,0,4,8" ItemsSource="{x:Bind ViewModel.Tree.Rows, Mode=OneWay}" SelectionMode="Extended"
+      <ListView x:Name="TestList" Grid.Row="3" Padding="4,0,4,8" ItemsSource="{x:Bind ViewModel.Tree.Rows, Mode=OneWay}" SelectionMode="Extended"
                 SelectionChanged="OnSelectionChanged" PreviewKeyDown="OnTreeKeyDown" RightTapped="OnTreeRightTapped">
         <ListView.ContextFlyout>
           <MenuFlyout>
             <local:ActionMenuItem ShowIcon="True" Action="{x:Bind ViewModel.RunSelected, Mode=OneWay}" />
             <local:ActionMenuItem ShowIcon="True" Action="{x:Bind ViewModel.RunUntilFailure, Mode=OneWay}" />
+            <local:ActionMenuItem Action="{x:Bind ViewModel.RunInNewSession, Mode=OneWay}" />
+            <local:ActionMenuItem Action="{x:Bind ViewModel.RemoveFromSession, Mode=OneWay}" />
             <MenuFlyoutSeparator />
             <local:ActionMenuItem ShowIcon="True" Action="{x:Bind ViewModel.OpenSource, Mode=OneWay}" />
             <local:ActionMenuItem ShowIcon="True" Action="{x:Bind ViewModel.CopyName, Mode=OneWay}" />
@@ -122,7 +163,7 @@
         </ListView.ItemTemplate>
       </ListView>
 
-      <StackPanel Grid.Row="2" Visibility="{x:Bind ViewModel.HasNoMatch, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="16">
+      <StackPanel Grid.Row="3" Visibility="{x:Bind ViewModel.HasNoMatch, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="16">
         <TextBlock Text="{x:Bind p:Strings.SearchEmpty}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" />
         <Button Content="{x:Bind p:Strings.ClearFilter}" Command="{x:Bind ViewModel.ClearFilter.Command, Mode=OneWay}" HorizontalAlignment="Center" />
       </StackPanel>

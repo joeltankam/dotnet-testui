@@ -22,24 +22,17 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly IUserInterface _userInterface;
     private readonly ICodeEditorLauncher _editors;
     private readonly TimeProvider _timeProvider;
-    private readonly AttachmentStore _attachments;
-    private readonly SessionId _session = SessionId.New();
     private readonly CancellationTokenSource _closing = new();
     private readonly Task _pump;
+    private TestSession _session;
     private WorkspaceActivity _activity;
     private IReadOnlyList<string> _sources = [];
-    private int _iteration;
-    private long _runStartedAt;
-    private TimeSpan _elapsed;
-    private bool _hasRun;
-    private bool _isRunning;
-    private bool _isStopping;
+    private int _runningSessions;
+    private int _sessionNumber;
     private bool _isLogVisible;
     private bool _isSettingsOpen;
     private bool _showLabels = true;
     private int _errorCount;
-    private int _runTotal;
-    private string _backend = string.Empty;
     private string _searchText = string.Empty;
     private TestNode? _selectedNode;
     private IReadOnlyList<TestNode> _selectedNodes = [];
@@ -60,8 +53,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         _timeProvider = timeProvider;
         Tree = new TestTree(timeProvider);
         Settings = new SettingsViewModel(settings, editors, userInterface.ApplyTheme, OpenRecentAsync);
-        _attachments = new AttachmentStore(OpenFileAsync);
-        Details = new DetailsViewModel(OpenSourceAsync, Select, _attachments.Get);
+        _session = CreateSession();
+        Sessions = [_session];
+        Details = new DetailsViewModel(OpenSourceAsync, Select, node => _session.Attachments.Get(node));
         Groupings =
         [
             new MenuOption(Strings.GroupByNamespace, () => SetLayout(TestGrouping.Namespace, Settings.Current.Sorting)),
@@ -75,21 +69,26 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         ];
 
         Open = Create(Strings.ActionOpen, ActionIcon.Open, "Ctrl+O", OpenAsync);
-        Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsIdle && _sources.Count > 0);
-        Refresh = Create(Strings.ActionRefresh, ActionIcon.Refresh, "F5", () => SendAsync(new RefreshTests()), () => IsIdle && _sources.Count > 0);
+        Build = Create(Strings.ActionBuild, ActionIcon.Build, "Ctrl+B", () => SendAsync(new BuildSources()), () => IsWorkspaceIdle && _sources.Count > 0);
+        Refresh = Create(Strings.ActionRefresh, ActionIcon.Refresh, "F5", () => SendAsync(new RefreshTests()), () => IsWorkspaceIdle && _sources.Count > 0);
         RunAll = Create(Strings.ActionRunAll, ActionIcon.RunAll, "Ctrl+Shift+R", RunAllAsync,
             () => IsIdle && Tree.TestCount > 0 && (!Tree.IsFiltered || Tree.Modules.Any(module => module.IsMatch)));
         RunSelected = Create(Strings.ActionRunSelected, ActionIcon.Run, "Ctrl+R", () => RunSelectedAsync(untilFailure: false), () => IsIdle && HasSelectedTests);
         RunFailed = Create(Strings.ActionRunFailed, ActionIcon.RunFailed, "Ctrl+Shift+F", RunFailedAsync, () => IsIdle && HasFailures);
         RunUntilFailure = Create(Strings.ActionRunUntilFailure, ActionIcon.RunUntilFailure, string.Empty, () => RunSelectedAsync(untilFailure: true), () => IsIdle && HasSelectedTests);
-        Repeat = Create(Strings.ActionRepeat, ActionIcon.Repeat, "Ctrl+T", () => SendAsync(new RepeatRun(_session)), () => IsIdle && _hasRun);
-        Stop = Create(Strings.ActionStop, ActionIcon.Stop, "Ctrl+.", StopAsync, () => IsBusy);
+        Repeat = Create(Strings.ActionRepeat, ActionIcon.Repeat, "Ctrl+T", () => SendAsync(new RepeatRun(_session.Id)), () => IsIdle && _session.HasRun);
+        Stop = Create(Strings.ActionStop, ActionIcon.Stop, "Ctrl+.", StopAsync, () => _session.IsRunning || _activity is not WorkspaceActivity.Idle);
+        NewSession = new UserAction(Strings.ActionNewSession, ActionIcon.None, "Ctrl+N", new RelayCommand(() => SelectedSession = AddSession()));
+        RunInNewSession = Create(Strings.ActionRunInNewSession, ActionIcon.None, string.Empty, RunInNewSessionAsync, () => IsWorkspaceIdle && HasSelectedTests);
+        RemoveFromSession = new UserAction(Strings.ActionRemoveFromSession, ActionIcon.None, string.Empty,
+            new RelayCommand(RemoveSelectedResults, () => !_session.IsRunning && _selectedNodes.Any(node => node.TestCount > 0)));
+        CloseSession = Create(Strings.ActionCloseSession, ActionIcon.None, "Ctrl+W", CloseSessionAsync);
         NextFailure = new UserAction(Strings.ActionNextFailure, ActionIcon.None, "F8", new RelayCommand(() => SelectFailure(forward: true), () => HasFailures));
         PreviousFailure = new UserAction(Strings.ActionPreviousFailure, ActionIcon.None, "Shift+F8", new RelayCommand(() => SelectFailure(forward: false), () => HasFailures));
         OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => Details.SourceLocation is { } location ? OpenSourceAsync(location) : Task.CompletedTask, () => Details.SourceLocation is not null);
         CopyName = Create(Strings.ActionCopyName, ActionIcon.Copy, string.Empty, () => userInterface.CopyAsync(string.Join(Environment.NewLine, _selectedNodes.Select(DetailsViewModel.GetFullName))), () => SelectedNode is not null);
         CopyDetails = Create(Strings.ActionCopyDetails, ActionIcon.Copy, "Ctrl+Shift+C", () => userInterface.CopyAsync(Details.GetText()), () => SelectedNode is not null);
-        CloseAll = Create(Strings.ActionCloseAll, ActionIcon.None, "Ctrl+Shift+W", () => SendAsync(new CloseSources()), () => IsIdle && _sources.Count > 0);
+        CloseAll = Create(Strings.ActionCloseAll, ActionIcon.None, "Ctrl+Shift+W", () => SendAsync(new CloseSources()), () => IsWorkspaceIdle && _sources.Count > 0);
         ClearRecentFiles = Create(Strings.ActionClearRecentFiles, Settings.ClearRecentFiles);
         ClearFilter = Create(Strings.ClearFilter, ResetFilter);
         OpenSettings = new UserAction(Strings.ActionSettings, ActionIcon.Settings, "Ctrl+,", new RelayCommand(() => IsSettingsOpen = true));
@@ -129,6 +128,27 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Counters of the tests by status.</summary>
     public IReadOnlyList<StatusCounter> Counters { get; }
+
+    /// <summary>The open sessions. There is always at least one.</summary>
+    public ObservableCollection<TestSession> Sessions { get; }
+
+    /// <summary>The session whose results the tree shows and that runs the tests.</summary>
+    public TestSession SelectedSession
+    {
+        get => _session;
+        set
+        {
+            // A list control clears its selection while its items change.
+            if (value is null || value == _session)
+            {
+                return;
+            }
+
+            _session = value;
+            OnPropertyChanged();
+            ShowSession();
+        }
+    }
 
     /// <summary>The execution log, oldest entry first.</summary>
     public ObservableCollection<LogEntry> Log { get; } = [];
@@ -187,6 +207,18 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Repeats the last run.</summary>
     public UserAction Repeat { get; }
 
+    /// <summary>Adds an empty session and selects it.</summary>
+    public UserAction NewSession { get; }
+
+    /// <summary>Runs the selected tests in a new session.</summary>
+    public UserAction RunInNewSession { get; }
+
+    /// <summary>Forgets the results of the selected tests in the current session.</summary>
+    public UserAction RemoveFromSession { get; }
+
+    /// <summary>Closes the current session and stops its run.</summary>
+    public UserAction CloseSession { get; }
+
     /// <summary>Stops what is in progress. During a stop, it becomes a force stop.</summary>
     public UserAction Stop { get; }
 
@@ -217,6 +249,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Open, CloseAll, OpenSettings, Exit,
         ExpandAll, CollapseAll, NextFailure, PreviousFailure, ToggleLog,
         RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, Build, Refresh, OpenSource, CopyName, CopyDetails,
+        NewSession, RunInNewSession, RemoveFromSession, CloseSession,
         Documentation, ReportProblem, About,
     ];
 
@@ -281,8 +314,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Title of the window.</summary>
     public string WindowTitle => _sources.Count == 0 ? "TestUI" : string.Format(CultureInfo.CurrentCulture, Strings.WindowTitle, SourceTitle);
 
-    /// <summary>Whether tests are running.</summary>
-    public bool IsRunning => _isRunning;
+    /// <summary>Whether the tests of the current session are running.</summary>
+    public bool IsRunning => _session.IsRunning;
 
     /// <summary>Whether something is in progress whose end is unknown.</summary>
     public bool IsIndeterminate => _activity is not WorkspaceActivity.Idle;
@@ -300,7 +333,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public string TotalText => string.Format(CultureInfo.CurrentCulture, Strings.TotalTests, Tree.TestCount);
 
     /// <summary>Duration of the run.</summary>
-    public string ElapsedText => _hasRun ? DurationFormat.Format(_elapsed) : string.Empty;
+    public string ElapsedText => _session.HasRun ? DurationFormat.Format(_session.Elapsed) : string.Empty;
 
     /// <summary>What the application is doing.</summary>
     public string StatusMessage => _activity switch
@@ -308,14 +341,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         WorkspaceActivity.Loading => Strings.ActivityLoading,
         WorkspaceActivity.Building => Strings.ActivityBuilding,
         WorkspaceActivity.Discovering => Strings.ActivityDiscovering,
-        _ when _isStopping => Strings.ActivityStopping,
-        _ when _isRunning && _iteration > 1 => string.Format(CultureInfo.CurrentCulture, Strings.ActivityRepeating, _iteration),
-        _ when _isRunning => Strings.ActivityRunning,
+        _ when _session.IsStopping => Strings.ActivityStopping,
+        _ when _session.IsRunning && _session.Iteration > 1 => string.Format(CultureInfo.CurrentCulture, Strings.ActivityRepeating, _session.Iteration),
+        _ when _session.IsRunning => Strings.ActivityRunning,
         _ => Strings.ActivityIdle,
     };
 
     /// <summary>Backend of the last run.</summary>
-    public string Backend => _backend;
+    public string Backend => _session.Backend;
 
     /// <summary>State of the log, such as the number of errors.</summary>
     public string LogSummary => _errorCount == 0 ? Strings.ActionLog : string.Format(CultureInfo.CurrentCulture, Strings.LogErrors, _errorCount);
@@ -334,14 +367,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         set => SetProperty(ref _showLabels, value);
     }
 
-    private bool IsIdle => !_isRunning && _activity is WorkspaceActivity.Idle;
+    /// <summary>Whether the current session can run. Another session may be running.</summary>
+    private bool IsIdle => !_session.IsRunning && _activity is WorkspaceActivity.Idle;
 
-    private bool IsBusy => !IsIdle;
+    /// <summary>Whether the sources can change: no session runs and nothing loads or builds.</summary>
+    private bool IsWorkspaceIdle => _runningSessions == 0 && _activity is WorkspaceActivity.Idle;
 
     /// <summary>Opens and runs tests as <c>dotnet test</c> would.</summary>
     public Task LaunchAsync(string workingDirectory, IReadOnlyList<string> arguments)
     {
-        return SendAsync(new Launch(_session, workingDirectory, arguments));
+        return SendAsync(new Launch(_session.Id, workingDirectory, arguments));
     }
 
     /// <summary>Opens files, for example after a drop. Unsupported files are reported in the log.</summary>
@@ -491,14 +526,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     {
         var failed = Tree.Modules.SelectMany(node => node.GetTestNodes()).Where(node => node.Status is TestStatus.Failed or TestStatus.Aborted);
 
-        return SendAsync(new StartRun(_session, new TestSelection([], [.. failed.Select(node => node.Test!.Key)])));
+        return SendAsync(new StartRun(_session.Id, new TestSelection([], [.. failed.Select(node => node.Test!.Key)])));
     }
 
     private Task RunAllAsync()
     {
         if (!Tree.IsFiltered)
         {
-            return SendAsync(new StartRun(_session, TestSelection.All));
+            return SendAsync(new StartRun(_session.Id, TestSelection.All));
         }
 
         return RunMatchingAsync(Tree.Modules, untilFailure: false);
@@ -511,10 +546,17 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             return RunMatchingAsync(_selectedNodes, untilFailure);
         }
 
-        return HasSelectedTests ? SendAsync(new StartRun(_session, GetSelection(), untilFailure)) : Task.CompletedTask;
+        return HasSelectedTests ? SendAsync(new StartRun(_session.Id, GetSelection(), untilFailure)) : Task.CompletedTask;
     }
 
     private Task RunMatchingAsync(IEnumerable<TestNode> roots, bool untilFailure)
+    {
+        var selection = GetMatchingSelection(roots);
+
+        return selection.Tests.Count > 0 ? SendAsync(new StartRun(_session.Id, selection, untilFailure)) : Task.CompletedTask;
+    }
+
+    private static TestSelection GetMatchingSelection(IEnumerable<TestNode> roots)
     {
         var tests = roots.SelectMany(node => node.GetTestNodes())
             .Where(node => node.IsMatch)
@@ -522,7 +564,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             .Distinct()
             .ToList();
 
-        return tests.Count > 0 ? SendAsync(new StartRun(_session, new TestSelection([], tests), untilFailure)) : Task.CompletedTask;
+        return new TestSelection([], tests);
     }
 
     private bool HasSelectedTests => _selectedNodes.Any(node => node.TestCount > 0 && (!Tree.IsFiltered || node.IsMatch));
@@ -595,13 +637,77 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             await SendAsync(new CancelWorkspaceActivity()).ConfigureAwait(true);
         }
 
-        if (_isRunning)
+        if (_session.IsRunning)
         {
-            var force = _isStopping;
-            _isStopping = true;
+            var session = _session;
+            var force = session.IsStopping;
+            session.IsStopping = true;
             NotifyActivity();
-            await SendAsync(new StopRun(_session, force)).ConfigureAwait(true);
+            await SendAsync(new StopRun(session.Id, force)).ConfigureAwait(true);
         }
+    }
+
+    private TestSession CreateSession()
+    {
+        return new TestSession(string.Format(CultureInfo.CurrentCulture, Strings.SessionName, ++_sessionNumber), OpenFileAsync);
+    }
+
+    private TestSession AddSession()
+    {
+        var session = CreateSession();
+        Sessions.Add(session);
+
+        return session;
+    }
+
+    private Task RunInNewSessionAsync()
+    {
+        var selection = Tree.IsFiltered ? GetMatchingSelection(_selectedNodes) : GetSelection();
+        SelectedSession = AddSession();
+
+        return SendAsync(new StartRun(_session.Id, selection));
+    }
+
+    private void RemoveSelectedResults()
+    {
+        var tests = _selectedNodes.SelectMany(node => node.GetTests(), (_, test) => test.Key).ToHashSet();
+        _session.Remove(tests);
+        Apply([.. tests.Select(test => new TestUpdate(test, TestStatus.NotRun, null, null))], record: false);
+    }
+
+    /// <summary>Closes the current session. The last one is replaced by an empty one.</summary>
+    private async Task CloseSessionAsync()
+    {
+        var closed = _session;
+        var index = Sessions.IndexOf(closed);
+
+        if (Sessions.Count == 1)
+        {
+            Sessions.Add(CreateSession());
+        }
+
+        SelectedSession = Sessions[index == Sessions.Count - 1 ? index - 1 : index + 1];
+        Sessions.Remove(closed);
+
+        if (closed.IsRunning)
+        {
+            SetRunning(closed, isRunning: false);
+        }
+
+        await SendAsync(new CloseSession(closed.Id)).ConfigureAwait(true);
+    }
+
+    /// <summary>Shows the results and the run of the current session.</summary>
+    private void ShowSession()
+    {
+        ChangeTree(() => Tree.ReplaceResults(_session.Results));
+        ChangeTree(Tree.Sort);
+        Details.Show(SelectedNode);
+        RequestDetails();
+        UpdateCounters();
+        OnPropertyChanged(nameof(Backend));
+        OnPropertyChanged(nameof(ElapsedText));
+        NotifyActivity();
     }
 
     private void ResetFilter()
@@ -625,7 +731,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     {
         if (SelectedNode is { Test: { } test, Status: not (TestStatus.NotRun or TestStatus.Pending or TestStatus.Running) })
         {
-            _ = SendAsync(new LoadTestDetails(_session, test.Key));
+            _ = SendAsync(new LoadTestDetails(_session.Id, test.Key));
         }
     }
 
@@ -672,7 +778,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         {
             while (await timer.WaitForNextTickAsync(_closing.Token).ConfigureAwait(false))
             {
-                if (Volatile.Read(ref _isRunning))
+                if (Volatile.Read(ref _runningSessions) > 0)
                 {
                     await InvokeAsync(OnTick).ConfigureAwait(false);
                 }
@@ -692,7 +798,15 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         {
             if (engineEvent is TestsUpdated updated)
             {
-                updates.AddRange(updated.Session == _session ? updated.Updates : []);
+                if (updated.Session == _session.Id)
+                {
+                    updates.AddRange(updated.Updates);
+                }
+                else
+                {
+                    FindSession(updated.Session)?.Record(updated.Updates);
+                }
+
                 continue;
             }
 
@@ -719,7 +833,12 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             case WorkspaceChanged changed:
                 _activity = changed.Activity;
                 SetSources(changed.Sources);
-                _attachments.Keep(changed.Modules);
+
+                foreach (var session in Sessions)
+                {
+                    session.Attachments.Keep(changed.Modules);
+                }
+
                 ChangeTree(() => Tree.SetModules(changed.Modules));
                 UpdateCounters();
                 NotifyActivity();
@@ -728,48 +847,71 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                 ChangeTree(() => Tree.SetTests(discovered.Module, discovered.Tests));
                 UpdateCounters();
                 break;
-            case RunStarted started when started.Session == _session:
-                _runStartedAt = _timeProvider.GetTimestamp();
-                _hasRun = true;
-                _runTotal = 0;
-                _iteration = 1;
-                SetRunning(true);
-                UpdateElapsed();
-                break;
-            case RunRepeated repeated when repeated.Session == _session:
-                _iteration = repeated.Iteration;
-                _runTotal = 0;
-                OnPropertyChanged(nameof(StatusMessage));
-                break;
-            case ModuleRunStarted started when started.Session == _session:
-                _backend = started.Backend;
-                _attachments.ForgetModule(started.Module);
-                OnPropertyChanged(nameof(Backend));
-                break;
-            case ArtifactProduced artifact when artifact.Session == _session:
-                _attachments.Add(artifact);
-
-                if (artifact.Test is { } test ? SelectedNode?.Test?.Key == test : SelectedNode?.ModuleKey == artifact.Module)
-                {
-                    Details.Refresh();
-                }
-
-                break;
-            case RunFinished finished when finished.Session == _session:
-                _elapsed = finished.Duration;
-                SetRunning(false);
-                ChangeTree(Tree.Sort);
-                UpdateCounters();
-                OnPropertyChanged(nameof(ElapsedText));
-                break;
-            case TestDetailsLoaded loaded when loaded.Session == _session:
-                Details.SetDetails(loaded);
-                OpenSource.Command.NotifyCanExecuteChanged();
+            case SessionEvent sessionEvent when FindSession(sessionEvent.Session) is { } session:
+                Handle(session, sessionEvent);
                 break;
             case LogWritten written:
                 AddLog(written);
                 break;
         }
+    }
+
+    /// <summary>Updates a session, and the window when it shows that session.</summary>
+    private void Handle(TestSession session, SessionEvent sessionEvent)
+    {
+        var isShown = session == _session;
+
+        switch (sessionEvent)
+        {
+            case RunStarted:
+                session.RunStartedAt = _timeProvider.GetTimestamp();
+                session.HasRun = true;
+                session.RunTotal = 0;
+                session.Iteration = 1;
+                SetRunning(session, isRunning: true);
+                UpdateElapsed();
+                break;
+            case RunRepeated repeated:
+                session.Iteration = repeated.Iteration;
+                session.RunTotal = 0;
+                OnPropertyChanged(nameof(StatusMessage));
+                break;
+            case ModuleRunStarted started:
+                session.Backend = started.Backend;
+                session.Attachments.ForgetModule(started.Module);
+                OnPropertyChanged(nameof(Backend));
+                break;
+            case ArtifactProduced artifact:
+                session.Attachments.Add(artifact);
+
+                if (isShown && (artifact.Test is { } test ? SelectedNode?.Test?.Key == test : SelectedNode?.ModuleKey == artifact.Module))
+                {
+                    Details.Refresh();
+                }
+
+                break;
+            case RunFinished finished:
+                session.Elapsed = finished.Duration;
+                SetRunning(session, isRunning: false);
+
+                if (isShown)
+                {
+                    ChangeTree(Tree.Sort);
+                    UpdateCounters();
+                    OnPropertyChanged(nameof(ElapsedText));
+                }
+
+                break;
+            case TestDetailsLoaded loaded when isShown:
+                Details.SetDetails(loaded);
+                OpenSource.Command.NotifyCanExecuteChanged();
+                break;
+        }
+    }
+
+    private TestSession? FindSession(SessionId id)
+    {
+        return Sessions.FirstOrDefault(session => session.Id == id);
     }
 
     private void SetSources(IReadOnlyList<string> sources)
@@ -789,8 +931,11 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
         if (sources.Count == 0)
         {
-            _hasRun = false;
-            _backend = string.Empty;
+            foreach (var session in Sessions)
+            {
+                session.Clear();
+            }
+
             ResetFilter();
             OnPropertyChanged(nameof(Backend));
             OnPropertyChanged(nameof(ElapsedText));
@@ -800,9 +945,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(WindowTitle));
     }
 
-    private void Apply(IReadOnlyList<TestUpdate> updates)
+    /// <summary>Shows results of the current session, which keeps them unless they only show that it forgot them.</summary>
+    private void Apply(IReadOnlyList<TestUpdate> updates, bool record = true)
     {
-        _attachments.ForgetTests(updates.Where(update => update.Status is TestStatus.Pending).Select(update => update.Test));
+        if (record)
+        {
+            _session.Record(updates);
+        }
+
         ChangeTree(() => Tree.Apply(updates));
         UpdateCounters();
         Details.Refresh();
@@ -831,10 +981,15 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(HasNoMatch));
     }
 
-    private void SetRunning(bool isRunning)
+    private void SetRunning(TestSession session, bool isRunning)
     {
-        Volatile.Write(ref _isRunning, isRunning);
-        _isStopping = false;
+        if (session.IsRunning != isRunning)
+        {
+            Volatile.Write(ref _runningSessions, _runningSessions + (isRunning ? 1 : -1));
+        }
+
+        session.IsRunning = isRunning;
+        session.IsStopping = false;
         NotifyActivity();
     }
 
@@ -850,9 +1005,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void UpdateElapsed()
     {
-        if (_isRunning)
+        if (_session.IsRunning)
         {
-            _elapsed = _timeProvider.GetElapsedTime(_runStartedAt);
+            _session.Elapsed = _timeProvider.GetElapsedTime(_session.RunStartedAt);
             OnPropertyChanged(nameof(ElapsedText));
         }
     }
@@ -866,8 +1021,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
         // The largest number of waiting tests seen in the run is its size.
         var waiting = Tree.GetCount(TestStatus.Pending) + Tree.GetCount(TestStatus.Running);
-        _runTotal = Math.Max(_runTotal, waiting);
-        Progress = !_hasRun ? 0 : _isRunning && _runTotal > 0 ? 100.0 * (_runTotal - waiting) / _runTotal : _isRunning ? 0 : 100;
+        var session = _session;
+        session.RunTotal = Math.Max(session.RunTotal, waiting);
+        Progress = !session.HasRun ? 0 : session.IsRunning && session.RunTotal > 0 ? 100.0 * (session.RunTotal - waiting) / session.RunTotal : session.IsRunning ? 0 : 100;
         Results = new ResultSummary(
             Tree.GetCount(TestStatus.Passed),
             Tree.GetCount(TestStatus.Failed) + Tree.GetCount(TestStatus.Aborted),
@@ -883,8 +1039,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void NotifyActivity()
     {
-        Stop.Label = _isStopping ? Strings.ActionForceStop : Strings.ActionStop;
-        Stop.Icon = _isStopping ? ActionIcon.ForceStop : ActionIcon.Stop;
+        Stop.Label = _session.IsStopping ? Strings.ActionForceStop : Strings.ActionStop;
+        Stop.Icon = _session.IsStopping ? ActionIcon.ForceStop : ActionIcon.Stop;
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsIndeterminate));
@@ -894,7 +1050,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void NotifyCommands()
     {
-        foreach (var action in new[] { Build, Refresh, RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, NextFailure, PreviousFailure, OpenSource, CopyName, CopyDetails, CloseAll })
+        foreach (var action in new[] { Build, Refresh, RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, NextFailure, PreviousFailure, OpenSource, CopyName, CopyDetails, CloseAll, RunInNewSession, RemoveFromSession })
         {
             action.Command.NotifyCanExecuteChanged();
         }
