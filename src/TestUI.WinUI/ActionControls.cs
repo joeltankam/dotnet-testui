@@ -25,6 +25,12 @@ public sealed partial class ActionButton : AppBarButton
         typeof(ActionButton),
         new PropertyMetadata(true, (sender, _) => ((ActionButton)sender).UpdateWidth()));
 
+    /// <summary>Creates a button using the compact toolbar style.</summary>
+    public ActionButton()
+    {
+        Style = (Style)Application.Current.Resources["ToolbarAppBarButton"];
+    }
+
     /// <summary>Whether to show the label next to the icon.</summary>
     public bool ShowLabel
     {
@@ -63,7 +69,14 @@ public sealed partial class ActionButton : AppBarButton
         if (Action is { } action)
         {
             Label = action.Label;
-            Icon = new FontIcon { Glyph = ViewFunctions.GetGlyph(action.Icon) };
+            var icon = new FontIcon { Glyph = ViewFunctions.GetGlyph(action.Icon) };
+            icon.Style = action.Icon switch
+            {
+                ActionIcon.Run or ActionIcon.RunAll => (Style)Application.Current.Resources["ToolbarRunIcon"],
+                ActionIcon.Stop or ActionIcon.ForceStop => (Style)Application.Current.Resources["ToolbarStopIcon"],
+                _ => null,
+            };
+            Icon = icon;
             ToolTipService.SetToolTip(this, action.ToolTip);
             AutomationProperties.SetName(this, action.Label);
         }

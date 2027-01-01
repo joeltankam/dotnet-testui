@@ -49,6 +49,20 @@
       <Style x:Key="StatusSign" TargetType="FontIcon">
         <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
       </Style>
+      <Style x:Key="ToolbarAppBarButton" TargetType="AppBarButton" BasedOn="{StaticResource AppBarButtonRevealStyle}">
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="8,2" />
+      </Style>
+      <Style x:Key="ToolbarRunIcon" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+      </Style>
+      <Style x:Key="ToolbarStopIcon" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+      </Style>
 
       <Style x:Key="ResultPassed" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource SystemFillColorSuccessBrush}" />

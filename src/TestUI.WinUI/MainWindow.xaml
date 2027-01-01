@@ -20,8 +20,18 @@
     <TitleBar x:Name="AppTitleBar" Subtitle="{x:Bind ViewModel.SourceTitle, Mode=OneWay}" IsBackButtonVisible="{x:Bind ViewModel.IsSettingsOpen, Mode=OneWay}" BackRequested="OnBackRequested">
       <TitleBar.LeftHeader>
         <StackPanel Orientation="Horizontal" Spacing="4">
-          <Image Source="ms-appx:///Assets/icon.png" Width="18" Height="18" Margin="12,0,4,0" />
-          <MenuBar x:Name="Menu" VerticalAlignment="Center" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
+          <StackPanel x:Name="MenuHeader" Orientation="Horizontal" Spacing="4">
+            <Image Source="ms-appx:///Assets/icon.png" Width="18" Height="18" Margin="12,0,4,0" />
+            <MenuBar x:Name="Menu" VerticalAlignment="Center" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
+            <MenuBar.Resources>
+              <Style TargetType="MenuBarItem">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Padding" Value="8,3" />
+              </Style>
+            </MenuBar.Resources>
             <MenuBarItem Title="{x:Bind p:Strings.MenuFile}">
               <local:ActionMenuItem Action="{x:Bind ViewModel.Open}" />
               <MenuFlyoutSubItem x:Name="RecentMenu" Text="{x:Bind p:Strings.MenuRecentFiles}" />
@@ -63,9 +73,34 @@
               <MenuFlyoutSeparator />
               <local:ActionMenuItem Action="{x:Bind ViewModel.About}" />
             </MenuBarItem>
-          </MenuBar>
+            </MenuBar>
+          </StackPanel>
+          <StackPanel x:Name="InlineActions" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
+            <CommandBar x:Name="InlineToolbar" Background="Transparent" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right">
+              <local:ActionButton Action="{x:Bind ViewModel.Build}" ShowLabel="False" />
+              <local:ActionButton Action="{x:Bind ViewModel.Refresh}" ShowLabel="False" />
+              <AppBarSeparator />
+              <local:ActionButton Action="{x:Bind ViewModel.RunAll}" ShowLabel="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              <local:ActionButton Action="{x:Bind ViewModel.RunSelected}" ShowLabel="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              <local:ActionButton Action="{x:Bind ViewModel.RunFailed}" ShowLabel="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              <local:ActionButton Action="{x:Bind ViewModel.Repeat}" ShowLabel="False" />
+              <local:ActionButton Action="{x:Bind ViewModel.Stop}" ShowLabel="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              <AppBarSeparator />
+              <AppBarButton Label="{x:Bind p:Strings.ActionGroupBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionGroupBy}" Width="{x:Bind local:ViewFunctions.GetButtonWidth(ViewModel.ShowLabels), Mode=OneWay}" LabelPosition="{x:Bind local:ViewFunctions.GetLabelPosition(ViewModel.ShowLabels), Mode=OneWay}" Style="{StaticResource ToolbarAppBarButton}">
+                <AppBarButton.Icon><FontIcon Glyph="&#xF168;" /></AppBarButton.Icon>
+                <AppBarButton.Flyout><MenuFlyout x:Name="InlineGroupFlyout" Placement="Bottom" /></AppBarButton.Flyout>
+              </AppBarButton>
+              <AppBarButton Label="{x:Bind p:Strings.ActionSortBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionSortBy}" Width="{x:Bind local:ViewFunctions.GetButtonWidth(ViewModel.ShowLabels), Mode=OneWay}" LabelPosition="{x:Bind local:ViewFunctions.GetLabelPosition(ViewModel.ShowLabels), Mode=OneWay}" Style="{StaticResource ToolbarAppBarButton}">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8CB;" /></AppBarButton.Icon>
+                <AppBarButton.Flyout><MenuFlyout x:Name="InlineSortFlyout" Placement="Bottom" /></AppBarButton.Flyout>
+              </AppBarButton>
+            </CommandBar>
+          </StackPanel>
         </StackPanel>
       </TitleBar.LeftHeader>
+      <TitleBar.RightHeader>
+        <local:ActionButton x:Name="InlineSettings" Action="{x:Bind ViewModel.OpenSettings}" ShowLabel="False" Visibility="Collapsed" />
+      </TitleBar.RightHeader>
     </TitleBar>
 
     <Grid Grid.Row="1" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
@@ -78,15 +113,13 @@
       </Grid.RowDefinitions>
 
       <!-- Our actions, with icons. -->
-      <Grid>
+      <Grid x:Name="ToolbarRow">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <CommandBar x:Name="Toolbar" Margin="4,0,0,0" HorizontalAlignment="Left" Background="Transparent" OverflowButtonVisibility="Auto"
+        <CommandBar x:Name="Toolbar" Margin="4,0,0,0" HorizontalAlignment="Stretch" Background="Transparent" OverflowButtonVisibility="Auto"
                     DefaultLabelPosition="Right">
-          <local:ActionButton Action="{x:Bind ViewModel.Open}" ShowLabel="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
-          <AppBarSeparator />
           <local:ActionButton Action="{x:Bind ViewModel.Build}" ShowLabel="False" />
           <local:ActionButton Action="{x:Bind ViewModel.Refresh}" ShowLabel="False" />
           <AppBarSeparator />
@@ -96,16 +129,16 @@
           <local:ActionButton Action="{x:Bind ViewModel.Repeat}" ShowLabel="False" />
           <local:ActionButton Action="{x:Bind ViewModel.Stop}" ShowLabel="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
           <AppBarSeparator />
-          <AppBarButton Label="{x:Bind p:Strings.ActionGroupBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionGroupBy}" Width="{x:Bind local:ViewFunctions.GetButtonWidth(ViewModel.ShowLabels), Mode=OneWay}" LabelPosition="{x:Bind local:ViewFunctions.GetLabelPosition(ViewModel.ShowLabels), Mode=OneWay}">
+          <AppBarButton Label="{x:Bind p:Strings.ActionGroupBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionGroupBy}" Width="{x:Bind local:ViewFunctions.GetButtonWidth(ViewModel.ShowLabels), Mode=OneWay}" LabelPosition="{x:Bind local:ViewFunctions.GetLabelPosition(ViewModel.ShowLabels), Mode=OneWay}" Style="{StaticResource ToolbarAppBarButton}">
             <AppBarButton.Icon><FontIcon Glyph="&#xF168;" /></AppBarButton.Icon>
             <AppBarButton.Flyout><MenuFlyout x:Name="GroupFlyout" Placement="Bottom" /></AppBarButton.Flyout>
           </AppBarButton>
-          <AppBarButton Label="{x:Bind p:Strings.ActionSortBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionSortBy}" Width="{x:Bind local:ViewFunctions.GetButtonWidth(ViewModel.ShowLabels), Mode=OneWay}" LabelPosition="{x:Bind local:ViewFunctions.GetLabelPosition(ViewModel.ShowLabels), Mode=OneWay}">
+          <AppBarButton Label="{x:Bind p:Strings.ActionSortBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionSortBy}" Width="{x:Bind local:ViewFunctions.GetButtonWidth(ViewModel.ShowLabels), Mode=OneWay}" LabelPosition="{x:Bind local:ViewFunctions.GetLabelPosition(ViewModel.ShowLabels), Mode=OneWay}" Style="{StaticResource ToolbarAppBarButton}">
             <AppBarButton.Icon><FontIcon Glyph="&#xE8CB;" /></AppBarButton.Icon>
             <AppBarButton.Flyout><MenuFlyout x:Name="SortFlyout" Placement="Bottom" /></AppBarButton.Flyout>
           </AppBarButton>
         </CommandBar>
-        <CommandBar Grid.Column="1" Margin="0,0,4,0" Background="Transparent" OverflowButtonVisibility="Collapsed" DefaultLabelPosition="Collapsed">
+        <CommandBar x:Name="SettingsToolbar" Grid.Column="1" Margin="0,0,4,0" Background="Transparent" OverflowButtonVisibility="Collapsed" DefaultLabelPosition="Collapsed">
           <local:ActionButton Action="{x:Bind ViewModel.OpenSettings}" ShowLabel="False" />
         </CommandBar>
       </Grid>
