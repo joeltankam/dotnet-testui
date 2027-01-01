@@ -21,7 +21,7 @@ A run does not build when you start it from the window. Runs started from the co
 
 *An Application Control policy has blocked this file* can come from Smart App Control, a Windows 11 feature that blocks unknown programs without a signature. It can block TestUI, which is not signed yet, and also your own test assemblies, with or without TestUI.
 
-Smart App Control cannot make an exception for one app. You can turn it off in **Windows Security > App & browser control > Smart App Control settings**. Read what Windows says there first: depending on the version of Windows, you may not be able to turn it on again without a reset.
+The NuGet.org package signature and the GitHub build attestation are not Windows code signatures. Check the blocked file in Windows Security. On a managed device, contact your administrator. Do not disable system-wide protection to run TestUI.
 
 ## A source file does not open
 

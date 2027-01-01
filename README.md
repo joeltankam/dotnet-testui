@@ -22,9 +22,6 @@ Start it with the arguments of `dotnet test`.
 
 </div>
 
-> [!IMPORTANT]
-> TestUI is in early development and has no release on NuGet.org yet. Until then, [install it from source](docs/how-to/install-from-source.md).
-
 ## Why
 
 `dotnet test` prints a list. An IDE shows a tree, but you need the IDE. TestUI gives you the tree, live results and readable failures for any .NET repository, next to the editor and terminal you already use.
@@ -33,13 +30,16 @@ It contains **no test engine**. The official platforms, [Microsoft.Testing.Platf
 
 ## Install
 
-After the first release:
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows, macOS or Linux (x64 or Arm64). Check [Releases](https://github.com/joeltankam/dotnet-testui/releases) for a published version. If none is available, [install from source](docs/how-to/install-from-source.md).
+
+For the latest stable release from NuGet.org:
 
 ```sh
 dotnet tool install -g dotnet-testui
+dotnet testui --version
 ```
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+To upgrade, run `dotnet tool update -g dotnet-testui`. Install only the main tool; the SDK picks the package for your system. [Troubleshoot installation and startup](docs/how-to/troubleshoot.md).
 
 ## Use
 
