@@ -56,6 +56,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         _userInterface = userInterface;
         _editors = editors;
         _timeProvider = timeProvider;
+        Tree = new TestTree(timeProvider);
         Settings = new SettingsViewModel(settings, editors, userInterface.ApplyTheme, OpenRecentAsync);
         Details = new DetailsViewModel(OpenSourceAsync, Select);
         Groupings =
@@ -108,7 +109,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>The test tree.</summary>
-    public TestTree Tree { get; } = new();
+    public TestTree Tree { get; }
 
     /// <summary>Details of the selected row.</summary>
     public DetailsViewModel Details { get; }
@@ -592,7 +593,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 if (Volatile.Read(ref _isRunning))
                 {
-                    await InvokeAsync(UpdateElapsed).ConfigureAwait(false);
+                    await InvokeAsync(OnTick).ConfigureAwait(false);
                 }
             }
         }
@@ -742,6 +743,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Volatile.Write(ref _isRunning, isRunning);
         _isStopping = false;
         NotifyActivity();
+    }
+
+    private void OnTick()
+    {
+        UpdateElapsed();
+
+        if (Tree.FlagHangingTests() && SelectedNode is { IsHanging: true } hanging)
+        {
+            Details.Show(hanging);
+        }
     }
 
     private void UpdateElapsed()

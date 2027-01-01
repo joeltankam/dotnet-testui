@@ -104,8 +104,11 @@ public sealed class TestNode : ObservableObject
         internal set => SetProperty(ref _note, value);
     }
 
+    /// <summary>Whether the test has been running for so long that it may be stuck.</summary>
+    public bool IsHanging { get; private set; }
+
     /// <summary>What a screen reader announces.</summary>
-    public string AccessibleName => $"{Name}, {StatusText.Get(Status)}";
+    public string AccessibleName => IsHanging ? $"{Name}, {StatusText.Get(Status)}, {Note}" : $"{Name}, {StatusText.Get(Status)}";
 
     /// <summary>Group that contains the node.</summary>
     public TestNode? Parent { get; }
@@ -121,6 +124,9 @@ public sealed class TestNode : ObservableObject
 
     /// <summary>Whether the node is one of the visible rows.</summary>
     internal bool IsVisible => IsMatch && (Parent is null || (Parent.IsExpanded && Parent.IsVisible));
+
+    /// <summary>When the test was first seen running, in the units of the time provider.</summary>
+    internal long? RunningSince { get; set; }
 
     /// <summary>Name of the module that contains the node.</summary>
     internal string ModuleName { get; }
@@ -218,6 +224,20 @@ public sealed class TestNode : ObservableObject
 
         Status = status;
         Duration = duration;
+
+        if (status != TestStatus.Running)
+        {
+            RunningSince = null;
+            ClearHanging();
+        }
+
+        NotifyState();
+    }
+
+    internal void MarkHanging()
+    {
+        IsHanging = true;
+        Note = Strings.TestHanging;
         NotifyState();
     }
 
@@ -238,6 +258,15 @@ public sealed class TestNode : ObservableObject
         }
 
         return TestStatus.NotRun;
+    }
+
+    private void ClearHanging()
+    {
+        if (IsHanging)
+        {
+            IsHanging = false;
+            Note = null;
+        }
     }
 
     private void NotifyState()

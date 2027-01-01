@@ -99,6 +99,9 @@
   <data name="StatusWithDuration" xml:space="preserve">
     <value>{0} in {1}</value>
   </data>
+  <data name="TestHanging" xml:space="preserve">
+    <value>May be hanging</value>
+  </data>
   <data name="ModuleNotBuilt" xml:space="preserve">
     <value>Not built</value>
   </data>

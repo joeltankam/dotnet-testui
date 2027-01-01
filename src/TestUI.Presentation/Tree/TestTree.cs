@@ -8,6 +8,10 @@ namespace TestUI.Presentation.Tree;
 /// </summary>
 public sealed class TestTree
 {
+    /// <summary>How long a test can run before it is reported as possibly hanging.</summary>
+    public static readonly TimeSpan HangingAfter = TimeSpan.FromSeconds(60);
+
+    private readonly TimeProvider _timeProvider;
     private readonly List<TestNode> _modules = [];
     private readonly Dictionary<ModuleKey, TestNode> _modulesByKey = [];
     private readonly Dictionary<TestKey, TestNode> _tests = [];
@@ -17,6 +21,13 @@ public sealed class TestTree
     private SearchQuery _query = SearchQuery.Empty;
     private TestGrouping _grouping;
     private TestSorting _sorting;
+
+    /// <summary>Creates an empty tree.</summary>
+    /// <param name="timeProvider">Clock that tells how long tests run. The system clock by default.</param>
+    public TestTree(TimeProvider? timeProvider = null)
+    {
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
 
     /// <summary>The visible rows.</summary>
     public TestRowCollection Rows { get; } = [];
@@ -216,6 +227,36 @@ public sealed class TestTree
         {
             ApplyFilter();
         }
+    }
+
+    /// <summary>Flags the tests that have been running for longer than <see cref="HangingAfter"/>. Returns whether any test was flagged.</summary>
+    public bool FlagHangingTests()
+    {
+        if (GetCount(TestStatus.Running) == 0)
+        {
+            return false;
+        }
+
+        var now = _timeProvider.GetTimestamp();
+        var isChanged = false;
+
+        foreach (var node in _tests.Values)
+        {
+            if (node.Status != TestStatus.Running || node.IsHanging)
+            {
+                continue;
+            }
+
+            node.RunningSince ??= now;
+
+            if (_timeProvider.GetElapsedTime(node.RunningSince.Value, now) >= HangingAfter)
+            {
+                node.MarkHanging();
+                isChanged = true;
+            }
+        }
+
+        return isChanged;
     }
 
     /// <summary>Shows only the tests that match a search and have one of the statuses. Empty criteria are ignored.</summary>

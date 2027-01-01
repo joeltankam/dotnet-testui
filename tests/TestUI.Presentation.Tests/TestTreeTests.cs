@@ -273,6 +273,36 @@ internal sealed class TestTreeTests
     }
 
     [Test]
+    public void FlagHangingTests_ShouldFlagTheTestsThatRunForTooLong_UntilTheyFinish()
+    {
+        var clock = new ManualTimeProvider();
+        var tree = new TestTree(clock);
+        tree.SetModules([Snapshot("Tests", ModuleState.Ready)]);
+        tree.SetTests(_module, [Test("Circle", "Slow"), Test("Circle", "Fast")]);
+        tree.Apply([Update("Slow", TestStatus.Running, 0), Update("Fast", TestStatus.Running, 0)]);
+        var slow = tree.Find(Key("Slow"))!;
+
+        tree.FlagHangingTests();
+        clock.Advance(TestTree.HangingAfter - TimeSpan.FromSeconds(1));
+        var early = tree.FlagHangingTests();
+        tree.Apply([Update("Fast", TestStatus.Passed, 10)]);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var late = tree.FlagHangingTests();
+
+        Assert.That(early, Is.False);
+        Assert.That(late, Is.True);
+        Assert.That(slow.IsHanging, Is.True);
+        Assert.That(slow.Note, Is.EqualTo(Strings.TestHanging));
+        Assert.That(tree.Find(Key("Fast"))!.IsHanging, Is.False);
+
+        tree.Apply([Update("Slow", TestStatus.Failed, 70_000)]);
+
+        Assert.That(slow.IsHanging, Is.False);
+        Assert.That(slow.Note, Is.Null);
+        Assert.That(tree.FlagHangingTests(), Is.False);
+    }
+
+    [Test]
     public void Tree_ShouldStayFast_With50000Tests()
     {
         // The limits are three times the budgets of the specification, to accept slow machines.
@@ -334,5 +364,22 @@ internal sealed class TestTreeTests
     private static List<string> Describe(TestTree tree)
     {
         return [.. tree.Rows.Select(row => row.HasChildren ? $"{row.Depth} {row.Name} ({row.TestCount})" : $"{row.Depth} {row.Name}")];
+    }
+
+    private sealed class ManualTimeProvider : TimeProvider
+    {
+        private long _timestamp = 1;
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp()
+        {
+            return _timestamp;
+        }
+
+        public void Advance(TimeSpan time)
+        {
+            _timestamp += (long)time.TotalMilliseconds;
+        }
     }
 }

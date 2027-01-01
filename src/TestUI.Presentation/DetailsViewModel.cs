@@ -229,6 +229,11 @@ public sealed class DetailsViewModel : ObservableObject
     {
         var status = StatusText.Get(node.Status);
 
+        if (node.IsHanging)
+        {
+            return $"{status} · {node.Note}";
+        }
+
         return node.DurationText.Length == 0 ? status : string.Format(CultureInfo.CurrentCulture, Strings.StatusWithDuration, status, node.DurationText);
     }
 
