@@ -105,10 +105,14 @@ public sealed class TestEngine : IEngineConnection
                 break;
             case ImportResults import:
                 var importing = GetSession(import.Session);
-                _workspace.Enqueue(token => ImportAsync(Path.GetFullPath(import.Path), importing.Session, token));
+                _workspace.Enqueue(token => ImportAsync(Path.GetFullPath(import.Path), importing, token));
                 break;
             case SetSessionOptions set:
                 GetSession(set.Session).Options = set.Options;
+                break;
+            case SaveSession save when _sessions.TryGetValue(save.Session, out var saved):
+                var file = new SessionFile(save.Name, save.Options, [], []);
+                _workspace.Enqueue(token => saved.Session.SaveAsync(Path.GetFullPath(save.Path), file with { Sources = _workspace.SourcePaths }, token).AsTask());
                 break;
             case StartRun start:
                 var started = GetSession(start.Session);
@@ -150,8 +154,14 @@ public sealed class TestEngine : IEngineConnection
         }
     }
 
-    private async Task ImportAsync(string path, Session session, CancellationToken cancellationToken)
+    private async Task ImportAsync(string path, SessionEntry entry, CancellationToken cancellationToken)
     {
+        if (SessionFile.IsSessionFile(path))
+        {
+            await RestoreAsync(path, entry, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         IReadOnlyList<ImportedModule> modules;
 
         try
@@ -165,7 +175,27 @@ public sealed class TestEngine : IEngineConnection
         }
 
         await _workspace.AddResultsAsync(path, [.. modules.Select(imported => (imported.Module, (IReadOnlyList<TestDescriptor>)[.. imported.Results.Select(result => result.Test)]))], cancellationToken).ConfigureAwait(false);
-        await session.ImportAsync([.. modules.SelectMany(imported => imported.Results)], cancellationToken).ConfigureAwait(false);
+        await entry.Session.ImportAsync([.. modules.SelectMany(imported => imported.Results)], cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RestoreAsync(string path, SessionEntry entry, CancellationToken cancellationToken)
+    {
+        SessionFile file;
+
+        try
+        {
+            file = await SessionFile.ReadAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            await _events.WriteAsync(LogSeverity.Error, Path.GetFileName(path), exception.Message, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        entry.Options = file.Options;
+        await _events.PublishAsync(new SessionRestored(entry.Session.Id, file.Name, file.Options), cancellationToken).ConfigureAwait(false);
+        await _workspace.OpenAsync(file.Sources, cancellationToken).ConfigureAwait(false);
+        await entry.Session.ImportAsync(file.Results, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunAsync(SessionEntry entry, RunRequest request, CancellationToken cancellationToken)

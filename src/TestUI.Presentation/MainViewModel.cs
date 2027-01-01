@@ -12,12 +12,16 @@ namespace TestUI.Presentation;
 /// <summary>The main window. All members must be used from the user interface thread.</summary>
 public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 {
+    /// <summary>Extension of the files of saved sessions.</summary>
+    public const string SessionFileExtension = ".testuisession";
+
     private const int MaxLogEntries = 1000;
     private const int MaxEventsPerUpdate = 64;
 
     private static readonly Uri _repository = new("https://github.com/joeltankam/dotnet-testui");
     private static readonly string?[] _configurations = [null, "Debug", "Release"];
-    private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".slnf", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe", ".trx"];
+
+    private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".slnf", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe", ".trx", SessionFileExtension];
 
     private readonly IEngineConnection _engine;
     private readonly IUserInterface _userInterface;
@@ -92,6 +96,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         RemoveFromSession = new UserAction(Strings.ActionRemoveFromSession, ActionIcon.None, string.Empty,
             new RelayCommand(RemoveSelectedResults, () => !_session.IsRunning && _selectedNodes.Any(node => node.TestCount > 0)));
         CloseSession = Create(Strings.ActionCloseSession, ActionIcon.None, "Ctrl+W", CloseSessionAsync);
+        SaveSession = Create(Strings.ActionSaveSession, ActionIcon.None, string.Empty, SaveSessionAsync, () => !_session.IsReadOnly && _session.Results.Count > 0);
         NextFailure = new UserAction(Strings.ActionNextFailure, ActionIcon.None, "F8", new RelayCommand(() => SelectFailure(forward: true), () => HasFailures));
         PreviousFailure = new UserAction(Strings.ActionPreviousFailure, ActionIcon.None, "Shift+F8", new RelayCommand(() => SelectFailure(forward: false), () => HasFailures));
         OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => Details.SourceLocation is { } location ? OpenSourceAsync(location) : Task.CompletedTask, () => Details.SourceLocation is not null);
@@ -237,6 +242,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Closes the current session and stops its run.</summary>
     public UserAction CloseSession { get; }
 
+    /// <summary>Saves the current session to a file, to open it later or elsewhere.</summary>
+    public UserAction SaveSession { get; }
+
     /// <summary>Stops what is in progress. During a stop, it becomes a force stop.</summary>
     public UserAction Stop { get; }
 
@@ -267,7 +275,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Open, CloseAll, OpenSettings, Exit,
         ExpandAll, CollapseAll, NextFailure, PreviousFailure, ToggleLog,
         RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, Build, Refresh, OpenSource, CopyName, CopyDetails,
-        NewSession, RunInNewSession, RemoveFromSession, CloseSession,
+        NewSession, RunInNewSession, RemoveFromSession, SaveSession, CloseSession,
         Documentation, ReportProblem, About,
     ];
 
@@ -691,13 +699,20 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private static bool IsResultsFile(string path)
     {
+        return IsTrxFile(path) || Path.GetExtension(path).Equals(SessionFileExtension, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsTrxFile(string path)
+    {
         return Path.GetExtension(path).Equals(".trx", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Shows a results file in a new session, which replaces the current one when it has nothing to lose.</summary>
+    /// <summary>
+    /// Shows a results or session file in a new session, which replaces the current one when it has nothing to lose.
+    /// </summary>
     private Task ImportResultsAsync(string path)
     {
-        var session = new TestSession(Path.GetFileNameWithoutExtension(path), OpenFileAsync) { IsReadOnly = true };
+        var session = new TestSession(Path.GetFileNameWithoutExtension(path), OpenFileAsync) { IsReadOnly = IsTrxFile(path) };
         var replaced = Sessions.Count == 1 && IsSessionBlank ? _session : null;
         Sessions.Add(session);
         SelectedSession = session;
@@ -730,6 +745,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         SelectedSession = AddSession();
 
         return SendAsync(new StartRun(_session.Id, selection));
+    }
+
+    private async Task SaveSessionAsync()
+    {
+        var session = _session;
+
+        if (await _userInterface.PickSessionFileAsync(session.Name).ConfigureAwait(true) is { } path)
+        {
+            await SendAsync(new SaveSession(session.Id, path, session.Name, session.Options)).ConfigureAwait(true);
+        }
     }
 
     private void RemoveSelectedResults()
@@ -1012,6 +1037,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                     ChangeTree(Tree.Sort);
                     UpdateCounters();
                     OnPropertyChanged(nameof(ElapsedText));
+                }
+
+                break;
+            case SessionRestored restored:
+                session.Name = restored.Name;
+                session.Options = restored.Options;
+
+                if (isShown)
+                {
+                    ShowOptions();
                 }
 
                 break;

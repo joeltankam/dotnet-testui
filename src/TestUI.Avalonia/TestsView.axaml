@@ -30,6 +30,7 @@
               <MenuItem Header="{x:Static p:Strings.ActionRenameSession}" Click="OnRenameSessionClick" />
               <MenuItem Header="{Binding RemoveFromSession.Label}" Command="{Binding RemoveFromSession.Command}" />
               <Separator />
+              <MenuItem Header="{Binding SaveSession.Label}" Command="{Binding SaveSession.Command}" />
               <MenuItem Header="{Binding CloseSession.Label}" Command="{Binding CloseSession.Command}" />
             </MenuFlyout>
           </Button.Flyout>

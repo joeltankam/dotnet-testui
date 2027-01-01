@@ -41,6 +41,7 @@
               <MenuFlyoutItem Text="{x:Bind p:Strings.ActionRenameSession}" Click="OnRenameSessionClick" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.RemoveFromSession}" />
               <MenuFlyoutSeparator />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.SaveSession}" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.CloseSession}" />
             </MenuFlyout>
           </Button.Flyout>

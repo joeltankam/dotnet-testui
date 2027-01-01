@@ -39,6 +39,7 @@ You can open several files. Their tests share one tree. **File > Close all** sta
 | Project: `.csproj`, `.fsproj`, `.vbproj` | Its tests, once per target framework |
 | Built test assembly: `.dll`, `.exe` | Its tests. The project is not needed |
 | Test results: `.trx` | The results of an earlier run, in a session of their own |
+| Saved session: `.testuisession` | The session, with its sources, options and results. See [Save and share a session](run-tests.md#save-and-share-a-session) |
 
 A file opened from the window shows the tests of its **last build**. If there is none, the project says *Not built*: press **Ctrl+B** to build it. When a source file of the project is newer than its assembly, the project says *Changed since the last build*.
 

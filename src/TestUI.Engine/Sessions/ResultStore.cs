@@ -37,6 +37,18 @@ internal sealed class ResultStore : IDisposable
             : stored.Details with { StandardOutput = await File.ReadAllTextAsync(stored.OutputFile, cancellationToken).ConfigureAwait(false) };
     }
 
+    public async Task<IReadOnlyList<TestDetails>> GetAllAsync(CancellationToken cancellationToken)
+    {
+        var results = new List<TestDetails>(_results.Count);
+
+        foreach (var test in _results.Keys)
+        {
+            results.Add((await GetAsync(test, cancellationToken).ConfigureAwait(false))!);
+        }
+
+        return results;
+    }
+
     public void Dispose()
     {
         if (_directory is null)

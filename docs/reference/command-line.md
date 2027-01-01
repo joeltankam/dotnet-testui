@@ -56,4 +56,4 @@ dotnet testui tests/MyApp.Tests -f net10.0 -e ASPNETCORE_ENVIRONMENT=Test
 dotnet testui artifacts/bin/MyApp.Tests/debug/MyApp.Tests.dll
 ```
 
-When every argument is a test results file (`.trx`), TestUI opens the files instead of running `dotnet test`: `dotnet testui TestResults/run.trx`.
+When every argument is a test results file (`.trx`) or a saved session (`.testuisession`), TestUI opens the files instead of running `dotnet test`: `dotnet testui TestResults/run.trx`.

@@ -50,7 +50,8 @@
               <MenuFlyoutSeparator />
               <local:ActionMenuItem Action="{x:Bind ViewModel.NewSession}" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.RunInNewSession}" />
-              <local:ActionMenuItem Action="{x:Bind ViewModel.CloseSession}" />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.SaveSession}" />
+                <local:ActionMenuItem Action="{x:Bind ViewModel.CloseSession}" />
               <MenuFlyoutSubItem x:Name="ConfigurationMenu" Text="{x:Bind p:Strings.MenuConfiguration}" />
               <MenuFlyoutSubItem x:Name="FrameworkMenu" Text="{x:Bind p:Strings.MenuFramework}" />
               <MenuFlyoutSubItem x:Name="BeforeRunMenu" Text="{x:Bind p:Strings.MenuBeforeRun}" />

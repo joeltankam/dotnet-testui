@@ -17,6 +17,7 @@ namespace TestUI.Contracts;
 [JsonDerivedType(typeof(LoadTestDetails), "loadTestDetails")]
 [JsonDerivedType(typeof(ImportResults), "importResults")]
 [JsonDerivedType(typeof(SetSessionOptions), "setSessionOptions")]
+[JsonDerivedType(typeof(SaveSession), "saveSession")]
 public abstract record EngineCommand;
 
 /// <summary>Opens and runs tests as <c>dotnet test</c> would with the same arguments.</summary>
@@ -60,7 +61,10 @@ public sealed record CloseSession(SessionId Session) : EngineCommand;
 /// <summary>Requests the result of one test, answered by <see cref="TestDetailsLoaded"/>.</summary>
 public sealed record LoadTestDetails(SessionId Session, TestKey Test) : EngineCommand;
 
-/// <summary>Shows the results of a test results file (<c>.trx</c>) in a session, which cannot run them.</summary>
+/// <summary>
+/// Shows the results of a file in a session. A session file (<c>.testuisession</c>) also opens its sources and restores
+/// the session; the results of a test results file (<c>.trx</c>) cannot run.
+/// </summary>
 /// <param name="Session">Session that receives the results.</param>
 /// <param name="Path">Full path of the file.</param>
 public sealed record ImportResults(SessionId Session, string Path) : EngineCommand;
@@ -69,3 +73,10 @@ public sealed record ImportResults(SessionId Session, string Path) : EngineComma
 /// <param name="Session">The session.</param>
 /// <param name="Options">The new options.</param>
 public sealed record SetSessionOptions(SessionId Session, SessionOptions Options) : EngineCommand;
+
+/// <summary>Writes the results, the options and the sources of a session to a session file.</summary>
+/// <param name="Session">The session.</param>
+/// <param name="Path">Full path of the file.</param>
+/// <param name="Name">Name of the session.</param>
+/// <param name="Options">Options of the session.</param>
+public sealed record SaveSession(SessionId Session, string Path, string Name, SessionOptions Options) : EngineCommand;

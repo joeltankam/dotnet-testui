@@ -58,6 +58,18 @@ internal sealed partial class MainWindow : Window, IUserInterface
         return GetPaths(files);
     }
 
+    public async Task<string?> PickSessionFileAsync(string name)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = name,
+            DefaultExtension = MainViewModel.SessionFileExtension,
+            FileTypeChoices = [new FilePickerFileType(Strings.SessionFileType) { Patterns = [$"*{MainViewModel.SessionFileExtension}"] }],
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
     public async Task OpenUriAsync(Uri uri)
     {
         await Launcher.LaunchUriAsync(uri);

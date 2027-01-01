@@ -92,6 +92,35 @@ internal sealed class TestEngineTests
     }
 
     [Test]
+    public async Task ImportResults_ShouldRestoreASavedSession()
+    {
+        await using var harness = new EngineHarness(new ScriptedBackend("Fake", "A"));
+        var tests = harness.AddModule("Tests");
+        await harness.SendAsync(new OpenSources(["tests.sln"]));
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+        var folder = Directory.CreateTempSubdirectory("testui-tests-").FullName;
+        var file = Path.Combine(folder, "saved.testuisession");
+        var options = new SessionOptions { Configuration = "Release" };
+
+        try
+        {
+            await harness.SendAsync(new SaveSession(harness.Session, file, "Saved", options));
+            await harness.WaitForAsync<LogWritten>(written => written.Message.Contains(file, StringComparison.Ordinal));
+            var restored = SessionId.New();
+            await harness.SendAsync(new ImportResults(restored, file));
+            var updated = await harness.WaitForAsync<TestsUpdated>(update => update.Session == restored);
+
+            Assert.That(harness.Events.OfType<SessionRestored>().Single(), Is.EqualTo(new SessionRestored(restored, "Saved", options)));
+            Assert.That(updated.Updates.Select(update => (update.Test, update.Status)), Is.EqualTo(new[] { (new TestKey(tests.Key, "A"), TestStatus.Passed) }));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task StartRun_ShouldApplyTheOptionsOfTheSession()
     {
         var backend = new ScriptedBackend("Fake", "A");

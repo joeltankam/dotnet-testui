@@ -10,6 +10,11 @@ public interface IUserInterface
     /// <returns>Full paths, or nothing when the user cancels.</returns>
     Task<IReadOnlyList<string>> PickFilesAsync();
 
+    /// <summary>Lets the user choose where to save a session.</summary>
+    /// <param name="name">Suggested name of the file, without its extension.</param>
+    /// <returns>Full path of the file, or null when the user cancels.</returns>
+    Task<string?> PickSessionFileAsync(string name);
+
     /// <summary>Opens a web page in the browser.</summary>
     Task OpenUriAsync(Uri uri);
 

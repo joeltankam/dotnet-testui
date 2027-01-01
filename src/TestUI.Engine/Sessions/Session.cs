@@ -39,6 +39,8 @@ internal sealed class Session : IAsyncDisposable
         _loop = Task.Run(ProcessAsync, CancellationToken.None);
     }
 
+    public SessionId Id => _id;
+
     public ValueTask StartAsync(RunPlan plan, CancellationToken cancellationToken)
     {
         return _mailbox.Writer.WriteAsync(plan, cancellationToken);
@@ -48,6 +50,12 @@ internal sealed class Session : IAsyncDisposable
     public ValueTask ImportAsync(IReadOnlyList<TestDetails> results, CancellationToken cancellationToken)
     {
         return _mailbox.Writer.WriteAsync(new Imported(results), cancellationToken);
+    }
+
+    /// <summary>Writes the results to a session file, which receives them.</summary>
+    public ValueTask SaveAsync(string path, SessionFile file, CancellationToken cancellationToken)
+    {
+        return _mailbox.Writer.WriteAsync(new Saving(path, file), cancellationToken);
     }
 
     public ValueTask LoadDetailsAsync(TestKey test, CancellationToken cancellationToken)
@@ -173,6 +181,9 @@ internal sealed class Session : IAsyncDisposable
                 }
 
                 break;
+            case Saving saving:
+                await SaveAsync(saving).ConfigureAwait(false);
+                break;
             case DetailsRequest request:
                 if (await _results.GetAsync(request.Test, _closing.Token).ConfigureAwait(false) is { } details)
                 {
@@ -184,6 +195,20 @@ internal sealed class Session : IAsyncDisposable
                 break;
             default:
                 throw new InvalidOperationException($"Unexpected message {message.GetType()}.");
+        }
+    }
+
+    private async Task SaveAsync(Saving saving)
+    {
+        try
+        {
+            var file = saving.File with { Results = await _results.GetAllAsync(_closing.Token).ConfigureAwait(false) };
+            await SessionFile.WriteAsync(saving.Path, file, _closing.Token).ConfigureAwait(false);
+            await _events.WriteAsync(LogSeverity.Information, "Session", $"Saved to {saving.Path}.", _closing.Token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            await _events.WriteAsync(LogSeverity.Error, "Session", exception.Message, _closing.Token).ConfigureAwait(false);
         }
     }
 
@@ -368,6 +393,8 @@ internal sealed class Session : IAsyncDisposable
     private sealed record DetailsRequest(TestKey Test);
 
     private sealed record Imported(IReadOnlyList<TestDetails> Results);
+
+    private sealed record Saving(string Path, SessionFile File);
 
     private sealed record ModuleEnded(TestModule Module, string? Error);
 

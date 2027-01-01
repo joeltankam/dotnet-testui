@@ -68,6 +68,34 @@ internal sealed class MainViewModelTests
         Assert.That(_viewModel.Sessions, Has.Count.EqualTo(1));
         Assert.That(_viewModel.RunAll.Command.CanExecute(null), Is.False);
     }
+
+    [Test]
+    public async Task OpenFilesAsync_ShouldRestoreASavedSession()
+    {
+        var path = Path.GetFullPath("saved.testuisession");
+        var options = new SessionOptions { Configuration = "Release" };
+
+        await _viewModel.OpenFilesAsync([path]);
+        var session = _viewModel.SelectedSession;
+        await RaiseAsync(new SessionRestored(session.Id, "Nightly", options));
+
+        Assert.That(_engine.Commands.OfType<ImportResults>().Single(), Is.EqualTo(new ImportResults(session.Id, path)));
+        Assert.That((session.Name, session.Options, session.IsReadOnly), Is.EqualTo(("Nightly", options, false)));
+        Assert.That(_viewModel.Configurations.Single(option => option.IsSelected).Label, Is.EqualTo("Release"));
+    }
+
+    [Test]
+    public async Task SaveSession_ShouldSaveTheCurrentSession_WhereTheUserChooses()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        _userInterface.SessionFile = Path.GetFullPath("saved.testuisession");
+
+        await ExecuteAsync(_viewModel.SaveSession);
+
+        Assert.That(_engine.Commands.OfType<SaveSession>().Single(), Is.EqualTo(new SaveSession(_viewModel.SelectedSession.Id, _userInterface.SessionFile, _viewModel.SelectedSession.Name, SessionOptions.Default)));
+    }
+
     [Test]
     public async Task LaunchAsync_ShouldUseTheCurrentSession_WhenItIsBlank()
     {
@@ -90,6 +118,7 @@ internal sealed class MainViewModelTests
         Assert.That(_viewModel.SelectedSession, Is.Not.SameAs(first));
         Assert.That(_engine.Commands.OfType<Launch>().Single().Session, Is.EqualTo(_viewModel.SelectedSession.Id));
     }
+
     [Test]
     public async Task SessionOptions_ShouldBelongToTheirSession()
     {
@@ -108,6 +137,7 @@ internal sealed class MainViewModelTests
         Assert.That(_viewModel.Configurations.Single(option => option.IsSelected).Label, Is.EqualTo("Release"));
         Assert.That(_viewModel.Frameworks.Single(option => option.IsSelected).Label, Is.EqualTo("net8.0"));
     }
+
     [Test]
     public async Task Commands_ShouldBeAvailable_OnlyWhenTheyMakeSense()
     {
@@ -824,6 +854,8 @@ internal sealed class MainViewModelTests
 
         public IReadOnlyList<string> Files { get; set; } = [];
 
+        public string? SessionFile { get; set; }
+
         public bool IsBlocked { get; set; }
 
         public SemaphoreSlim Blocked { get; } = new(0);
@@ -856,6 +888,11 @@ internal sealed class MainViewModelTests
         public Task<IReadOnlyList<string>> PickFilesAsync()
         {
             return Task.FromResult(Files);
+        }
+
+        public Task<string?> PickSessionFileAsync(string name)
+        {
+            return Task.FromResult(SessionFile);
         }
 
         public Task OpenUriAsync(Uri uri)

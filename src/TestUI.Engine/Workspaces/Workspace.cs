@@ -64,6 +64,9 @@ internal sealed class Workspace : IAsyncDisposable
         return isBuilt && !plan.Options.DiscoverOnly && modules.Count > 0 ? new TestSelection([.. modules.Select(entry => entry.Module.Key)], []) : null;
     }
 
+    /// <summary>The opened solutions, projects and assemblies. Only used by the jobs of the workspace.</summary>
+    public IReadOnlyList<string> SourcePaths => [.. _sources.Keys];
+
     public async Task OpenAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
         var added = paths.Select(Path.GetFullPath).Where(path => _sources.TryAdd(path, TestOptions.Default)).ToList();

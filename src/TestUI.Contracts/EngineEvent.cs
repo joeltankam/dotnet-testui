@@ -7,6 +7,7 @@ namespace TestUI.Contracts;
 [JsonDerivedType(typeof(WorkspaceChanged), "workspaceChanged")]
 [JsonDerivedType(typeof(TestsDiscovered), "testsDiscovered")]
 [JsonDerivedType(typeof(SessionClosed), "sessionClosed")]
+[JsonDerivedType(typeof(SessionRestored), "sessionRestored")]
 [JsonDerivedType(typeof(RunStarted), "runStarted")]
 [JsonDerivedType(typeof(RunRepeated), "runRepeated")]
 [JsonDerivedType(typeof(ModuleRunStarted), "moduleRunStarted")]
@@ -71,6 +72,12 @@ public abstract record SessionEvent(SessionId Session) : EngineEvent;
 
 /// <summary>A session was closed.</summary>
 public sealed record SessionClosed(SessionId Session) : SessionEvent(Session);
+
+/// <summary>A session file gave its name and options to a session. Its results follow.</summary>
+/// <param name="Session">The session.</param>
+/// <param name="Name">Name of the saved session.</param>
+/// <param name="Options">Options of the saved session.</param>
+public sealed record SessionRestored(SessionId Session, string Name, SessionOptions Options) : SessionEvent(Session);
 
 /// <summary>A run started.</summary>
 public sealed record RunStarted(SessionId Session, RunId Run) : SessionEvent(Session);

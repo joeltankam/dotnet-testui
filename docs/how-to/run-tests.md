@@ -43,6 +43,14 @@ A session keeps its own results. Use sessions to compare two runs, or to run a s
 
 **Stop** stops the shown session. A spinner in the list marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
 
+### Save and share a session
+
+**Save session…**, in the **Test** menu or the **…** menu next to the list, writes the shown session to a `.testuisession` file: its name, its options, the opened sources and the results with their messages and output.
+
+Open the file like a solution, with Ctrl+O, a drop or `dotnet testui saved.testuisession`. It adds the sources and restores the session, which can run again.
+
+Keep the file in the repository to share it: paths under the folder of the file follow it, so a teammate who opens it from their clone gets their own paths.
+
 ### Session options
 
 The **Test** menu sets how the shown session runs. Each session keeps its own choices, from its next run on.

@@ -48,6 +48,12 @@
   <data name="ActionRenameSession" xml:space="preserve">
     <value>Rename session</value>
   </data>
+  <data name="ActionSaveSession" xml:space="preserve">
+    <value>Save session…</value>
+  </data>
+  <data name="SessionFileType" xml:space="preserve">
+    <value>TestUI session</value>
+  </data>
   <data name="SessionName" xml:space="preserve">
     <value>Session {0}</value>
   </data>

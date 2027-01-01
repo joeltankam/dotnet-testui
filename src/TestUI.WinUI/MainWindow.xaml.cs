@@ -97,6 +97,14 @@ internal sealed partial class MainWindow : Window, IUserInterface
         return [.. (await picker.PickMultipleFilesAsync()).Select(file => file.Path)];
     }
 
+    public async Task<string?> PickSessionFileAsync(string name)
+    {
+        var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = name };
+        picker.FileTypeChoices.Add(Strings.SessionFileType, [MainViewModel.SessionFileExtension]);
+
+        return (await picker.PickSaveFileAsync())?.Path;
+    }
+
     public async Task OpenUriAsync(Uri uri)
     {
         await Launcher.LaunchUriAsync(uri);
