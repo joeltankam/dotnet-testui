@@ -38,20 +38,12 @@ internal sealed partial class MainWindow : Window, IUserInterface
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico"));
         ApplyTheme(ViewModel.Settings.Theme);
         RestoreSize();
-        AddOptions(ViewModel.Groupings, GroupMenu.Items, GroupFlyout.Items, InlineGroupFlyout.Items);
-        AddOptions(ViewModel.Sortings, SortMenu.Items, SortFlyout.Items, InlineSortFlyout.Items);
+        AddOptions(ViewModel.Groupings, GroupMenu.Items, GroupFlyout.Items);
+        AddOptions(ViewModel.Sortings, SortMenu.Items, SortFlyout.Items);
         UpdateRecentMenu();
         ViewModel.Settings.RecentFiles.CollectionChanged += (_, _) => UpdateRecentMenu();
-        ViewModel.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName is nameof(MainViewModel.IsSettingsOpen))
-            {
-                UpdateHeaderLayout();
-            }
-        };
         AddShortcuts();
         AppWindow.Closing += OnClosing;
-        UpdateHeaderLayout();
     }
 
     public MainViewModel ViewModel { get; }
@@ -290,47 +282,13 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        UpdateHeaderLayout();
         Stack(e.NewSize.Width < StackedWidth);
     }
 
-    private void UpdateHeaderLayout()
+    private void OnHeaderSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (Root.ActualWidth <= 0)
-        {
-            return;
-        }
-
-        var unbounded = new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity);
-        MenuHeader.Measure(unbounded);
-
-        InlineActions.Visibility = Visibility.Visible;
-        InlineSettings.Visibility = Visibility.Visible;
-        ViewModel.ShowLabels = true;
-        InlineActions.Measure(unbounded);
-        InlineSettings.Measure(unbounded);
-        Toolbar.Measure(unbounded);
-        SettingsToolbar.Measure(unbounded);
-        var labeledInlineWidth = InlineActions.DesiredSize.Width + InlineSettings.DesiredSize.Width + 4;
-        var labeledToolbarWidth = Toolbar.DesiredSize.Width + SettingsToolbar.DesiredSize.Width + 12;
-
-        ViewModel.ShowLabels = false;
-        InlineActions.Measure(unbounded);
-        Toolbar.Measure(unbounded);
-        var compactInlineWidth = InlineActions.DesiredSize.Width + InlineSettings.DesiredSize.Width + 4;
-
-        var menuWidth = MenuHeader.DesiredSize.Width;
-        var captionWidth = AppWindow.TitleBar.RightInset / GetScale();
-        const double MinimumDragArea = 48;
-        var inlineWidth = menuWidth + compactInlineWidth + captionWidth + MinimumDragArea;
-        var isInline = !ViewModel.IsSettingsOpen && inlineWidth <= Root.ActualWidth;
-        ViewModel.ShowLabels = isInline
-            ? menuWidth + labeledInlineWidth + captionWidth + MinimumDragArea <= Root.ActualWidth
-            : labeledToolbarWidth <= Root.ActualWidth;
-
-        InlineActions.Visibility = isInline ? Visibility.Visible : Visibility.Collapsed;
-        InlineSettings.Visibility = isInline ? Visibility.Visible : Visibility.Collapsed;
-        ToolbarRow.Visibility = !ViewModel.IsSettingsOpen && !isInline ? Visibility.Visible : Visibility.Collapsed;
+        var sideSpace = (Header.ActualWidth - Toolbar.ActualWidth) / 2;
+        Grid.SetRow(Toolbar, sideSpace >= Menu.ActualWidth + 8 ? 0 : 1);
     }
 
     /// <summary>Puts the details below the tree when the window is narrow.</summary>

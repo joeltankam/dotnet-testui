@@ -18,26 +18,6 @@ public sealed partial class ActionButton : AppBarButton
         typeof(ActionButton),
         new PropertyMetadata(null, (sender, change) => ((ActionButton)sender).OnActionChanged((UserAction?)change.OldValue, (UserAction?)change.NewValue)));
 
-    /// <summary>Identifies <see cref="ShowLabel"/>.</summary>
-    public static readonly DependencyProperty ShowLabelProperty = DependencyProperty.Register(
-        nameof(ShowLabel),
-        typeof(bool),
-        typeof(ActionButton),
-        new PropertyMetadata(true, (sender, _) => ((ActionButton)sender).UpdateWidth()));
-
-    /// <summary>Creates a button using the compact toolbar style.</summary>
-    public ActionButton()
-    {
-        Style = (Style)Application.Current.Resources["ToolbarAppBarButton"];
-    }
-
-    /// <summary>Whether to show the label next to the icon.</summary>
-    public bool ShowLabel
-    {
-        get => (bool)GetValue(ShowLabelProperty);
-        set => SetValue(ShowLabelProperty, value);
-    }
-
     /// <summary>What the button does.</summary>
     public UserAction? Action
     {
@@ -58,25 +38,12 @@ public sealed partial class ActionButton : AppBarButton
         Update();
     }
 
-    private void UpdateWidth()
-    {
-        LabelPosition = ViewFunctions.GetLabelPosition(ShowLabel);
-        Width = ViewFunctions.GetButtonWidth(ShowLabel);
-    }
-
     private void Update()
     {
         if (Action is { } action)
         {
             Label = action.Label;
-            var icon = new FontIcon { Glyph = ViewFunctions.GetGlyph(action.Icon) };
-            icon.Style = action.Icon switch
-            {
-                ActionIcon.Run or ActionIcon.RunAll => (Style)Application.Current.Resources["ToolbarRunIcon"],
-                ActionIcon.Stop or ActionIcon.ForceStop => (Style)Application.Current.Resources["ToolbarStopIcon"],
-                _ => null,
-            };
-            Icon = icon;
+            Icon = new FontIcon { Glyph = ViewFunctions.GetGlyph(action.Icon) };
             ToolTipService.SetToolTip(this, action.ToolTip);
             AutomationProperties.SetName(this, action.Label);
         }

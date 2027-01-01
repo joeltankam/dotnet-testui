@@ -57,17 +57,6 @@ internal static class ViewFunctions
         return value ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    public static CommandBarLabelPosition GetLabelPosition(bool showLabels)
-    {
-        return showLabels ? CommandBarLabelPosition.Default : CommandBarLabelPosition.Collapsed;
-    }
-
-    /// <summary>A button without label keeps the width of a labeled one, unless it has a width of its own.</summary>
-    public static double GetButtonWidth(bool showLabels)
-    {
-        return showLabels ? double.NaN : 44;
-    }
-
     public static Style GetSeverityStyle(LogSeverity severity)
     {
         return (Style)Application.Current.Resources[$"Log{severity}"];
