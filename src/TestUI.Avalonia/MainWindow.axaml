@@ -125,7 +125,7 @@
                       <TextBlock Grid.Column="2" Text="{Binding Source}" FontWeight="SemiBold" FontSize="12" Margin="0,1,10,0" />
                       <SelectableTextBlock Grid.Column="3" Text="{Binding Message}" Classes="code" />
                       <Button Grid.Column="4" Classes="subtle link" FontSize="12" VerticalAlignment="Top" Margin="8,0,0,0" Content="{Binding File}" Command="{Binding Open}" IsVisible="{Binding HasFile}"
-                              ToolTip.Tip="{x:Static p:Strings.ActionOpenSource}" />
+                              ToolTip.Tip="{Binding FilePath}" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

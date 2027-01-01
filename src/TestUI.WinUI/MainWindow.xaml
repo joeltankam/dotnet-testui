@@ -84,15 +84,6 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <Grid.Resources>
-          <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
-            <Setter Property="MinWidth" Value="32" />
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Padding" Value="7,2" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="CornerRadius" Value="4" />
-          </Style>
-        </Grid.Resources>
         <StackPanel x:Name="ToolbarSpace" Orientation="Horizontal" SizeChanged="OnToolbarSizeChanged">
           <StackPanel x:Name="Toolbar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="2" SizeChanged="OnToolbarSizeChanged">
             <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Build.Command}" AutomationProperties.Name="{x:Bind ViewModel.Build.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.Build.ToolTip}">
@@ -201,7 +192,7 @@
                   <TextBlock Grid.Column="2" Text="{x:Bind Source}" FontWeight="SemiBold" FontSize="12" Margin="0,1,0,0" />
                   <TextBlock Grid.Column="3" Text="{x:Bind Message}" Style="{StaticResource CodeText}" />
                   <HyperlinkButton Grid.Column="4" Content="{x:Bind File}" Command="{x:Bind Open}" Visibility="{x:Bind HasFile}" FontSize="12" Padding="8,0" VerticalAlignment="Top"
-                                   ToolTipService.ToolTip="{x:Bind p:Strings.ActionOpenSource}" />
+                                   ToolTipService.ToolTip="{x:Bind FilePath}" />
                 </Grid>
               </DataTemplate>
             </ListView.ItemTemplate>

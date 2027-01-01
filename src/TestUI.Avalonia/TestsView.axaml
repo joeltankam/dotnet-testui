@@ -20,11 +20,11 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <Button Grid.Column="1" Classes="subtle" Command="{Binding NewSession.Command}" AutomationProperties.Name="{Binding NewSession.Label}" ToolTip.Tip="{Binding NewSession.ToolTip}">
-          <local:LineIcon Data="{StaticResource IconAdd}" Width="14" Height="14" />
+        <Button Grid.Column="1" Classes="subtle toolbar" Command="{Binding NewSession.Command}" AutomationProperties.Name="{Binding NewSession.Label}" ToolTip.Tip="{Binding NewSession.ToolTip}">
+          <local:LineIcon Data="{StaticResource IconAdd}" />
         </Button>
-        <Button Name="SessionMenuButton" Grid.Column="2" Classes="subtle" AutomationProperties.Name="{x:Static p:Strings.ActionMore}" ToolTip.Tip="{x:Static p:Strings.ActionMore}">
-          <local:LineIcon Data="{StaticResource IconMore}" Width="14" Height="14" />
+        <Button Name="SessionMenuButton" Grid.Column="2" Classes="subtle toolbar" AutomationProperties.Name="{x:Static p:Strings.ActionMore}" ToolTip.Tip="{x:Static p:Strings.ActionMore}">
+          <local:LineIcon Data="{StaticResource IconMore}" />
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
               <MenuItem Header="{x:Static p:Strings.ActionRenameSession}" Click="OnRenameSessionClick" />

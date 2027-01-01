@@ -19,11 +19,13 @@ public sealed class LogEntry
         if (written.Location is { } location)
         {
             File = string.Create(CultureInfo.CurrentCulture, $"{Path.GetFileName(location.File)}:{location.Line}");
+            FilePath = string.Create(CultureInfo.CurrentCulture, $"{location.File}:{location.Line}");
             Open = new AsyncRelayCommand(() => open(location));
         }
         else
         {
             File = string.Empty;
+            FilePath = string.Empty;
             Open = new RelayCommand(static () => { }, static () => false);
         }
     }
@@ -42,6 +44,9 @@ public sealed class LogEntry
 
     /// <summary>File name and line number it points to, or an empty string.</summary>
     public string File { get; }
+
+    /// <summary>Full path and line number it points to, or an empty string.</summary>
+    public string FilePath { get; }
 
     /// <summary>Whether it points to a source file.</summary>
     public bool HasFile => File.Length > 0;

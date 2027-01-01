@@ -38,16 +38,6 @@
     </DataTemplate>
     <local:DiffLineTemplateSelector x:Key="DiffLines" Same="{StaticResource SameLine}" Expected="{StaticResource ExpectedLine}" Actual="{StaticResource ActualLine}" />
 
-    <DataTemplate x:Key="DetailsButton" x:DataType="p:UserAction">
-      <Button Command="{x:Bind Command}" ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneWay}" AutomationProperties.Name="{x:Bind Label, Mode=OneWay}"
-              CornerRadius="4" Padding="8,3" MinHeight="28" Margin="0,0,6,6">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <FontIcon Glyph="{x:Bind local:ViewFunctions.GetGlyph(Icon), Mode=OneWay}" FontSize="14" />
-          <TextBlock Text="{x:Bind Label, Mode=OneWay}" FontSize="13" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-    </DataTemplate>
-
     <!-- A test in the summary of a group. -->
     <DataTemplate x:Key="TestLink" x:DataType="tree:TestNode">
       <Button Tag="{x:Bind}" AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}" Click="OnTestLinkClick" Style="{StaticResource SubtleButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,6">
@@ -121,11 +111,11 @@
             </StackPanel>
           </StackPanel>
 
-          <local:WrapPanel Margin="0,0,0,-6">
-            <ContentControl Content="{x:Bind ViewModel.RunSelected}" ContentTemplate="{StaticResource DetailsButton}" IsTabStop="False" />
-            <ContentControl Content="{x:Bind ViewModel.OpenSource}" ContentTemplate="{StaticResource DetailsButton}" IsTabStop="False" />
-            <ContentControl Content="{x:Bind ViewModel.CopyDetails}" ContentTemplate="{StaticResource DetailsButton}" IsTabStop="False" />
-            <ContentControl Content="{x:Bind ViewModel.RunUntilFailure}" ContentTemplate="{StaticResource DetailsButton}" IsTabStop="False" />
+          <local:WrapPanel Margin="-7,0,0,-2">
+            <local:ActionButton Action="{x:Bind ViewModel.RunSelected}" Style="{StaticResource ToolButton}" Margin="0,0,2,2" />
+            <local:ActionButton Action="{x:Bind ViewModel.OpenSource}" Style="{StaticResource ToolButton}" Margin="0,0,2,2" />
+            <local:ActionButton Action="{x:Bind ViewModel.CopyDetails}" Style="{StaticResource ToolButton}" Margin="0,0,2,2" />
+            <local:ActionButton Action="{x:Bind ViewModel.RunUntilFailure}" Style="{StaticResource ToolButton}" Margin="0,0,2,2" />
           </local:WrapPanel>
 
           <!-- Failure, or reason of a skipped test. -->
@@ -194,7 +184,7 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="{x:Bind Text}" Style="{StaticResource CodeText}" VerticalAlignment="Center" />
-                      <HyperlinkButton Grid.Column="1" Content="{x:Bind File}" Command="{x:Bind Open}" Visibility="{x:Bind HasFile}" FontSize="12" Padding="8,2" />
+                      <HyperlinkButton Grid.Column="1" Content="{x:Bind File}" Command="{x:Bind Open}" ToolTipService.ToolTip="{x:Bind FilePath}" Visibility="{x:Bind HasFile}" FontSize="12" Padding="8,2" />
                     </Grid>
                   </DataTemplate>
                 </ItemsRepeater.ItemTemplate>

@@ -18,8 +18,9 @@ public sealed record CodeLine(int Number, string Text, bool IsHighlighted);
 /// <summary>A line of a stack trace.</summary>
 /// <param name="Text">The line, without its file.</param>
 /// <param name="File">File name and line number, or an empty string.</param>
+/// <param name="FilePath">Full path and line number, or an empty string.</param>
 /// <param name="Open">Opens the file in the editor.</param>
-public sealed record StackFrame(string Text, string File, IRelayCommand Open)
+public sealed record StackFrame(string Text, string File, string FilePath, IRelayCommand Open)
 {
     /// <summary>Whether the frame can be opened.</summary>
     public bool HasFile => File.Length > 0;
@@ -239,6 +240,11 @@ public sealed class DetailsViewModel : ObservableObject
         return location is null ? string.Empty : $"{Path.GetFileName(location.File)}:{location.Line}";
     }
 
+    private static string FormatPath(SourceLocation location)
+    {
+        return string.Create(CultureInfo.CurrentCulture, $"{location.File}:{location.Line}");
+    }
+
     private static string GetTestSummary(TestNode node)
     {
         var status = StatusText.Get(node.Status);
@@ -289,13 +295,13 @@ public sealed class DetailsViewModel : ObservableObject
     {
         if (line.Location is not { } location)
         {
-            return new StackFrame(line.Text, string.Empty, new RelayCommand(static () => { }, static () => false));
+            return new StackFrame(line.Text, string.Empty, string.Empty, new RelayCommand(static () => { }, static () => false));
         }
 
         // The file comes last, after a word such as "in".
         var text = line.Text[..line.Text.LastIndexOf(location.File, StringComparison.Ordinal)].TrimEnd();
         var word = text.LastIndexOf(' ');
 
-        return new StackFrame(word < 0 ? text : text[..word], FormatLocation(location), new AsyncRelayCommand(() => _open(location)));
+        return new StackFrame(word < 0 ? text : text[..word], FormatLocation(location), FormatPath(location), new AsyncRelayCommand(() => _open(location)));
     }
 }

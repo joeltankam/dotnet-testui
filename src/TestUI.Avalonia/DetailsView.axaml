@@ -8,10 +8,11 @@
 
   <UserControl.Resources>
     <DataTemplate x:Key="DetailsButton" DataType="p:UserAction">
-      <Button Command="{Binding Command}" CornerRadius="4" Padding="8,3" MinHeight="28" FontSize="13" Margin="0,0,6,6"
-              ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
+      <Button Command="{Binding Command}" Classes="subtle toolbar" Margin="0,0,2,2" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <local:LineIcon Data="{Binding Icon, Converter={x:Static local:Converters.Icon}}" Width="14" Height="14" />
+          <local:LineIcon Data="{Binding Icon, Converter={x:Static local:Converters.Icon}}"
+                          Classes.run="{Binding Icon, Converter={x:Static local:Converters.IsRunIcon}}"
+                          Classes.stop="{Binding Icon, Converter={x:Static local:Converters.IsStopIcon}}" />
           <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
@@ -78,7 +79,7 @@
             </StackPanel>
           </StackPanel>
 
-          <WrapPanel Margin="0,0,0,-6">
+          <WrapPanel Margin="-7,0,0,-2">
             <ContentControl Content="{Binding RunSelected}" ContentTemplate="{StaticResource DetailsButton}" />
             <ContentControl Content="{Binding OpenSource}" ContentTemplate="{StaticResource DetailsButton}" />
             <ContentControl Content="{Binding CopyDetails}" ContentTemplate="{StaticResource DetailsButton}" />
@@ -156,7 +157,7 @@
                   <DataTemplate DataType="p:StackFrame">
                     <Border Padding="16,1,8,1">
                       <DockPanel>
-                        <Button DockPanel.Dock="Right" Classes="subtle link" FontSize="12" Content="{Binding File}" Command="{Binding Open}" IsVisible="{Binding HasFile}" />
+                        <Button DockPanel.Dock="Right" Classes="subtle link" FontSize="12" Content="{Binding File}" Command="{Binding Open}" IsVisible="{Binding HasFile}" ToolTip.Tip="{Binding FilePath}" />
                         <SelectableTextBlock Text="{Binding Text}" Classes="code" VerticalAlignment="Center" />
                       </DockPanel>
                     </Border>
