@@ -14,7 +14,7 @@ Select a project, namespace or class to see its first failures and its slowest t
 | --- | --- |
 | Message | What the framework reported |
 | Difference | Expected and actual values, line by line. The part that differs is bold. JSON values are written on several lines first |
-| Source | The code around the line of the test that failed. If a helper failed, you see where the test called it |
+| Source | The code around the failing line or, when there is no stack trace, the test declaration. If a helper failed, you see where the test called it |
 | Stack trace | Frames whose file exists on your computer have a link. The frames without a file, such as those of the test framework, are hidden: **Show … hidden frames** brings them back |
 | Output | What the test wrote to the standard and error outputs |
 | Attachments | Files that the last run of the test attached, such as screenshots or logs. Click one to open it with its default application. On a project row, the files of the run that belong to no test, such as a TRX report |

@@ -1,54 +1,11 @@
 using System.ComponentModel;
 
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 using TestUI.Presentation;
 
 namespace TestUI.WinUI;
-
-/// <summary>A toolbar button for a <see cref="UserAction"/>.</summary>
-public sealed partial class ActionButton : AppBarButton
-{
-    /// <summary>Identifies <see cref="Action"/>.</summary>
-    public static readonly DependencyProperty ActionProperty = DependencyProperty.Register(
-        nameof(Action),
-        typeof(UserAction),
-        typeof(ActionButton),
-        new PropertyMetadata(null, (sender, change) => ((ActionButton)sender).OnActionChanged((UserAction?)change.OldValue, (UserAction?)change.NewValue)));
-
-    /// <summary>What the button does.</summary>
-    public UserAction? Action
-    {
-        get => (UserAction?)GetValue(ActionProperty);
-        set => SetValue(ActionProperty, value);
-    }
-
-    private void OnActionChanged(UserAction? before, UserAction? after)
-    {
-        before?.PropertyChanged -= OnPropertyChanged;
-        after?.PropertyChanged += OnPropertyChanged;
-        Command = after?.Command;
-        Update();
-    }
-
-    private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        Update();
-    }
-
-    private void Update()
-    {
-        if (Action is { } action)
-        {
-            Label = action.Label;
-            Icon = new FontIcon { Glyph = ViewFunctions.GetGlyph(action.Icon) };
-            ToolTipService.SetToolTip(this, action.ToolTip);
-            AutomationProperties.SetName(this, action.Label);
-        }
-    }
-}
 
 /// <summary>A menu item for a <see cref="UserAction"/>.</summary>
 public sealed partial class ActionMenuItem : MenuFlyoutItem

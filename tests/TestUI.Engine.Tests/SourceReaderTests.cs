@@ -61,6 +61,18 @@ internal sealed class SourceReaderTests
         Assert.That(snippet!.Lines[0], Is.EqualTo("line 1"));
     }
 
+    [TestCase(false, 2)]
+    [TestCase(true, 5)]
+    public async Task ReadSnippetAsync_ShouldHighlightTheDeclarationOnly_WhenUsingTheTestLocation(bool hasFrame, int expectedLine)
+    {
+        await File.WriteAllLinesAsync(_file, ["[Test]", "public void Area(", "    int radius)", "{", "    Assert.Fail();", "}"]);
+        var stack = hasFrame ? SourceReader.ReadStackTrace($"at Circle.Area() in {_file}:line 5") : [];
+
+        var snippet = await SourceReader.ReadSnippetAsync(_test with { Location = new SourceLocation(_file, 4) }, stack, CancellationToken.None);
+
+        Assert.That(snippet!.Location.Line, Is.EqualTo(expectedLine));
+    }
+
     [Test]
     public async Task ReadSnippetAsync_ShouldReturnNothing_WhenTheFileIsShorterThanDuringTheBuild()
     {

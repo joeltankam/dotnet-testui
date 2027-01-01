@@ -73,10 +73,36 @@ internal static partial class SourceReader
             return null;
         }
 
+        if (located.Count == 0 && test.MethodName.Length > 0 && lines[location.Line - 1].Trim() == "{")
+        {
+            location = location with { Line = FindDeclaration(lines, location.Line, test.MethodName) };
+        }
+
         var first = Math.Max(1, location.Line - LinesBefore);
         var last = Math.Min(lines.Length, location.Line + LinesAfter);
 
         return new SourceSnippet(location, first, RemoveIndentation(lines[(first - 1)..last]));
+    }
+
+    private static int FindDeclaration(string[] lines, int braceLine, string methodName)
+    {
+        for (var index = braceLine - 2; index >= Math.Max(0, braceLine - 1 - LinesBefore); index--)
+        {
+            var text = lines[index].AsSpan().Trim();
+            if (text.ContainsAny(';', '{', '}'))
+            {
+                break;
+            }
+
+            var name = text.LastIndexOf(methodName, StringComparison.Ordinal);
+            if (name > 0 && char.IsWhiteSpace(text[name - 1]) &&
+                text[(name + methodName.Length)..].TrimStart().StartsWith("(", StringComparison.Ordinal))
+            {
+                return index + 1;
+            }
+        }
+
+        return braceLine;
     }
 
     private static string[] RemoveIndentation(string[] lines)
