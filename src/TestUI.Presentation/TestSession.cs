@@ -33,6 +33,9 @@ public sealed class TestSession : ObservableObject
         internal set => SetProperty(ref field, value);
     }
 
+    /// <summary>Whether the session shows the results of a file, which cannot run.</summary>
+    public bool IsReadOnly { get; internal init; }
+
     internal SessionId Id { get; } = SessionId.New();
 
     /// <summary>The last result of each test that the session ran.</summary>

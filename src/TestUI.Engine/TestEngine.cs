@@ -103,6 +103,10 @@ public sealed class TestEngine : IEngineConnection
             case CancelWorkspaceActivity:
                 await _workspace.CancelActivityAsync().ConfigureAwait(false);
                 break;
+            case ImportResults import:
+                var importing = GetSession(import.Session);
+                _workspace.Enqueue(token => ImportAsync(Path.GetFullPath(import.Path), importing.Session, token));
+                break;
             case StartRun start:
                 var started = GetSession(start.Session);
                 _workspace.Enqueue(token => RunAsync(started, new RunRequest(start.Selection, ApplyFilters: false, start.UntilFailure), token));
@@ -141,6 +145,24 @@ public sealed class TestEngine : IEngineConnection
         {
             await RunAsync(entry, new RunRequest(selection, ApplyFilters: true, UntilFailure: false), cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private async Task ImportAsync(string path, Session session, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ImportedModule> modules;
+
+        try
+        {
+            modules = await TrxReader.ReadAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            await _events.WriteAsync(LogSeverity.Error, Path.GetFileName(path), exception.Message, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await _workspace.AddResultsAsync(path, [.. modules.Select(imported => (imported.Module, (IReadOnlyList<TestDescriptor>)[.. imported.Results.Select(result => result.Test)]))], cancellationToken).ConfigureAwait(false);
+        await session.ImportAsync([.. modules.SelectMany(imported => imported.Results)], cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunAsync(SessionEntry entry, RunRequest request, CancellationToken cancellationToken)

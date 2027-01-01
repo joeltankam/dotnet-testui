@@ -16,7 +16,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private const int MaxEventsPerUpdate = 64;
 
     private static readonly Uri _repository = new("https://github.com/joeltankam/dotnet-testui");
-    private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".slnf", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe"];
+    private static readonly string[] _supportedExtensions = [".sln", ".slnx", ".slnf", ".csproj", ".fsproj", ".vbproj", ".dll", ".exe", ".trx"];
 
     private readonly IEngineConnection _engine;
     private readonly IUserInterface _userInterface;
@@ -368,7 +368,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>Whether the current session can run. Another session may be running.</summary>
-    private bool IsIdle => !_session.IsRunning && _activity is WorkspaceActivity.Idle;
+    private bool IsIdle => !_session.IsRunning && !_session.IsReadOnly && _activity is WorkspaceActivity.Idle;
 
     /// <summary>Whether the sources can change: no session runs and nothing loads or builds.</summary>
     private bool IsWorkspaceIdle => _runningSessions == 0 && _activity is WorkspaceActivity.Idle;
@@ -376,6 +376,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Opens and runs tests as <c>dotnet test</c> would.</summary>
     public Task LaunchAsync(string workingDirectory, IReadOnlyList<string> arguments)
     {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        // dotnet test does not read results files, so a command line made only of them opens them.
+        if (arguments.Count > 0 && arguments.All(IsResultsFile))
+        {
+            return OpenFilesAsync([.. arguments.Select(argument => Path.GetFullPath(argument, workingDirectory))]);
+        }
+
         return SendAsync(new Launch(_session.Id, workingDirectory, arguments));
     }
 
@@ -395,9 +403,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                 string.Format(CultureInfo.CurrentCulture, Strings.UnsupportedFile, string.Join(", ", _supportedExtensions))));
         }
 
-        if (supported.Count > 0)
+        foreach (var path in supported.Where(IsResultsFile))
         {
-            await SendAsync(new OpenSources(supported)).ConfigureAwait(true);
+            await ImportResultsAsync(Path.GetFullPath(path)).ConfigureAwait(true);
+        }
+
+        var sources = supported.Where(path => !IsResultsFile(path)).ToList();
+
+        if (sources.Count > 0)
+        {
+            await SendAsync(new OpenSources(sources)).ConfigureAwait(true);
         }
     }
 
@@ -645,6 +660,28 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             NotifyActivity();
             await SendAsync(new StopRun(session.Id, force)).ConfigureAwait(true);
         }
+    }
+
+    private static bool IsResultsFile(string path)
+    {
+        return Path.GetExtension(path).Equals(".trx", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Shows a results file in a new session, which replaces the current one when it has nothing to lose.</summary>
+    private Task ImportResultsAsync(string path)
+    {
+        var session = new TestSession(Path.GetFileNameWithoutExtension(path), OpenFileAsync) { IsReadOnly = true };
+        var replaced = Sessions.Count == 1 && !_session.HasRun && !_session.IsReadOnly && _session.Results.Count == 0 ? _session : null;
+        Sessions.Add(session);
+        SelectedSession = session;
+
+        if (replaced is not null)
+        {
+            Sessions.Remove(replaced);
+            _ = SendAsync(new CloseSession(replaced.Id));
+        }
+
+        return SendAsync(new ImportResults(session.Id, path));
     }
 
     private TestSession CreateSession()

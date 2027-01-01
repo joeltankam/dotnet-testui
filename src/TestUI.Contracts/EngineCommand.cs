@@ -15,6 +15,7 @@ namespace TestUI.Contracts;
 [JsonDerivedType(typeof(StopRun), "stopRun")]
 [JsonDerivedType(typeof(CloseSession), "closeSession")]
 [JsonDerivedType(typeof(LoadTestDetails), "loadTestDetails")]
+[JsonDerivedType(typeof(ImportResults), "importResults")]
 public abstract record EngineCommand;
 
 /// <summary>Opens and runs tests as <c>dotnet test</c> would with the same arguments.</summary>
@@ -57,3 +58,8 @@ public sealed record CloseSession(SessionId Session) : EngineCommand;
 
 /// <summary>Requests the result of one test, answered by <see cref="TestDetailsLoaded"/>.</summary>
 public sealed record LoadTestDetails(SessionId Session, TestKey Test) : EngineCommand;
+
+/// <summary>Shows the results of a test results file (<c>.trx</c>) in a session, which cannot run them.</summary>
+/// <param name="Session">Session that receives the results.</param>
+/// <param name="Path">Full path of the file.</param>
+public sealed record ImportResults(SessionId Session, string Path) : EngineCommand;

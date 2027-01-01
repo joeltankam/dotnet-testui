@@ -19,6 +19,7 @@ internal sealed class Workspace : IAsyncDisposable
     private readonly CancellationToken _shutdown;
     private readonly Dictionary<string, TestOptions> _sources = new(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ModuleKey, ModuleEntry> _modules = [];
+    private readonly HashSet<string> _resultFiles = new(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
     private readonly Task _loop;
     private CancellationTokenSource _activity = new();
     private WorkspaceActivity _currentActivity;
@@ -70,9 +71,28 @@ internal sealed class Workspace : IAsyncDisposable
         await DiscoverAsync(modules, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Shows the tests of a results file. They only exist in the file, so they are never built, refreshed or run.</summary>
+    public async Task AddResultsAsync(string path, IReadOnlyList<(TestModule Module, IReadOnlyList<TestDescriptor> Tests)> modules, CancellationToken cancellationToken)
+    {
+        _resultFiles.Add(path);
+
+        foreach (var (module, tests) in modules)
+        {
+            _modules[module.Key] = new ModuleEntry(path, module) { State = ModuleState.Ready, Tests = tests };
+        }
+
+        await PublishAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (var (module, tests) in modules)
+        {
+            await _events.PublishAsync(new TestsDiscovered(module.Key, tests), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     public async Task CloseAsync(CancellationToken cancellationToken)
     {
         _sources.Clear();
+        _resultFiles.Clear();
         _modules.Clear();
         await PublishAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -102,7 +122,7 @@ internal sealed class Workspace : IAsyncDisposable
             var key = entry.Module.Key;
             var isWhole = selection.IsAll || whole.Contains(key);
 
-            if (!isWhole && !tests.Contains(key))
+            if ((!isWhole && !tests.Contains(key)) || !_sources.TryGetValue(entry.Source, out var options))
             {
                 continue;
             }
@@ -128,14 +148,14 @@ internal sealed class Workspace : IAsyncDisposable
 
             if (isWhole)
             {
-                work.Add(new ModuleWork(entry.Module, _sources[entry.Source], entry.Tests, IsWholeModule: true));
+                work.Add(new ModuleWork(entry.Module, options, entry.Tests, IsWholeModule: true));
                 continue;
             }
 
             // A test can be missing here when it was first seen in a run. Its id is enough to run it.
             var known = entry.Tests.ToDictionary(test => test.Key);
             var selected = tests[key].Distinct().Select(test => known.GetValueOrDefault(test) ?? new TestDescriptor(test, test.Uid));
-            work.Add(new ModuleWork(entry.Module, _sources[entry.Source], [.. selected], IsWholeModule: false));
+            work.Add(new ModuleWork(entry.Module, options, [.. selected], IsWholeModule: false));
         }
 
         if (isChanged)
@@ -332,7 +352,7 @@ internal sealed class Workspace : IAsyncDisposable
     {
         var modules = _modules.Values.Select(entry => new ModuleSnapshot(entry.Module, entry.State, entry.Message, entry.IsOutOfDate)).ToList();
 
-        return _events.PublishAsync(new WorkspaceChanged([.. _sources.Keys], modules, _currentActivity), cancellationToken);
+        return _events.PublishAsync(new WorkspaceChanged([.. _sources.Keys, .. _resultFiles], modules, _currentActivity), cancellationToken);
     }
 
     private sealed class ModuleEntry(string source, TestModule module)

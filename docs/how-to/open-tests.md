@@ -38,8 +38,17 @@ You can open several files. Their tests share one tree. **File > Close all** sta
 | Solution filter: `.slnf` | Only the test projects included in the filter |
 | Project: `.csproj`, `.fsproj`, `.vbproj` | Its tests, once per target framework |
 | Built test assembly: `.dll`, `.exe` | Its tests. The project is not needed |
+| Test results: `.trx` | The results of an earlier run, in a session of their own |
 
 A file opened from the window shows the tests of its **last build**. If there is none, the project says *Not built*: press **Ctrl+B** to build it. When a source file of the project is newer than its assembly, the project says *Changed since the last build*.
+
+## Results of an earlier run
+
+A `.trx` file, written by `dotnet test --logger trx` or `--report-trx`, opens in a new session named after the file. It shows each test with its outcome, duration, message, stack trace and output, as they were when the file was written.
+
+The session is read-only: its tests cannot run, because they only exist in the file. Open the project or the solution to run them again.
+
+`dotnet testui results.trx` opens the file the same way.
 
 ## One window per repository
 

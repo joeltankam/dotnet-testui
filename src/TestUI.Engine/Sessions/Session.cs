@@ -44,6 +44,12 @@ internal sealed class Session : IAsyncDisposable
         return _mailbox.Writer.WriteAsync(plan, cancellationToken);
     }
 
+    /// <summary>Adds results that were not produced by a run, such as those of a results file.</summary>
+    public ValueTask ImportAsync(IReadOnlyList<TestDetails> results, CancellationToken cancellationToken)
+    {
+        return _mailbox.Writer.WriteAsync(new Imported(results), cancellationToken);
+    }
+
     public ValueTask LoadDetailsAsync(TestKey test, CancellationToken cancellationToken)
     {
         return _mailbox.Writer.WriteAsync(new DetailsRequest(test), cancellationToken);
@@ -158,6 +164,14 @@ internal sealed class Session : IAsyncDisposable
                 break;
             case RunEnded:
                 await EndRunAsync().ConfigureAwait(false);
+                break;
+            case Imported imported:
+                foreach (var result in imported.Results)
+                {
+                    await _results.SetAsync(result, _closing.Token).ConfigureAwait(false);
+                    SetStatus(result.Test, result.Status, result.Duration);
+                }
+
                 break;
             case DetailsRequest request:
                 if (await _results.GetAsync(request.Test, _closing.Token).ConfigureAwait(false) is { } details)
@@ -352,6 +366,8 @@ internal sealed class Session : IAsyncDisposable
     }
 
     private sealed record DetailsRequest(TestKey Test);
+
+    private sealed record Imported(IReadOnlyList<TestDetails> Results);
 
     private sealed record ModuleEnded(TestModule Module, string? Error);
 

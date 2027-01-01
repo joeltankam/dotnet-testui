@@ -56,6 +56,19 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task OpenFilesAsync_ShouldShowAResultsFileInASessionThatCannotRun()
+    {
+        var path = Path.GetFullPath("run.trx");
+
+        await _viewModel.OpenFilesAsync([path]);
+
+        var import = _engine.Commands.OfType<ImportResults>().Single();
+        Assert.That((_viewModel.SelectedSession.Name, _viewModel.SelectedSession.IsReadOnly), Is.EqualTo(("run", true)));
+        Assert.That((import.Session, import.Path), Is.EqualTo((_viewModel.SelectedSession.Id, path)));
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(1));
+        Assert.That(_viewModel.RunAll.Command.CanExecute(null), Is.False);
+    }
+    [Test]
     public async Task Commands_ShouldBeAvailable_OnlyWhenTheyMakeSense()
     {
         Assert.That(GetAvailable(), Is.Empty);
