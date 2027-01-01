@@ -19,12 +19,6 @@ internal static class Converters
     /// <summary>Gets the drawing of an icon.</summary>
     public static readonly IValueConverter Icon = new FuncValueConverter<ActionIcon, Geometry?>(icon => GetDrawing(icon.ToString()));
 
-    /// <summary>Whether an action should use the success color.</summary>
-    public static readonly IValueConverter IsRunIcon = new FuncValueConverter<ActionIcon, bool>(icon => icon is ActionIcon.Run or ActionIcon.RunAll);
-
-    /// <summary>Whether an action should use the critical color.</summary>
-    public static readonly IValueConverter IsStopIcon = new FuncValueConverter<ActionIcon, bool>(icon => icon is ActionIcon.Stop or ActionIcon.ForceStop);
-
     /// <summary>Gets the drawing of a log entry.</summary>
     public static readonly IValueConverter SeverityIcon = new FuncValueConverter<LogSeverity, Geometry?>(severity => GetDrawing(severity switch
     {

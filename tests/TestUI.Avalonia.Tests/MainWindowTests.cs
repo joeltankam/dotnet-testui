@@ -68,19 +68,15 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
-    public async Task Toolbar_ShouldShowOnlyIcons_WhenTheWindowIsNarrow()
+    public async Task Toolbar_ShouldKeepIconsAlignedAndCentered_WhenTheWindowResizes()
     {
         await ShowRunAsync();
-        Assert.That(GetToolbarLabels(), Does.Contain("Run all"));
+        AssertToolbarLayout();
 
         _window.Width = 480;
         await WaitUntilAsync(() => _window.ClientSize.Width == 480);
         Dispatcher.UIThread.RunJobs();
-        Assert.That(GetToolbarLabels(), Does.Not.Contain("Run all"));
-
-        Assert.That(GetToolbarLabels(), Does.Not.Contain("Open"));
-        Assert.That(Find<Button>("MoreActions").IsVisible, Is.True);
-        Assert.That(Find<StackPanel>("OverflowActions").IsVisible, Is.False);
+        AssertToolbarLayout();
         SaveScreenshot("avalonia-compact");
     }
 
@@ -96,6 +92,7 @@ internal sealed class MainWindowTests
         _window.Width = 1180;
         await WaitUntilAsync(() => Grid.GetRow(Find<StackPanel>("Toolbar")) == 0);
         Assert.That(Find<Button>("MoreActions").IsVisible, Is.False);
+        AssertToolbarLayout();
     }
 
     [AvaloniaTest]
@@ -190,9 +187,18 @@ internal sealed class MainWindowTests
         await WaitUntilAsync(() => _viewModel.Details.HasMessage);
     }
 
-    private List<string?> GetToolbarLabels()
+    private void AssertToolbarLayout()
     {
-        return [.. Find<StackPanel>("Toolbar").GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)];
+        var toolbar = Find<StackPanel>("Toolbar");
+        var buttons = toolbar.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible).ToArray();
+
+        Assert.That(toolbar.Bounds.Center.X, Is.EqualTo(Find<Grid>("Header").Bounds.Width / 2).Within(1));
+        Assert.That(buttons, Has.Length.EqualTo(9));
+        Assert.That(buttons.Select(button => button.Bounds.Size), Is.All.EqualTo(buttons[0].Bounds.Size));
+        Assert.That(buttons.Select(button => button.TranslatePoint(new Rect(button.Bounds.Size).Center, toolbar)!.Value.Y),
+            Is.All.EqualTo(toolbar.Bounds.Height / 2).Within(1));
+        Assert.That(buttons.Select(button => button.Command), Does.Not.Contain(_viewModel.Open.Command));
+        Assert.That(toolbar.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible), Is.False);
     }
 
     private void SaveScreenshot(string name)

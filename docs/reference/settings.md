@@ -1,6 +1,6 @@
 # Settings
 
-Open them with **Ctrl+,** or the button at the end of the toolbar.
+Open them with **Ctrl+,** or the gear button at the right of the menu row.
 
 ![The settings page](../images/settings-dark.png)
 
