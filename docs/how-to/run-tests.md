@@ -41,9 +41,11 @@ A session keeps its own results. Use sessions to compare two runs, or to run a s
 - **Rename session**, in the **…** menu next to the list, gives the session a name. Press Enter to keep it.
 - **Close session**, or Ctrl+W, stops its run and removes it. TestUI always keeps one session.
 
-**Stop** stops the shown session. A spinner in the list marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
+**Stop** stops the shown session. A progress indicator next to their name marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
 
 ### Save and share a session
+
+Sessions last as long as the window: TestUI does not save them by itself. Save the ones you want to keep.
 
 **Save session…**, in the **Test** menu or the **…** menu next to the list, writes the shown session to a `.testuisession` file: its name, its options, the opened sources and the results with their messages and output.
 
@@ -62,6 +64,7 @@ The **Test** menu sets how the shown session runs. Each session keeps its own ch
 | **Before a run** | **Use the last build**, or **Build first** to build the projects of the tests before each run |
 
 A failed build stops the run; its errors are in the log.
+
 ## Stop a run
 
 Press **Stop**, or Ctrl+. (Ctrl and the period key).
