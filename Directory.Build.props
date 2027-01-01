@@ -26,8 +26,8 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Metadata">
-    <VersionPrefix>0.0.1</VersionPrefix>
-    <VersionSuffix Condition="'$(VersionSuffix)' == '' AND '$(CI)' != 'true'">pre</VersionSuffix>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix Condition="'$(VersionSuffix)' == '' AND '$(Version)' == ''">pre</VersionSuffix>
     <Authors>joel.tankam</Authors>
     <Company>Joel Tankam</Company>
     <Copyright>Copyright (c) $(Company)</Copyright>

@@ -13,7 +13,9 @@ on:
     inputs:
       version:
         description: Version of the packages. Nothing is published.
-        default: 0.0.0-dryrun
+        required: true
+        type: string
+        default: 1.0.0
 
 permissions:
   contents: read
@@ -49,7 +51,9 @@ jobs:
           VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
         run: |
           version="${VERSION#v}"
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          number='(0|[1-9][0-9]*)'
+          label="($number|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+          if ! [[ "$version" =~ ^$number\.$number\.$number(-$label(\.$label)*)?$ ]]; then
             echo "::error::$version is not a semantic version."
             exit 1
           fi
@@ -59,13 +63,13 @@ jobs:
       - name: Test
         run: dotnet test -c Release
 
-      - name: Pack
+      - name: Pack and verify the tool and all runtime packages
         run: dotnet run eng/pack.cs -- --version ${{ steps.version.outputs.version }}
 
       - uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: artifacts/package/release/*.nupkg
+          path: artifacts/package/release/*.${{ steps.version.outputs.version }}.nupkg
           if-no-files-found: error
 
   try:
@@ -133,6 +137,7 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: packages/*.nupkg
+          create-storage-record: false
 
       # Exchanges the identity of this job for an API key that is valid for one hour.
       - name: Log in to NuGet.org
@@ -147,7 +152,12 @@ jobs:
         run: |
           # The main package refers to the others, so it comes last.
           main="packages/dotnet-testui.$VERSION.nupkg"
-          for package in $(ls packages/*.nupkg | grep -vxF "$main") "$main"; do
+          runtimes=(packages/dotnet-testui.*-*."$VERSION".nupkg)
+          if [[ ! -f "$main" || ${#runtimes[@]} -ne 6 ]]; then
+            echo "::error::Expected the main package and all six runtime packages."
+            exit 1
+          fi
+          for package in "${runtimes[@]}" "$main"; do
             dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           done
 
@@ -171,4 +181,10 @@ jobs:
           VERSION: ${{ needs.pack.outputs.version }}
           IS_PRERELEASE: ${{ needs.pack.outputs.is-prerelease }}
         run: |
-          gh release create "$GITHUB_REF_NAME" packages/*.nupkg --title "TestUI $VERSION" --generate-notes --verify-tag --prerelease="$IS_PRERELEASE"
+          notes="Explore and run .NET tests on Windows, macOS and Linux with the .NET 10 SDK.
+
+          Install: \`dotnet tool install -g dotnet-testui --version $VERSION\`
+
+          [Get started](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/tutorials/get-started.md) | [NuGet](https://www.nuget.org/packages/dotnet-testui/$VERSION)"
+          gh release create "$GITHUB_REF_NAME" packages/*."$VERSION".nupkg --title "TestUI $VERSION" \
+            --notes "$notes" --generate-notes --verify-tag --prerelease="$IS_PRERELEASE"
