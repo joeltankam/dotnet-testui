@@ -35,6 +35,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _isStopping;
     private bool _isLogVisible;
     private bool _isSettingsOpen;
+    private bool _showLabels = true;
     private int _errorCount;
     private int _runTotal;
     private string _backend = string.Empty;
@@ -310,6 +311,13 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     {
         get => _isLogVisible;
         set => SetProperty(ref _isLogVisible, value);
+    }
+
+    /// <summary>Whether the toolbar has room for labels next to its icons.</summary>
+    public bool ShowLabels
+    {
+        get => _showLabels;
+        set => SetProperty(ref _showLabels, value);
     }
 
     private bool IsIdle => !_isRunning && _activity is WorkspaceActivity.Idle;

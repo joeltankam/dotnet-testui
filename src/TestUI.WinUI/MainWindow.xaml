@@ -16,42 +16,11 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <TitleBar x:Name="AppTitleBar" Title="TestUI" Subtitle="{x:Bind ViewModel.SourceTitle, Mode=OneWay}" IsBackButtonVisible="{x:Bind ViewModel.IsSettingsOpen, Mode=OneWay}" BackRequested="OnBackRequested">
+    <TitleBar x:Name="AppTitleBar" Subtitle="{x:Bind ViewModel.SourceTitle, Mode=OneWay}" IsBackButtonVisible="{x:Bind ViewModel.IsSettingsOpen, Mode=OneWay}" BackRequested="OnBackRequested">
       <TitleBar.LeftHeader>
-        <Image Source="ms-appx:///Assets/icon.png" Width="16" Height="16" Margin="12,0,0,0" />
-      </TitleBar.LeftHeader>
-    </TitleBar>
-
-    <Grid Grid.Row="1" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
-
-      <Grid x:Name="Header" Margin="8,0,8,4" SizeChanged="OnHeaderSizeChanged">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.Resources>
-          <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="28" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="4" />
-          </Style>
-          <DataTemplate x:Key="ToolAction" x:DataType="p:UserAction">
-            <Button Style="{StaticResource ToolButton}" Command="{x:Bind Command}" AutomationProperties.Name="{x:Bind Label, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneWay}">
-              <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(Icon), Mode=OneWay}" />
-            </Button>
-          </DataTemplate>
-        </Grid.Resources>
-        <MenuBar x:Name="Menu" HorizontalAlignment="Left" VerticalAlignment="Center" SizeChanged="OnHeaderSizeChanged">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Image Source="ms-appx:///Assets/icon.png" Width="18" Height="18" Margin="12,0,4,0" />
+          <MenuBar x:Name="Menu" VerticalAlignment="Center" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
             <MenuBarItem Title="{x:Bind p:Strings.MenuFile}">
               <local:ActionMenuItem Action="{x:Bind ViewModel.Open}" />
               <MenuFlyoutSubItem x:Name="RecentMenu" Text="{x:Bind p:Strings.MenuRecentFiles}" />
@@ -93,27 +62,99 @@
               <MenuFlyoutSeparator />
               <local:ActionMenuItem Action="{x:Bind ViewModel.About}" />
             </MenuBarItem>
-        </MenuBar>
-        <StackPanel x:Name="Toolbar" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2" SizeChanged="OnHeaderSizeChanged">
-          <ContentPresenter Content="{x:Bind ViewModel.Build}" ContentTemplate="{StaticResource ToolAction}" />
-          <ContentPresenter Content="{x:Bind ViewModel.Refresh}" ContentTemplate="{StaticResource ToolAction}" />
-          <Rectangle Width="1" Height="14" Margin="5,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-          <ContentPresenter Content="{x:Bind ViewModel.RunAll}" ContentTemplate="{StaticResource ToolAction}" />
-          <ContentPresenter Content="{x:Bind ViewModel.RunSelected}" ContentTemplate="{StaticResource ToolAction}" />
-          <ContentPresenter Content="{x:Bind ViewModel.RunFailed}" ContentTemplate="{StaticResource ToolAction}" />
-          <ContentPresenter Content="{x:Bind ViewModel.Repeat}" ContentTemplate="{StaticResource ToolAction}" />
-          <ContentPresenter Content="{x:Bind ViewModel.Stop}" ContentTemplate="{StaticResource ToolAction}" />
-          <Rectangle Width="1" Height="14" Margin="5,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-          <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="{x:Bind p:Strings.ActionGroupBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionGroupBy}">
-            <FontIcon Glyph="&#xF168;" FontSize="15" />
-            <Button.Flyout><MenuFlyout x:Name="GroupFlyout" Placement="Bottom" /></Button.Flyout>
-          </Button>
-          <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="{x:Bind p:Strings.ActionSortBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionSortBy}">
-            <FontIcon Glyph="&#xE8CB;" FontSize="15" />
-            <Button.Flyout><MenuFlyout x:Name="SortFlyout" Placement="Bottom" /></Button.Flyout>
-          </Button>
+          </MenuBar>
         </StackPanel>
-        <ContentPresenter HorizontalAlignment="Right" VerticalAlignment="Center" Content="{x:Bind ViewModel.OpenSettings}" ContentTemplate="{StaticResource ToolAction}" />
+      </TitleBar.LeftHeader>
+    </TitleBar>
+
+    <Grid Grid.Row="1" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <Grid Margin="8,0,8,4" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.Resources>
+          <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+            <Setter Property="MinWidth" Value="32" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="4" />
+          </Style>
+        </Grid.Resources>
+        <StackPanel x:Name="ToolbarSpace" Orientation="Horizontal" SizeChanged="OnToolbarSizeChanged">
+          <StackPanel x:Name="Toolbar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="2" SizeChanged="OnToolbarSizeChanged">
+            <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Build.Command}" AutomationProperties.Name="{x:Bind ViewModel.Build.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.Build.ToolTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.Build.Icon)}" />
+                <TextBlock Text="{x:Bind ViewModel.Build.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Refresh.Command}" AutomationProperties.Name="{x:Bind ViewModel.Refresh.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.Refresh.ToolTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.Refresh.Icon)}" />
+                <TextBlock Text="{x:Bind ViewModel.Refresh.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Rectangle Width="1" Height="14" Margin="5,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Button x:Name="RunAllButton" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.RunAll.Command}" AutomationProperties.Name="{x:Bind ViewModel.RunAll.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.RunAll.ToolTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.RunAll.Icon)}" Style="{x:Bind local:ViewFunctions.GetActionStyle(ViewModel.RunAll.Icon, RunAllButton.IsEnabled), Mode=OneWay}" />
+                <TextBlock Text="{x:Bind ViewModel.RunAll.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="RunSelectedButton" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.RunSelected.Command}" AutomationProperties.Name="{x:Bind ViewModel.RunSelected.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.RunSelected.ToolTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.RunSelected.Icon)}" Style="{x:Bind local:ViewFunctions.GetActionStyle(ViewModel.RunSelected.Icon, RunSelectedButton.IsEnabled), Mode=OneWay}" />
+                <TextBlock Text="{x:Bind ViewModel.RunSelected.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.RunFailed.Command}" AutomationProperties.Name="{x:Bind ViewModel.RunFailed.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.RunFailed.ToolTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.RunFailed.Icon)}" />
+                <TextBlock Text="{x:Bind ViewModel.RunFailed.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Repeat.Command}" AutomationProperties.Name="{x:Bind ViewModel.Repeat.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.Repeat.ToolTip}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.Repeat.Icon)}" />
+                <TextBlock Text="{x:Bind ViewModel.Repeat.Label}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="StopButton" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Stop.Command}" AutomationProperties.Name="{x:Bind ViewModel.Stop.Label, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Stop.ToolTip, Mode=OneWay}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.Stop.Icon), Mode=OneWay}" Style="{x:Bind local:ViewFunctions.GetActionStyle(ViewModel.Stop.Icon, StopButton.IsEnabled), Mode=OneWay}" />
+                <TextBlock Text="{x:Bind ViewModel.Stop.Label, Mode=OneWay}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+            </Button>
+            <Rectangle Width="1" Height="14" Margin="5,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="{x:Bind p:Strings.ActionGroupBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionGroupBy}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon Glyph="&#xF168;" FontSize="15" />
+                <TextBlock Text="{x:Bind p:Strings.ActionGroupBy}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+              <Button.Flyout><MenuFlyout x:Name="GroupFlyout" Placement="Bottom" /></Button.Flyout>
+            </Button>
+            <Button Style="{StaticResource ToolButton}" AutomationProperties.Name="{x:Bind p:Strings.ActionSortBy}" ToolTipService.ToolTip="{x:Bind p:Strings.ActionSortBy}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon Glyph="&#xE8CB;" FontSize="15" />
+                <TextBlock Text="{x:Bind p:Strings.ActionSortBy}" VerticalAlignment="Center" Visibility="{x:Bind ViewModel.ShowLabels, Mode=OneWay}" />
+              </StackPanel>
+              <Button.Flyout><MenuFlyout x:Name="SortFlyout" Placement="Bottom" /></Button.Flyout>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+        <Button Grid.Column="1" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.OpenSettings.Command}" AutomationProperties.Name="{x:Bind ViewModel.OpenSettings.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.OpenSettings.ToolTip}">
+          <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.OpenSettings.Icon)}" />
+        </Button>
       </Grid>
 
       <Grid Grid.Row="1" Margin="12,0,12,8" Height="4" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsEmpty), Mode=OneWay}">

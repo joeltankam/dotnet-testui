@@ -57,6 +57,21 @@ internal static class ViewFunctions
         return value ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    public static Style? GetActionStyle(ActionIcon icon, bool enabled)
+    {
+        if (!enabled)
+        {
+            return null;
+        }
+
+        return icon switch
+        {
+            ActionIcon.Run or ActionIcon.RunAll => (Style)Application.Current.Resources["StatusPassed"],
+            ActionIcon.Stop or ActionIcon.ForceStop => (Style)Application.Current.Resources["StatusFailed"],
+            _ => null,
+        };
+    }
+
     public static Style GetSeverityStyle(LogSeverity severity)
     {
         return (Style)Application.Current.Resources[$"Log{severity}"];

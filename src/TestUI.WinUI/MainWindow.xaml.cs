@@ -27,6 +27,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
     private readonly AppHost _host;
     private bool _isClosing;
+    private double _labeledWidth;
 
     public MainWindow(LaunchRequest request)
     {
@@ -285,10 +286,14 @@ internal sealed partial class MainWindow : Window, IUserInterface
         Stack(e.NewSize.Width < StackedWidth);
     }
 
-    private void OnHeaderSizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnToolbarSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var sideSpace = (Header.ActualWidth - Toolbar.ActualWidth) / 2;
-        Grid.SetRow(Toolbar, sideSpace >= Menu.ActualWidth + 8 ? 0 : 1);
+        if (ReferenceEquals(sender, Toolbar) && ViewModel.ShowLabels)
+        {
+            _labeledWidth = e.NewSize.Width;
+        }
+
+        ViewModel.ShowLabels = _labeledWidth <= ToolbarSpace.ActualWidth;
     }
 
     /// <summary>Puts the details below the tree when the window is narrow.</summary>
