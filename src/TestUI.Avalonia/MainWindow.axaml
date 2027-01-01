@@ -14,6 +14,13 @@
   <Window.Resources>
     <DataTemplate x:Key="ToolbarIcon" DataType="p:UserAction">
       <Button Command="{Binding Command}" Classes="subtle toolbar" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
+        <local:LineIcon Data="{Binding Icon, Converter={x:Static local:Converters.Icon}}"
+                        Classes.run="{Binding Icon, Converter={x:Static local:Converters.IsRunIcon}}"
+                        Classes.stop="{Binding Icon, Converter={x:Static local:Converters.IsStopIcon}}" />
+      </Button>
+    </DataTemplate>
+    <DataTemplate x:Key="ToolbarPrimary" DataType="p:UserAction">
+      <Button Command="{Binding Command}" Classes="subtle toolbar" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Label}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <local:LineIcon Data="{Binding Icon, Converter={x:Static local:Converters.Icon}}"
                           Classes.run="{Binding Icon, Converter={x:Static local:Converters.IsRunIcon}}"
@@ -53,25 +60,19 @@
             <TextBlock Text="⋯" FontSize="18" VerticalAlignment="Center" />
           </Button>
           <Rectangle Classes="separator" />
-          <ContentControl Content="{Binding RunAll}" ContentTemplate="{StaticResource ToolbarIcon}" />
+          <ContentControl Content="{Binding RunAll}" ContentTemplate="{StaticResource ToolbarPrimary}" />
           <ContentControl Content="{Binding RunSelected}" ContentTemplate="{StaticResource ToolbarIcon}" />
-          <ContentControl Content="{Binding RunFailed}" ContentTemplate="{StaticResource ToolbarIcon}" IsVisible="{Binding #OverflowActions.IsVisible}" />
+          <ContentControl Content="{Binding RunFailed}" ContentTemplate="{StaticResource ToolbarPrimary}" IsVisible="{Binding #OverflowActions.IsVisible}" />
           <ContentControl Content="{Binding Repeat}" ContentTemplate="{StaticResource ToolbarIcon}" IsVisible="{Binding #OverflowActions.IsVisible}" />
-          <ContentControl Content="{Binding Stop}" ContentTemplate="{StaticResource ToolbarIcon}" />
+          <ContentControl Content="{Binding Stop}" ContentTemplate="{StaticResource ToolbarPrimary}" />
           <Rectangle Classes="separator" />
           <Button Classes="subtle toolbar" ToolTip.Tip="{x:Static p:Strings.ActionGroupBy}" AutomationProperties.Name="{x:Static p:Strings.ActionGroupBy}">
             <Button.Flyout><MenuFlyout ItemsSource="{Binding Groupings}" ItemContainerTheme="{StaticResource OptionTheme}" Placement="BottomEdgeAlignedLeft" /></Button.Flyout>
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <local:LineIcon Data="{StaticResource IconGroup}" />
-              <TextBlock Text="{x:Static p:Strings.ActionGroupBy}" VerticalAlignment="Center" IsVisible="{Binding ShowLabels}" />
-            </StackPanel>
+            <local:LineIcon Data="{StaticResource IconGroup}" />
           </Button>
           <Button Classes="subtle toolbar" ToolTip.Tip="{x:Static p:Strings.ActionSortBy}" AutomationProperties.Name="{x:Static p:Strings.ActionSortBy}">
             <Button.Flyout><MenuFlyout ItemsSource="{Binding Sortings}" ItemContainerTheme="{StaticResource OptionTheme}" Placement="BottomEdgeAlignedLeft" /></Button.Flyout>
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <local:LineIcon Data="{StaticResource IconSort}" />
-              <TextBlock Text="{x:Static p:Strings.ActionSortBy}" VerticalAlignment="Center" IsVisible="{Binding ShowLabels}" />
-            </StackPanel>
+            <local:LineIcon Data="{StaticResource IconSort}" />
           </Button>
         </StackPanel>
       </StackPanel>

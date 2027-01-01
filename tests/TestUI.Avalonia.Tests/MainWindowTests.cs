@@ -226,7 +226,7 @@ internal sealed class MainWindowTests
             Is.All.EqualTo(toolbar.Bounds.Height / 2).Within(1));
         Assert.That(buttons.Select(button => button.Command), Does.Not.Contain(_viewModel.Open.Command));
         var labels = toolbar.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible);
-        Assert.That(labels.Count(), Is.EqualTo(showLabels ? buttons.Length : 0));
+        Assert.That(labels.Count(), Is.EqualTo(showLabels ? 3 : 0));
     }
 
     private void SaveScreenshot(string name)
