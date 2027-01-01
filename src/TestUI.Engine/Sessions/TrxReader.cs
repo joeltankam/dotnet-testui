@@ -52,7 +52,8 @@ internal static class TrxReader
 
     private static ImportedModule CreateModule(string path, string storage, IReadOnlyList<(XElement Result, XElement? Definition)> results)
     {
-        var name = storage.Length > 0 ? Path.GetFileNameWithoutExtension(storage) : Path.GetFileNameWithoutExtension(path);
+        // The report may come from another OS, so its paths can use either separator.
+        var name = storage.Length > 0 ? Path.GetFileNameWithoutExtension(storage[(storage.LastIndexOfAny(['\\', '/']) + 1)..]) : Path.GetFileNameWithoutExtension(path);
         var module = new TestModule(new ModuleKey($"{path}|{storage}"), name, TestPlatform.VSTest, storage, ProjectPath: null, TargetFramework: null);
         var details = new Dictionary<TestKey, TestDetails>();
 

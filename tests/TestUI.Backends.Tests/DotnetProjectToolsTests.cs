@@ -117,7 +117,8 @@ internal sealed class DotnetProjectToolsTests
             var succeeded = await new DotnetProjectTools().BuildAsync(project, TestOptions.Default, log, CancellationToken.None);
 
             Assert.That(succeeded, Is.False);
-            Assert.That(log.ToString(), Does.Contain("error CS").And.Contain($"@ {Path.Combine(directory, "Broken.cs")}:1"));
+            // macOS reports the temp folder through its real path, /private/var instead of /var.
+            Assert.That(log.ToString(), Does.Contain("error CS").And.Match(@"@ \S*[\\/]Broken\.cs:1"));
         }
         finally
         {
