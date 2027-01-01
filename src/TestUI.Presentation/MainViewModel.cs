@@ -373,6 +373,9 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Whether the sources can change: no session runs and nothing loads or builds.</summary>
     private bool IsWorkspaceIdle => _runningSessions == 0 && _activity is WorkspaceActivity.Idle;
 
+    /// <summary>Whether the current session holds nothing: no run, no results.</summary>
+    private bool IsSessionBlank => !_session.HasRun && !_session.IsRunning && !_session.IsReadOnly && _session.Results.Count == 0;
+
     /// <summary>Opens and runs tests as <c>dotnet test</c> would.</summary>
     public Task LaunchAsync(string workingDirectory, IReadOnlyList<string> arguments)
     {
@@ -382,6 +385,12 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         if (arguments.Count > 0 && arguments.All(IsResultsFile))
         {
             return OpenFilesAsync([.. arguments.Select(argument => Path.GetFullPath(argument, workingDirectory))]);
+        }
+
+        // A second launch must not replace the results of the first one.
+        if (!IsSessionBlank)
+        {
+            SelectedSession = AddSession();
         }
 
         return SendAsync(new Launch(_session.Id, workingDirectory, arguments));
@@ -671,7 +680,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private Task ImportResultsAsync(string path)
     {
         var session = new TestSession(Path.GetFileNameWithoutExtension(path), OpenFileAsync) { IsReadOnly = true };
-        var replaced = Sessions.Count == 1 && !_session.HasRun && !_session.IsReadOnly && _session.Results.Count == 0 ? _session : null;
+        var replaced = Sessions.Count == 1 && IsSessionBlank ? _session : null;
         Sessions.Add(session);
         SelectedSession = session;
 

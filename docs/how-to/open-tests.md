@@ -52,4 +52,4 @@ The session is read-only: its tests cannot run, because they only exist in the f
 
 ## One window per repository
 
-A second `dotnet testui` in the same repository uses the open window. In another repository, it opens another one.
+A second `dotnet testui` in the same repository uses the open window. Its run goes to a new session, so the results of the first one stay in theirs; an empty session is reused. In another repository, it opens another window.

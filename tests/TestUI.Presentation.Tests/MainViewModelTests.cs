@@ -69,6 +69,28 @@ internal sealed class MainViewModelTests
         Assert.That(_viewModel.RunAll.Command.CanExecute(null), Is.False);
     }
     [Test]
+    public async Task LaunchAsync_ShouldUseTheCurrentSession_WhenItIsBlank()
+    {
+        await _viewModel.LaunchAsync(".", ["a.slnx"]);
+
+        Assert.That(_engine.Commands.OfType<Launch>().Single().Session, Is.EqualTo(_viewModel.SelectedSession.Id));
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task LaunchAsync_ShouldKeepTheResultsOfTheFirstLaunch_InTheirSession()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var first = _viewModel.SelectedSession;
+
+        await _viewModel.LaunchAsync(".", ["a.slnx"]);
+
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(2));
+        Assert.That(_viewModel.SelectedSession, Is.Not.SameAs(first));
+        Assert.That(_engine.Commands.OfType<Launch>().Single().Session, Is.EqualTo(_viewModel.SelectedSession.Id));
+    }
+    [Test]
     public async Task Commands_ShouldBeAvailable_OnlyWhenTheyMakeSense()
     {
         Assert.That(GetAvailable(), Is.Empty);
