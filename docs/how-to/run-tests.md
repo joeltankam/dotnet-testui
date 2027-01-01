@@ -18,7 +18,7 @@ A test that runs for more than a minute gets the note **May be hanging**, in the
 
 ## After a code change
 
-A run started from the window uses the last build. Build first with **Ctrl+B**. The tree is refreshed after the build, and keeps your selection and the known results.
+A run started from the window uses the last build. Build first with **Ctrl+B**. The tree is refreshed after the build, and keeps your selection and the known results. Build errors and warnings go to the log, with a link that opens the file at the line.
 
 If you build somewhere else, for example in your editor, press **F5** to find the tests again.
 

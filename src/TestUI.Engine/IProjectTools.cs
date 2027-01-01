@@ -83,5 +83,11 @@ public sealed class ProjectToolsException(string message, Exception? innerExcept
 public interface IEngineLog
 {
     /// <summary>Adds an entry.</summary>
-    ValueTask WriteAsync(LogSeverity severity, string source, string message, CancellationToken cancellationToken);
+    ValueTask WriteAsync(LogSeverity severity, string source, string message, CancellationToken cancellationToken)
+    {
+        return WriteAsync(severity, source, message, location: null, cancellationToken);
+    }
+
+    /// <summary>Adds an entry about a position in a source file, such as a build error.</summary>
+    ValueTask WriteAsync(LogSeverity severity, string source, string message, SourceLocation? location, CancellationToken cancellationToken);
 }

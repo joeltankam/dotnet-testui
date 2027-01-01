@@ -2,7 +2,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:TestUI.WinUI"
-        xmlns:contracts="using:TestUI.Contracts"
         xmlns:p="using:TestUI.Presentation"
         Title="{x:Bind ViewModel.WindowTitle, Mode=OneWay}">
 
@@ -184,18 +183,21 @@
               </Style>
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
-              <DataTemplate x:DataType="contracts:LogWritten">
+              <DataTemplate x:DataType="p:LogEntry">
                 <Grid ColumnSpacing="10">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <FontIcon Style="{x:Bind local:ViewFunctions.GetSeverityStyle(Severity)}" FontSize="13" VerticalAlignment="Top" Margin="0,3,0,0" />
                   <TextBlock Grid.Column="1" Text="{x:Bind local:ViewFunctions.FormatTime(Time)}" Style="{StaticResource CaptionText}" VerticalAlignment="Top" Margin="0,1,0,0" />
                   <TextBlock Grid.Column="2" Text="{x:Bind Source}" FontWeight="SemiBold" FontSize="12" Margin="0,1,0,0" />
                   <TextBlock Grid.Column="3" Text="{x:Bind Message}" Style="{StaticResource CodeText}" />
+                  <HyperlinkButton Grid.Column="4" Content="{x:Bind File}" Command="{x:Bind Open}" Visibility="{x:Bind HasFile}" FontSize="12" Padding="8,0" VerticalAlignment="Top"
+                                   ToolTipService.ToolTip="{x:Bind p:Strings.ActionOpenSource}" />
                 </Grid>
               </DataTemplate>
             </ListView.ItemTemplate>

@@ -367,6 +367,19 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task Log_ShouldOpenTheFileOfABuildError()
+    {
+        var location = new SourceLocation("/src/Circle.cs", 7);
+        await RaiseAsync(new LogWritten(default, LogSeverity.Error, "Tests.csproj", "/src/Circle.cs(7,1): error CS1002: ; expected", location));
+        var entry = _viewModel.Log.Single(log => log.HasFile);
+
+        entry.Open.Execute(null);
+
+        Assert.That(entry.File, Is.EqualTo("Circle.cs:7"));
+        Assert.That(_editors.Opened.Single().Item2, Is.EqualTo(location));
+    }
+
+    [Test]
     public async Task OpenSource_ShouldWriteToTheLog_WhenTheEditorDoesNotStart()
     {
         await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 0));

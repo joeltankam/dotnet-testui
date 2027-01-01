@@ -83,9 +83,9 @@ internal sealed class RecordingSink : IBackendSink, IEngineLog
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask WriteAsync(LogSeverity severity, string source, string message, CancellationToken cancellationToken)
+    public ValueTask WriteAsync(LogSeverity severity, string source, string message, SourceLocation? location, CancellationToken cancellationToken)
     {
-        return ReportAsync(new BackendMessage(new ModuleKey(source), severity, message), cancellationToken);
+        return ReportAsync(new BackendMessage(new ModuleKey(source), severity, location is null ? message : $"{message} @ {location.File}:{location.Line}"), cancellationToken);
     }
 
     public override string ToString()

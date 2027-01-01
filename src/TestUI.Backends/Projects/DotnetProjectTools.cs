@@ -89,7 +89,7 @@ public sealed class DotnetProjectTools : IProjectTools
 
             if (GetSeverity(text) is { } severity && reported.Add(text))
             {
-                await log.WriteAsync(severity, name, text, cancellationToken).ConfigureAwait(false);
+                await log.WriteAsync(severity, name, text, MSBuildDiagnostic.GetLocation(text), cancellationToken).ConfigureAwait(false);
             }
         }
 

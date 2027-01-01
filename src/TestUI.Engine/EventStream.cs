@@ -21,7 +21,12 @@ internal sealed class EventStream(TimeProvider timeProvider) : IEngineLog
 
     public ValueTask WriteAsync(LogSeverity severity, string source, string message, CancellationToken cancellationToken)
     {
-        return PublishAsync(new LogWritten(timeProvider.GetLocalNow(), severity, source, message), cancellationToken);
+        return WriteAsync(severity, source, message, location: null, cancellationToken);
+    }
+
+    public ValueTask WriteAsync(LogSeverity severity, string source, string message, SourceLocation? location, CancellationToken cancellationToken)
+    {
+        return PublishAsync(new LogWritten(timeProvider.GetLocalNow(), severity, source, message, location), cancellationToken);
     }
 
     public void Complete()

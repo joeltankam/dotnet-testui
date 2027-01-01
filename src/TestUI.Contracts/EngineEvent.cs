@@ -131,7 +131,12 @@ public sealed record TestDetailsLoaded(
     SourceSnippet? Source) : EngineEvent;
 
 /// <summary>An entry was added to the execution log.</summary>
-public sealed record LogWritten(DateTimeOffset Time, LogSeverity Severity, string Source, string Message) : EngineEvent;
+/// <param name="Time">When it was written.</param>
+/// <param name="Severity">Its importance.</param>
+/// <param name="Source">The file or module it is about.</param>
+/// <param name="Message">The text.</param>
+/// <param name="Location">The position in a source file it points to, such as the line of a build error.</param>
+public sealed record LogWritten(DateTimeOffset Time, LogSeverity Severity, string Source, string Message, SourceLocation? Location = null) : EngineEvent;
 
 /// <summary>Importance of a log entry.</summary>
 public enum LogSeverity

@@ -131,7 +131,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public IReadOnlyList<StatusCounter> Counters { get; }
 
     /// <summary>The execution log, oldest entry first.</summary>
-    public ObservableCollection<LogWritten> Log { get; } = [];
+    public ObservableCollection<LogEntry> Log { get; } = [];
 
     /// <summary>Opens files.</summary>
     public UserAction Open { get; }
@@ -907,7 +907,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             Log.RemoveAt(0);
         }
 
-        Log.Add(entry);
+        Log.Add(new LogEntry(entry, OpenSourceAsync));
 
         if (entry.Severity is LogSeverity.Error)
         {
