@@ -117,6 +117,9 @@ internal sealed class TestTreeTests
     [TestCase("\"circle.area(1)\"", ExpectedResult = "Area(1)")]
     [TestCase("is:", ExpectedResult = "Area(1) Area(2) Side")]
     [TestCase("a:b", ExpectedResult = "")]
+    [TestCase("CA", ExpectedResult = "Area(1) Area(2)")]
+    [TestCase("SqSi", ExpectedResult = "Side")]
+    [TestCase("AC", ExpectedResult = "")]
     public string SetFilter_ShouldUnderstandTheSearchSyntax(string search)
     {
         var tree = CreateTree(Test("Circle", "Area", "Area(1)"), Test("Circle", "Area", "Area(2)"), Test("Square", "Side") with { Categories = ["Slow"] });

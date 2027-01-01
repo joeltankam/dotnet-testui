@@ -47,9 +47,56 @@ internal static class SearchKeys
         return _byName.TryGetValue(name, out key);
     }
 
+    /// <summary>Whether the text contains the value. A value with capitals also matches the beginnings of words, as CamelHumps does.</summary>
     public static bool Contains(string text, string value)
     {
-        return text.Contains(value, StringComparison.OrdinalIgnoreCase);
+        return text.Contains(value, StringComparison.OrdinalIgnoreCase) || (HasHumps(value) && MatchesHumps(text, 0, value, 0));
+    }
+
+    private static bool HasHumps(string value)
+    {
+        for (var index = 1; index < value.Length; index++)
+        {
+            if (char.IsUpper(value[index]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Each capital of the value starts a word of the text, so <c>CTI</c> finds <c>CartTotalIncludesTaxes</c>.</summary>
+    private static bool MatchesHumps(string text, int textIndex, string value, int valueIndex)
+    {
+        if (valueIndex == value.Length)
+        {
+            return true;
+        }
+
+        var end = valueIndex + 1;
+
+        while (end < value.Length && !char.IsUpper(value[end]))
+        {
+            end++;
+        }
+
+        var hump = value.AsSpan(valueIndex, end - valueIndex);
+
+        for (var index = textIndex; index + hump.Length <= text.Length; index++)
+        {
+            if (IsWordStart(text, index) && text.AsSpan(index, hump.Length).Equals(hump, StringComparison.OrdinalIgnoreCase) && MatchesHumps(text, index + hump.Length, value, end))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsWordStart(string text, int index)
+    {
+        return index == 0 || char.IsUpper(text[index]) || !char.IsLetterOrDigit(text[index - 1]);
     }
 
     private static bool HasStatus(TestNode node, string value)

@@ -16,6 +16,10 @@ A term is a text, or a key with a value. **Every term must match.** Upper and lo
 
 The full name consists of the namespace, class and name of the test. A value can be a part of the name: `cat:slow` also finds the category *VerySlow*. Only `is:` needs the whole word.
 
+### CamelHumps
+
+A text with capitals also matches the beginnings of the words of a name, like the search of ReSharper. `CTI` finds `Cart.Total_ShouldIncludeTaxes`, and `ShIT` finds `ShouldIncludeTaxes`. The capitals must come in the order of the words. A text in lowercase only looks for itself.
+
 ## Combine terms
 
 | Example | Meaning |
