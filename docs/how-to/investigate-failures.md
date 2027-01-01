@@ -17,6 +17,7 @@ Select a project, namespace or class to see its first failures and its slowest t
 | Source | The code around the line of the test that failed. If a helper failed, you see where the test called it |
 | Stack trace | Frames whose file exists on your computer have a link. The frames without a file, such as those of the test framework, are hidden: **Show … hidden frames** brings them back |
 | Output | What the test wrote to the standard and error outputs |
+| Attachments | Files that the last run of the test attached, such as screenshots or logs. Click one to open it with its default application. On a project row, the files of the run that belong to no test, such as a TRX report |
 
 The difference shows the values that the framework reports. Some frameworks shorten long texts with `...`.
 

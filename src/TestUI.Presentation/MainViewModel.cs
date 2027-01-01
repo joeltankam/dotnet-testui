@@ -22,6 +22,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly IUserInterface _userInterface;
     private readonly ICodeEditorLauncher _editors;
     private readonly TimeProvider _timeProvider;
+    private readonly AttachmentStore _attachments;
     private readonly SessionId _session = SessionId.New();
     private readonly CancellationTokenSource _closing = new();
     private readonly Task _pump;
@@ -59,7 +60,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         _timeProvider = timeProvider;
         Tree = new TestTree(timeProvider);
         Settings = new SettingsViewModel(settings, editors, userInterface.ApplyTheme, OpenRecentAsync);
-        Details = new DetailsViewModel(OpenSourceAsync, Select);
+        _attachments = new AttachmentStore(OpenFileAsync);
+        Details = new DetailsViewModel(OpenSourceAsync, Select, _attachments.Get);
         Groupings =
         [
             new MenuOption(Strings.GroupByNamespace, () => SetLayout(TestGrouping.Namespace, Settings.Current.Sorting)),
@@ -455,6 +457,18 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         return Task.CompletedTask;
     }
 
+    private async Task OpenFileAsync(string path)
+    {
+        if (File.Exists(path))
+        {
+            await _userInterface.OpenFileAsync(path).ConfigureAwait(true);
+        }
+        else
+        {
+            AddLog(new LogWritten(_timeProvider.GetLocalNow(), LogSeverity.Warning, Path.GetFileName(path), Strings.AttachmentMissing));
+        }
+    }
+
     private async Task OpenSourceAsync(SourceLocation location)
     {
         if (Settings.EditorIndex < 0)
@@ -676,6 +690,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             case WorkspaceChanged changed:
                 _activity = changed.Activity;
                 SetSources(changed.Sources);
+                _attachments.Keep(changed.Modules);
                 ChangeTree(() => Tree.SetModules(changed.Modules));
                 UpdateCounters();
                 NotifyActivity();
@@ -699,7 +714,17 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                 break;
             case ModuleRunStarted started when started.Session == _session:
                 _backend = started.Backend;
+                _attachments.ForgetModule(started.Module);
                 OnPropertyChanged(nameof(Backend));
+                break;
+            case ArtifactProduced artifact when artifact.Session == _session:
+                _attachments.Add(artifact);
+
+                if (artifact.Test is { } test ? SelectedNode?.Test?.Key == test : SelectedNode?.ModuleKey == artifact.Module)
+                {
+                    Details.Refresh();
+                }
+
                 break;
             case RunFinished finished when finished.Session == _session:
                 _elapsed = finished.Duration;
@@ -748,6 +773,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void Apply(IReadOnlyList<TestUpdate> updates)
     {
+        _attachments.ForgetTests(updates.Where(update => update.Status is TestStatus.Pending).Select(update => update.Test));
         ChangeTree(() => Tree.Apply(updates));
         UpdateCounters();
         Details.Refresh();

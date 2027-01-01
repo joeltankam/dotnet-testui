@@ -211,7 +211,8 @@ public sealed class RelayBackend : ITestBackend
                     return PipeProtocol.GetFields(message).GetList(3).Select(file =>
                     {
                         var path = file.GetString(1) ?? string.Empty;
-                        return new FileProduced(testModule.Key, path, file.GetString(2) ?? Path.GetFileName(path), file.GetString(7));
+                        var test = file.GetString(4) is { Length: > 0 } uid ? new TestKey(testModule.Key, uid) : (TestKey?)null;
+                        return new FileProduced(testModule.Key, path, file.GetString(2) ?? Path.GetFileName(path), file.GetString(7), test);
                     });
                 default:
                     return [];

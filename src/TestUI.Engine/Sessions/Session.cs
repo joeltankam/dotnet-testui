@@ -148,7 +148,7 @@ internal sealed class Session : IAsyncDisposable
                 await _events.PublishAsync(new ModuleRunStarted(_id, started.Module, started.Backend, started.ProcessId), _closing.Token).ConfigureAwait(false);
                 break;
             case FileProduced file:
-                await _events.PublishAsync(new ArtifactProduced(_id, file.Module, file.Path, file.Name, file.Kind), _closing.Token).ConfigureAwait(false);
+                await _events.PublishAsync(new ArtifactProduced(_id, file.Module, file.Path, file.Name, file.Kind, file.Test), _closing.Token).ConfigureAwait(false);
                 break;
             case BackendMessage text:
                 await _events.WriteAsync(text.Severity, _run?.GetModuleName(text.Module) ?? text.Module.Value, text.Text, _closing.Token).ConfigureAwait(false);

@@ -473,6 +473,50 @@ internal sealed class MainViewModelTests
         Assert.That(_settings.Saved.Grouping, Is.EqualTo(Tree.TestGrouping.Class));
     }
 
+    [Test]
+    public async Task Attachments_ShouldListTheFilesOfTheSelectedRow_UntilItRunsAgain()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        _viewModel.SelectedNode = _viewModel.Tree.Find(new TestKey(_module, "A"));
+        var screenshot = new ArtifactProduced(Session, _module, "shot.png", "shot.png", null, new TestKey(_module, "A"));
+
+        await RaiseAsync(screenshot, screenshot, new ArtifactProduced(Session, _module, "run.trx", "run.trx", null));
+
+        Assert.That(_viewModel.Details.Attachments.Select(file => file.Name), Is.EqualTo(new[] { "shot.png" }));
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+        Assert.That(_viewModel.Details.Attachments.Select(file => file.Name), Is.EqualTo(new[] { "run.trx" }));
+        _viewModel.SelectedNode = _viewModel.Tree.Find(new TestKey(_module, "A"));
+        await UpdateAsync(("A", TestStatus.Pending));
+        Assert.That(_viewModel.Details.HasAttachments, Is.False);
+    }
+
+    [Test]
+    public async Task Attachment_ShouldOpenTheFile_OrTellThatItIsGone()
+    {
+        var existing = Path.GetTempFileName();
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        await OpenAsync();
+        await StartRunAsync();
+        _viewModel.SelectedNode = _viewModel.Tree.Rows[0];
+        await RaiseAsync(new ArtifactProduced(Session, _module, existing, "kept", null), new ArtifactProduced(Session, _module, missing, "gone", null));
+
+        try
+        {
+            foreach (var attachment in _viewModel.Details.Attachments)
+            {
+                await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)attachment.Open).ExecuteAsync(null);
+            }
+
+            Assert.That(_userInterface.OpenedFiles, Is.EqualTo(new[] { existing }));
+            Assert.That(_viewModel.Log.Last().Message, Is.EqualTo(Strings.AttachmentMissing));
+        }
+        finally
+        {
+            File.Delete(existing);
+        }
+    }
+
     private async Task ShowFailureAsync(SourceLocation location)
     {
         await OpenAsync();
@@ -646,6 +690,14 @@ internal sealed class MainViewModelTests
 
         public Task OpenUriAsync(Uri uri)
         {
+            return Task.CompletedTask;
+        }
+
+        public List<string> OpenedFiles { get; } = [];
+
+        public Task OpenFileAsync(string path)
+        {
+            OpenedFiles.Add(path);
             return Task.CompletedTask;
         }
 

@@ -58,7 +58,7 @@ The window opens and your terminal is free again. A second launch in the same re
 | --- | --- |
 | **One tree** | Every test with its live status and duration. Its view model is tested with 50,000 tests |
 | **[Search](docs/reference/search.md)** | `is:failed cat:slow -class:Cart`, suggestions while you type, CamelHumps, counters that filter with a click, grouping and sorting |
-| **[Readable failures](docs/how-to/investigate-failures.md)** | Comparison of expected and actual values, the code that failed, your own stack frames first, and the output |
+| **[Readable failures](docs/how-to/investigate-failures.md)** | Comparison of expected and actual values, the code that failed, your own stack frames first, the output and the attached files |
 | **Live results** | A progress bar, a count per group, and a note on tests that may be hanging |
 | **Your editor** | Open tests and stack frames in Visual Studio, Visual Studio Code, Cursor or Rider |
 | **[Fast reruns](docs/how-to/run-tests.md)** | Run what failed, the rows you selected, the last run again, or until something fails |

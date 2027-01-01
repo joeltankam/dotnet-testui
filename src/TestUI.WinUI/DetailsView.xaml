@@ -201,6 +201,26 @@
             </StackPanel>
           </Border>
 
+          <Border Visibility="{x:Bind ViewModel.Details.HasAttachments, Mode=OneWay}" Style="{StaticResource Card}">
+            <StackPanel>
+              <Border Style="{StaticResource CardHeader}">
+                <TextBlock Text="{x:Bind p:Strings.DetailsAttachments}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </Border>
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Details.Attachments, Mode=OneWay}" Margin="4" IsTabStop="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="p:Attachment">
+                    <Button Command="{x:Bind Open}" ToolTipService.ToolTip="{x:Bind Path}" AutomationProperties.Name="{x:Bind Name}" Style="{StaticResource SubtleButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,6">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE723;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
           <Border Visibility="{x:Bind ViewModel.Details.HasFailedTests, Mode=OneWay}" Style="{StaticResource Card}">
             <StackPanel>
               <Border Style="{StaticResource CardHeader}">

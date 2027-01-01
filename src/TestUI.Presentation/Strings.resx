@@ -303,6 +303,12 @@
   <data name="DetailsSlowestTests" xml:space="preserve">
     <value>Slowest tests</value>
   </data>
+  <data name="DetailsAttachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="AttachmentMissing" xml:space="preserve">
+    <value>The file no longer exists.</value>
+  </data>
   <data name="SearchHint" xml:space="preserve">
     <value>Examples: circle, is:failed, cat:slow, class:Cart, -is:passed</value>
   </data>

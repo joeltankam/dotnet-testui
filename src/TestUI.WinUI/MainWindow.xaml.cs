@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 using Microsoft.UI.Windowing;
@@ -95,6 +96,13 @@ internal sealed partial class MainWindow : Window, IUserInterface
     public async Task OpenUriAsync(Uri uri)
     {
         await Launcher.LaunchUriAsync(uri);
+    }
+
+    public Task OpenFileAsync(string path)
+    {
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+
+        return Task.CompletedTask;
     }
 
     public Task CopyAsync(string text)

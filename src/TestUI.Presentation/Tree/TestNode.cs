@@ -72,6 +72,9 @@ public sealed class TestNode : ObservableObject
     /// <summary>The test, when the node is one.</summary>
     public TestDescriptor? Test { get; internal set; }
 
+    /// <summary>The module, when the node is one. The path of a module row is the value of its key.</summary>
+    internal ModuleKey? ModuleKey => Kind is TestNodeKind.Module ? new ModuleKey(Path) : null;
+
     /// <summary>Status of the test, or the most important status of the group.</summary>
     public TestStatus Status { get; private set; }
 

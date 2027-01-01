@@ -41,15 +41,17 @@ public sealed class DetailsViewModel : ObservableObject
 
     private readonly Func<SourceLocation, Task> _open;
     private readonly Action<TestNode> _select;
+    private readonly Func<TestNode, IReadOnlyList<Attachment>> _attachments;
     private TestNode? _node;
     private TestDetailsLoaded? _result;
     private IReadOnlyList<StackFrame> _allFrames = [];
     private bool _showAllFrames;
 
-    internal DetailsViewModel(Func<SourceLocation, Task> open, Action<TestNode> select)
+    internal DetailsViewModel(Func<SourceLocation, Task> open, Action<TestNode> select, Func<TestNode, IReadOnlyList<Attachment>> attachments)
     {
         _open = open;
         _select = select;
+        _attachments = attachments;
         SelectTest = new RelayCommand<TestNode>(node => _select(node!));
         ToggleFrames = new RelayCommand(() =>
         {
@@ -127,6 +129,9 @@ public sealed class DetailsViewModel : ObservableObject
     /// <summary>Slowest tests of a group.</summary>
     public ObservableCollection<TestNode> SlowestTests { get; } = [];
 
+    /// <summary>Files that the last run of the test produced, or that its module produced for no test.</summary>
+    public IReadOnlyList<Attachment> Attachments { get; private set; } = [];
+
     /// <summary>Selects a test of <see cref="FailedTests"/> or <see cref="SlowestTests"/>. The parameter is its row.</summary>
     public IRelayCommand SelectTest { get; }
 
@@ -160,6 +165,9 @@ public sealed class DetailsViewModel : ObservableObject
     /// <summary>Whether <see cref="SlowestTests"/> has a value.</summary>
     public bool HasSlowestTests => SlowestTests.Count > 0;
 
+    /// <summary>Whether <see cref="Attachments"/> has a value.</summary>
+    public bool HasAttachments => Attachments.Count > 0;
+
     /// <summary>What to open for the row: the line that failed, or the test.</summary>
     internal SourceLocation? SourceLocation => _result?.Source?.Location ?? _node?.Test?.Location;
 
@@ -190,6 +198,7 @@ public sealed class DetailsViewModel : ObservableObject
         var tests = _node is { Test: null } group ? group.GetTestNodes().ToList() : [];
         Replace(FailedTests, tests.Where(node => node.Status is TestStatus.Failed or TestStatus.Aborted).Take(MaxListedTests));
         Replace(SlowestTests, tests.Where(node => node.Duration > TimeSpan.Zero).OrderByDescending(node => node.Duration).Take(MaxListedTests));
+        Attachments = _node is null ? [] : _attachments(_node);
         OnPropertyChanged(string.Empty);
     }
 

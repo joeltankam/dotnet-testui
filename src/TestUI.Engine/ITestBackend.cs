@@ -56,8 +56,8 @@ public sealed record TestReported(ModuleKey Module, TestDetails Details) : Backe
 /// <summary>The test process started.</summary>
 public sealed record TestProcessStarted(ModuleKey Module, string Backend, int ProcessId) : BackendEvent(Module);
 
-/// <summary>The test process produced a file.</summary>
-public sealed record FileProduced(ModuleKey Module, string Path, string Name, string? Kind) : BackendEvent(Module);
+/// <summary>The test process produced a file, for a test or for the whole module.</summary>
+public sealed record FileProduced(ModuleKey Module, string Path, string Name, string? Kind, TestKey? Test = null) : BackendEvent(Module);
 
 /// <summary>A message for the execution log.</summary>
 public sealed record BackendMessage(ModuleKey Module, LogSeverity Severity, string Text) : BackendEvent(Module);

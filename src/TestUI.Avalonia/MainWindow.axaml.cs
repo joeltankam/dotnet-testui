@@ -63,6 +63,11 @@ internal sealed partial class MainWindow : Window, IUserInterface
         await Launcher.LaunchUriAsync(uri);
     }
 
+    public async Task OpenFileAsync(string path)
+    {
+        await Launcher.LaunchFileInfoAsync(new FileInfo(path));
+    }
+
     public async Task CopyAsync(string text)
     {
         if (Clipboard is { } clipboard)

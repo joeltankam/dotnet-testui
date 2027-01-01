@@ -13,6 +13,9 @@ public interface IUserInterface
     /// <summary>Opens a web page in the browser.</summary>
     Task OpenUriAsync(Uri uri);
 
+    /// <summary>Opens a file with the application that the system chooses for it.</summary>
+    Task OpenFileAsync(string path);
+
     /// <summary>Puts a text in the clipboard.</summary>
     Task CopyAsync(string text);
 

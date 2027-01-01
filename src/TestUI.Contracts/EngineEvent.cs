@@ -93,13 +93,14 @@ public sealed record TestsUpdated(SessionId Session, IReadOnlyList<TestUpdate> U
 /// <param name="Descriptor">Description of the test, sent the first time it is reported in the session.</param>
 public sealed record TestUpdate(TestKey Test, TestStatus Status, TimeSpan? Duration, TestDescriptor? Descriptor);
 
-/// <summary>A run produced a file, such as a report.</summary>
+/// <summary>A run produced a file, such as a report or a screenshot.</summary>
 /// <param name="Session">Session of the run.</param>
 /// <param name="Module">Module that produced the file.</param>
 /// <param name="Path">Full path of the file.</param>
 /// <param name="Name">Name to display.</param>
 /// <param name="Kind">Format of the file as declared by its producer, when known.</param>
-public sealed record ArtifactProduced(SessionId Session, ModuleKey Module, string Path, string Name, string? Kind) : EngineEvent;
+/// <param name="Test">Test that attached the file, or null for a file of the whole module.</param>
+public sealed record ArtifactProduced(SessionId Session, ModuleKey Module, string Path, string Name, string? Kind, TestKey? Test = null) : EngineEvent;
 
 /// <summary>A run ended.</summary>
 public sealed record RunFinished(SessionId Session, RunId Run, RunOutcome Outcome, TimeSpan Duration) : EngineEvent;

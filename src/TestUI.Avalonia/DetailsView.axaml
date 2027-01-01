@@ -172,6 +172,24 @@
             </StackPanel>
           </Border>
 
+          <Border Classes="card" IsVisible="{Binding Details.HasAttachments}">
+            <StackPanel>
+              <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsAttachments}" Classes="strong" /></Border>
+              <ItemsControl ItemsSource="{Binding Details.Attachments}" Margin="4">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="p:Attachment">
+                    <Button Classes="subtle" Command="{Binding Open}" ToolTip.Tip="{Binding Path}" AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <local:LineIcon Data="{StaticResource IconAttachment}" Width="14" Height="14" Foreground="{DynamicResource SecondaryTextBrush}" />
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
           <Border Classes="card" IsVisible="{Binding Details.HasFailedTests}">
             <StackPanel>
               <Border Classes="header"><TextBlock Text="{x:Static p:Strings.DetailsFailedTests}" Classes="strong" /></Border>
