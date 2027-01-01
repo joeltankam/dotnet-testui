@@ -259,6 +259,16 @@ internal sealed class TestTreeTests
     }
 
     [Test]
+    public void SetModules_ShouldNoteTheModule_WhenItsSourcesChangedAfterTheBuild()
+    {
+        var tree = new TestTree();
+
+        tree.SetModules([Snapshot("Tests", ModuleState.Ready) with { IsOutOfDate = true }]);
+
+        Assert.That(tree.Rows.Single().Note, Is.EqualTo(Strings.ModuleOutOfDate));
+    }
+
+    [Test]
     public void SetModules_ShouldShowTheFramework_WhenAProjectHasSeveral()
     {
         var tree = new TestTree();

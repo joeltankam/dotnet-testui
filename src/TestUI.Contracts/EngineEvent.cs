@@ -27,7 +27,8 @@ public sealed record WorkspaceChanged(
 /// <param name="Module">The module.</param>
 /// <param name="State">Whether its tests are known.</param>
 /// <param name="Message">Reason of a failure.</param>
-public sealed record ModuleSnapshot(TestModule Module, ModuleState State, string? Message);
+/// <param name="IsOutOfDate">Whether a source file of its project is newer than its assembly.</param>
+public sealed record ModuleSnapshot(TestModule Module, ModuleState State, string? Message, bool IsOutOfDate = false);
 
 /// <summary>Whether the tests of a module are known.</summary>
 public enum ModuleState

@@ -304,6 +304,7 @@ public sealed class TestTree
             ModuleState.NotBuilt => Strings.ModuleNotBuilt,
             ModuleState.Discovering => Strings.ModuleDiscovering,
             ModuleState.Failed => Strings.ModuleFailed,
+            _ when snapshot.IsOutOfDate => Strings.ModuleOutOfDate,
             _ => null,
         };
     }

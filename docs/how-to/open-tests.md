@@ -39,7 +39,7 @@ You can open several files. Their tests share one tree. **File > Close all** sta
 | Project: `.csproj`, `.fsproj`, `.vbproj` | Its tests, once per target framework |
 | Built test assembly: `.dll`, `.exe` | Its tests. The project is not needed |
 
-A file opened from the window shows the tests of its **last build**. If there is none, the project says *Not built*: press **Ctrl+B** to build it.
+A file opened from the window shows the tests of its **last build**. If there is none, the project says *Not built*: press **Ctrl+B** to build it. When a source file of the project is newer than its assembly, the project says *Changed since the last build*.
 
 ## One window per repository
 

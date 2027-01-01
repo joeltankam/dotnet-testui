@@ -7,6 +7,7 @@ Start with the **log** (Ctrl+L). It contains the build commands, the messages of
 | What you see | Cause | Solution |
 | --- | --- | --- |
 | *Not built* next to a project | There is no assembly for the current configuration | Press Ctrl+B |
+| *Changed since the last build* next to a project | A source file is newer than the assembly, so runs use old code | Press Ctrl+B |
 | *Could not be read, see the log* | The test application did not start or failed | Read the log. Then run the same project with `dotnet test` |
 | *No test project was found* in the log | The file contains no test project | See what each framework needs in [Supported frameworks](../reference/supported-frameworks.md) |
 | *No test matches the filter* | A search or a counter is active | Choose **Clear filter** |

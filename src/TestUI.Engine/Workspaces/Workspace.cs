@@ -95,6 +95,7 @@ internal sealed class Workspace : IAsyncDisposable
         var tests = selection.Tests.ToLookup(test => test.Module);
         var whole = selection.Modules.ToHashSet();
         var work = new List<ModuleWork>();
+        var isChanged = false;
 
         foreach (var entry in _modules.Values)
         {
@@ -112,6 +113,19 @@ internal sealed class Workspace : IAsyncDisposable
                 continue;
             }
 
+            var isOutOfDate = BuildFreshness.IsOutOfDate(entry.Module);
+
+            if (isOutOfDate != entry.IsOutOfDate)
+            {
+                entry.IsOutOfDate = isOutOfDate;
+                isChanged = true;
+            }
+
+            if (isOutOfDate)
+            {
+                await _events.WriteAsync(LogSeverity.Warning, entry.Module.Name, "Its sources changed after the last build. The run uses the last build.", cancellationToken).ConfigureAwait(false);
+            }
+
             if (isWhole)
             {
                 work.Add(new ModuleWork(entry.Module, _sources[entry.Source], entry.Tests, IsWholeModule: true));
@@ -122,6 +136,11 @@ internal sealed class Workspace : IAsyncDisposable
             var known = entry.Tests.ToDictionary(test => test.Key);
             var selected = tests[key].Distinct().Select(test => known.GetValueOrDefault(test) ?? new TestDescriptor(test, test.Uid));
             work.Add(new ModuleWork(entry.Module, _sources[entry.Source], [.. selected], IsWholeModule: false));
+        }
+
+        if (isChanged)
+        {
+            await PublishAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return work;
@@ -207,6 +226,7 @@ internal sealed class Workspace : IAsyncDisposable
                     var entry = new ModuleEntry(source, module)
                     {
                         State = File.Exists(module.AssemblyPath) ? ModuleState.Discovering : ModuleState.NotBuilt,
+                        IsOutOfDate = BuildFreshness.IsOutOfDate(module),
                         Tests = known?.Tests ?? [],
                     };
                     _modules[module.Key] = entry;
@@ -310,7 +330,7 @@ internal sealed class Workspace : IAsyncDisposable
 
     private ValueTask PublishAsync(CancellationToken cancellationToken)
     {
-        var modules = _modules.Values.Select(entry => new ModuleSnapshot(entry.Module, entry.State, entry.Message)).ToList();
+        var modules = _modules.Values.Select(entry => new ModuleSnapshot(entry.Module, entry.State, entry.Message, entry.IsOutOfDate)).ToList();
 
         return _events.PublishAsync(new WorkspaceChanged([.. _sources.Keys], modules, _currentActivity), cancellationToken);
     }
@@ -324,6 +344,8 @@ internal sealed class Workspace : IAsyncDisposable
         public ModuleState State { get; set; }
 
         public string? Message { get; set; }
+
+        public bool IsOutOfDate { get; set; }
 
         public IReadOnlyList<TestDescriptor> Tests { get; set; } = [];
     }

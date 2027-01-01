@@ -114,6 +114,9 @@
   <data name="ModuleFailed" xml:space="preserve">
     <value>Could not be read, see the log</value>
   </data>
+  <data name="ModuleOutOfDate" xml:space="preserve">
+    <value>Changed since the last build</value>
+  </data>
   <data name="ActivityIdle" xml:space="preserve">
     <value>Ready</value>
   </data>
