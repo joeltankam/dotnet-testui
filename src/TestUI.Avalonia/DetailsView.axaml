@@ -39,8 +39,28 @@
         <StackPanel Margin="20,16,20,20" Spacing="12">
 
           <StackPanel Spacing="4">
-            <TextBlock Text="{Binding Details.Subtitle}" IsVisible="{Binding Details.HasSubtitle}" Classes="caption" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Details.Breadcrumb}" IsVisible="{Binding Details.HasBreadcrumb}" Margin="-6,0,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="p:Crumb">
+                  <StackPanel Orientation="Horizontal">
+                    <local:LineIcon Data="{StaticResource IconCollapsed}" Width="10" Height="10" Foreground="{DynamicResource TertiaryTextBrush}" IsVisible="{Binding HasSeparator}" />
+                    <Button Classes="subtle crumb" Content="{Binding Name}" ToolTip.Tip="{Binding Name}"
+                            Command="{Binding $parent[UserControl].((p:MainViewModel)DataContext).Details.SelectTest}" CommandParameter="{Binding Node}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding Details.Kind}" Classes="kicker" />
             <SelectableTextBlock Text="{Binding Details.Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <DockPanel IsVisible="{Binding Details.HasFullName}">
+              <Button DockPanel.Dock="Right" Classes="subtle" Padding="6,3" Command="{Binding CopyName.Command}" ToolTip.Tip="{Binding CopyName.ToolTip}" AutomationProperties.Name="{Binding CopyName.Label}">
+                <local:LineIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+              </Button>
+              <SelectableTextBlock Text="{Binding Details.FullName}" Classes="code secondary" VerticalAlignment="Center" />
+            </DockPanel>
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
               <local:StatusIcon Status="{Binding Details.Status}" Width="16" Height="16" />
               <TextBlock Name="DetailsSummary" Text="{Binding Details.Summary}" VerticalAlignment="Center" />

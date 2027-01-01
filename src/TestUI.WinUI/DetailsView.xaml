@@ -66,8 +66,33 @@
         <StackPanel Margin="20,16,20,20" Spacing="12">
 
           <StackPanel Spacing="4">
-            <TextBlock Text="{x:Bind ViewModel.Details.Subtitle, Mode=OneWay}" Visibility="{x:Bind ViewModel.Details.HasSubtitle, Mode=OneWay}" Style="{StaticResource CaptionText}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Details.Breadcrumb, Mode=OneWay}" Visibility="{x:Bind ViewModel.Details.HasBreadcrumb, Mode=OneWay}" Margin="-6,0,0,0" IsTabStop="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <local:WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:Crumb">
+                  <StackPanel Orientation="Horizontal">
+                    <FontIcon Glyph="&#xE76C;" FontSize="10" Visibility="{x:Bind HasSeparator}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <Button Tag="{x:Bind Node}" Content="{x:Bind Name}" Click="OnTestLinkClick" Style="{StaticResource CrumbButton}" ToolTipService.ToolTip="{x:Bind Name}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{x:Bind ViewModel.Details.Kind, Mode=OneWay}" Style="{StaticResource KickerText}" />
             <TextBlock Text="{x:Bind ViewModel.Details.Title, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            <Grid Visibility="{x:Bind ViewModel.Details.HasFullName, Mode=OneWay}" ColumnSpacing="4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{x:Bind ViewModel.Details.FullName, Mode=OneWay}" Style="{StaticResource CodeText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Command="{x:Bind ViewModel.CopyName.Command, Mode=OneWay}" Style="{StaticResource SubtleButton}" Padding="6,4" ToolTipService.ToolTip="{x:Bind ViewModel.CopyName.ToolTip, Mode=OneWay}" AutomationProperties.Name="{x:Bind ViewModel.CopyName.Label, Mode=OneWay}">
+                <FontIcon Glyph="&#xE8C8;" FontSize="13" />
+              </Button>
+            </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
               <local:StatusIcon Status="{x:Bind ViewModel.Details.Status, Mode=OneWay}" Size="16" />
               <TextBlock Text="{x:Bind ViewModel.Details.Summary, Mode=OneWay}" VerticalAlignment="Center" />

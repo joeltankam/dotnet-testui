@@ -242,6 +242,22 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task Breadcrumb_ShouldListTheGroupsAboveTheSelectionAndSelectThem()
+    {
+        await OpenAsync();
+        _viewModel.SelectedNode = _viewModel.Tree.Rows.Last();
+        var parents = _viewModel.Details.Breadcrumb;
+
+        Assert.That(parents, Is.Not.Empty);
+        Assert.That(parents[0].HasSeparator, Is.False);
+        Assert.That(parents.Skip(1).Select(crumb => crumb.HasSeparator), Is.All.True);
+
+        _viewModel.Details.SelectTest.Execute(parents[^1].Node);
+
+        Assert.That(_viewModel.SelectedNode, Is.SameAs(parents[^1].Node));
+    }
+
+    [Test]
     public async Task OpenSource_ShouldUseTheFailedLineAndThePreferredEditor()
     {
         await ShowFailureAsync(new SourceLocation("/src/Circle.cs", 12));

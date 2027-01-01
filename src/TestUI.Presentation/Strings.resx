@@ -309,4 +309,37 @@
   <data name="ClearFilter" xml:space="preserve">
     <value>Clear filter</value>
   </data>
+  <data name="KindModule" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="KindNamespace" xml:space="preserve">
+    <value>Namespace</value>
+  </data>
+  <data name="KindCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="KindClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="KindMethod" xml:space="preserve">
+    <value>Test with data</value>
+  </data>
+  <data name="KindTest" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="SearchKeyStatus" xml:space="preserve">
+    <value>Status of the test</value>
+  </data>
+  <data name="SearchKeyCategory" xml:space="preserve">
+    <value>Category of the test</value>
+  </data>
+  <data name="SearchKeyClass" xml:space="preserve">
+    <value>Class of the test</value>
+  </data>
+  <data name="SearchKeyNamespace" xml:space="preserve">
+    <value>Namespace of the test</value>
+  </data>
+  <data name="SearchKeyProject" xml:space="preserve">
+    <value>Project of the test</value>
+  </data>
 </root>

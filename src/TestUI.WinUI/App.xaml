@@ -10,12 +10,12 @@
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="DiffExpectedBrush" Color="#1A0F7B0F" />
           <SolidColorBrush x:Key="DiffActualBrush" Color="#1AC42B1C" />
-          <SolidColorBrush x:Key="CodeLineBrush" Color="#1FC42B1C" />
+          <SolidColorBrush x:Key="CodeLineBrush" Color="#1F0067C0" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="DiffExpectedBrush" Color="#266CCB5F" />
           <SolidColorBrush x:Key="DiffActualBrush" Color="#26FF99A4" />
-          <SolidColorBrush x:Key="CodeLineBrush" Color="#33FF99A4" />
+          <SolidColorBrush x:Key="CodeLineBrush" Color="#3360CDFF" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
           <SolidColorBrush x:Key="DiffExpectedBrush" Color="Transparent" />
@@ -84,6 +84,12 @@
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
+      <Style x:Key="KickerText" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="80" />
+      </Style>
       <Style x:Key="CodeText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
         <Setter Property="FontSize" Value="12" />
@@ -120,6 +126,13 @@
         <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
         <Setter Property="Padding" Value="8,4" />
+      </Style>
+      <Style x:Key="CrumbButton" TargetType="Button" BasedOn="{StaticResource SubtleButton}">
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
       </Style>
     </ResourceDictionary>
   </Application.Resources>

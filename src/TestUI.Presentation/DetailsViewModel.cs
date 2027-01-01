@@ -25,6 +25,15 @@ public sealed record StackFrame(string Text, string File, IRelayCommand Open)
     public bool HasFile => File.Length > 0;
 }
 
+/// <summary>A group above the selected row, in the breadcrumb.</summary>
+/// <param name="Node">The row of the group.</param>
+/// <param name="HasSeparator">Whether a separator goes before it.</param>
+public sealed record Crumb(TestNode Node, bool HasSeparator)
+{
+    /// <summary>Name of the group.</summary>
+    public string Name => Node.Name;
+}
+
 /// <summary>The right side of the window: everything about the selected row.</summary>
 public sealed class DetailsViewModel : ObservableObject
 {
@@ -51,8 +60,14 @@ public sealed class DetailsViewModel : ObservableObject
     /// <summary>Name of the row.</summary>
     public string Title => _node?.Name ?? string.Empty;
 
-    /// <summary>Where the row is in the tree.</summary>
-    public string Subtitle => string.Join(" \u203A ", GetParents().Reverse());
+    /// <summary>The groups above the row, from the top of the tree. Each one selects its row.</summary>
+    public IReadOnlyList<Crumb> Breadcrumb { get; private set; } = [];
+
+    /// <summary>What the row is, such as a class.</summary>
+    public string Kind => _node is null ? string.Empty : KindText.Get(_node.Kind).ToUpper(CultureInfo.CurrentCulture);
+
+    /// <summary>Namespace, class and name of a test.</summary>
+    public string FullName => IsTest ? GetFullName() : string.Empty;
 
     /// <summary>Status of the row.</summary>
     public TestStatus Status => _node?.Status ?? TestStatus.NotRun;
@@ -96,8 +111,11 @@ public sealed class DetailsViewModel : ObservableObject
     /// <summary>Selects a test of <see cref="FailedTests"/> or <see cref="SlowestTests"/>. The parameter is its row.</summary>
     public IRelayCommand SelectTest { get; }
 
-    /// <summary>Whether <see cref="Subtitle"/> has a value.</summary>
-    public bool HasSubtitle => Subtitle.Length > 0;
+    /// <summary>Whether <see cref="Breadcrumb"/> has a value.</summary>
+    public bool HasBreadcrumb => Breadcrumb.Count > 0;
+
+    /// <summary>Whether <see cref="FullName"/> has a value.</summary>
+    public bool HasFullName => IsTest;
 
     /// <summary>Whether <see cref="Location"/> has a value.</summary>
     public bool HasLocation => Location.Length > 0;
@@ -134,6 +152,7 @@ public sealed class DetailsViewModel : ObservableObject
         }
 
         _node = node;
+        Breadcrumb = [.. GetParents().Reverse().Select((parent, index) => new Crumb(parent, index > 0))];
         Refresh();
     }
 
@@ -199,11 +218,11 @@ public sealed class DetailsViewModel : ObservableObject
         return node.HasChildren ? StatusText.Summarize(node.GetCount) : node.Note ?? string.Empty;
     }
 
-    private IEnumerable<string> GetParents()
+    private IEnumerable<TestNode> GetParents()
     {
         for (var parent = _node?.Parent; parent is not null; parent = parent.Parent)
         {
-            yield return parent.Name;
+            yield return parent;
         }
     }
 
