@@ -7,9 +7,13 @@
 | The tests that failed | **Run failed**, or Ctrl+Shift+F |
 | The last selection again | **Repeat last run**, or Ctrl+T |
 
-The same commands are in the **Test** menu.
+The same commands are in the **Test** menu. The toolbar keeps the labels for the three actions you use most, **Run all**, **Run failed** and **Stop**, and shows the others as icons with a tooltip. The labels disappear when the window is narrow.
 
 Results of tests that are not part of a run stay visible, so you can fix failures one by one and keep the whole picture.
+
+## Tests that may hang
+
+A test that runs for more than a minute gets the note **May be hanging**, in the tree and in its details. The note disappears when the test finishes. TestUI does not stop the test for you: use **Stop** when you are sure.
 
 ## After a code change
 

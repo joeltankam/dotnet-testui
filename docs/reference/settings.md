@@ -2,7 +2,7 @@
 
 Open them with **Ctrl+,** or the gear button at the right of the toolbar.
 
-![The settings page](../images/settings-dark.png)
+![The settings page](../images/settings-light.png)
 
 | Setting | Values | Default |
 | --- | --- | --- |

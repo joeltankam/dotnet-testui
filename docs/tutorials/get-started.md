@@ -63,7 +63,7 @@ Press **F8** to go to the failed test. The right side shows:
 - the **source** of the test, with the line that failed;
 - the **stack trace**.
 
-![Details of a failed test](../images/failure-light.png)
+![Details of a failed test](../images/window-light.png)
 
 ## 5. Fix it
 

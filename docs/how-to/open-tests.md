@@ -28,7 +28,7 @@ Start `dotnet testui` without arguments, then do one of these:
 
 You can open several files. Their tests share one tree. **File > Close all** starts over.
 
-![The window before anything is open](../images/start-dark.png)
+![The window before anything is open](../images/start-light.png)
 
 ## What can be opened
 

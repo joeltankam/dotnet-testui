@@ -15,8 +15,10 @@ Start it with the arguments of `dotnet test`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
-  <img src="docs/images/failure-light.png" alt="TestUI showing a test tree on the left, and a failed test with its message, comparison and source code on the right">
+  <img src="docs/images/window-light.png" alt="TestUI during a run: a test tree with live results on the left, and a failed test with its message, comparison and source code on the right">
 </picture>
+
+<sub>TestUI in the middle of a run. The pictures show the Avalonia window of macOS and Linux. On Windows 11, the same layout is made of WinUI 3 controls.</sub>
 
 </div>
 
@@ -55,20 +57,18 @@ The window opens and your terminal is free again. A second launch in the same re
 | | |
 | --- | --- |
 | **One tree** | Every test with its live status and duration. Its view model is tested with 50,000 tests |
-| **[Search](docs/reference/search.md)** | `is:failed cat:slow -class:Cart`, counters that filter with a click, grouping and sorting |
-| **[Readable failures](docs/how-to/investigate-failures.md)** | Comparison of expected and actual values, the code that failed, and the output |
+| **[Search](docs/reference/search.md)** | `is:failed cat:slow -class:Cart`, suggestions while you type, CamelHumps, counters that filter with a click, grouping and sorting |
+| **[Readable failures](docs/how-to/investigate-failures.md)** | Comparison of expected and actual values, the code that failed, your own stack frames first, and the output |
+| **Live results** | A progress bar, a count per group, and a note on tests that may be hanging |
 | **Your editor** | Open tests and stack frames in Visual Studio, Visual Studio Code, Cursor or Rider |
 | **[Fast reruns](docs/how-to/run-tests.md)** | Run what failed, repeat the last run, or run until something fails |
 | **[Open anything](docs/how-to/open-tests.md)** | Solutions, projects and built assemblies, from the command line, a dialog or a drop |
 | **Native look** | WinUI 3 with Mica on Windows 11, [Avalonia](https://avaloniaui.net) on macOS and Linux, light and dark |
 | **[Keyboard](docs/reference/keyboard-shortcuts.md)** | Shortcuts for everything you do often |
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/linux-dark.png">
-  <img src="docs/images/linux-light.png" alt="The same window on Linux during a run, with some tests still running" width="720">
-</picture>
+<img src="docs/images/search-light.png" alt="The search box suggests the keys of the search syntax while you type" width="720">
 
-*The same window on Linux, during a run.*
+*The search box suggests the syntax while you type.*
 
 ### Supported tests
 

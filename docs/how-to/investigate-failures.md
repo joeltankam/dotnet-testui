@@ -6,7 +6,7 @@
 
 Press **F8** for the next failed test and **Shift+F8** for the previous one. Their groups expand by themselves.
 
-Select a project, namespace or class to see its first failures and its slowest tests.
+Select a project, namespace or class to see its first failures and its slowest tests. The path above the title of a test is clickable: choose a class or a project to jump to it.
 
 ## Read the details
 
