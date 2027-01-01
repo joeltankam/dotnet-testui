@@ -1,6 +1,7 @@
 <Application x:Class="TestUI.WinUI.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:TestUI.WinUI">
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -23,6 +24,9 @@
           <SolidColorBrush x:Key="CodeLineBrush" Color="Transparent" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
+
+      <!-- Implicit styles do not reach derived controls, which would fall back to older templates. -->
+      <Style TargetType="local:ActionMenuItem" BasedOn="{StaticResource DefaultMenuFlyoutItemStyle}" />
 
       <!-- One style per test status. A style follows the theme, a brush chosen in code would not. -->
       <Style x:Key="StatusNotRun" TargetType="FontIcon">

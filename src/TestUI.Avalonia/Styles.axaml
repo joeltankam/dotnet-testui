@@ -54,6 +54,17 @@
     <Setter Property="BoxShadow" Value="0 4 16 0 #33000000" />
   </Style>
 
+  <!-- Menus of Windows 11: inset items with rounded highlights. -->
+  <Style Selector="MenuItem">
+    <Setter Property="Margin" Value="4,1" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+  <Style Selector="Menu > MenuItem">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="10,5" />
+  </Style>
+
   <Style Selector="Button.subtle">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
