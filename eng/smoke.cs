@@ -32,7 +32,7 @@ Environment.SetEnvironmentVariable("PATH", $"{directory}{Path.PathSeparator}{Env
 var watch = Stopwatch.StartNew();
 Run(samples, "dotnet", "testui", "NUnitSample");
 Console.WriteLine($"The command returned after {watch.ElapsedMilliseconds} ms.");
-Thread.Sleep(TimeSpan.FromSeconds(30));
+Watch(TimeSpan.FromSeconds(30));
 var first = FindWindows();
 Console.WriteLine($"{first.Count} window(s) after the first launch.");
 Capture(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "artifacts", "screenshots")).FullName, $"tool-{system}.png"));
@@ -52,6 +52,43 @@ if (first.Count != 1 || second.Count != 1)
 
 Console.WriteLine("The tool works.");
 return 0;
+
+// Reports the busiest processes while the window starts, and stops a runaway one before it takes the machine down with
+// the logs that would explain it.
+void Watch(TimeSpan duration)
+{
+    const long Limit = 2L * 1024 * 1024 * 1024;
+
+    for (var end = DateTime.UtcNow + duration; DateTime.UtcNow < end; Thread.Sleep(TimeSpan.FromSeconds(3)))
+    {
+        var processes = Process.GetProcesses()
+            .Select(process => (process.Id, Name: process.ProcessName, Memory: TryGet(() => process.WorkingSet64)))
+            .OrderByDescending(process => process.Memory)
+            .Take(3)
+            .ToList();
+        Console.WriteLine(string.Join(", ", processes.Select(process => $"{process.Name} ({process.Id}) {process.Memory / (1024 * 1024)} MB")));
+
+        foreach (var (id, name, memory) in processes.Where(process => process.Memory > Limit && process.Name is "dotnet" or "TestUI.WinUI"))
+        {
+            using var process = Process.GetProcessById(id);
+            process.Kill(entireProcessTree: true);
+            Console.Error.WriteLine($"{name} ({id}) used {memory / (1024 * 1024)} MB after the launch.");
+            Environment.Exit(1);
+        }
+    }
+}
+
+static long TryGet(Func<long> read)
+{
+    try
+    {
+        return read();
+    }
+    catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+    {
+        return 0;
+    }
+}
 
 List<Process> FindWindows()
 {
