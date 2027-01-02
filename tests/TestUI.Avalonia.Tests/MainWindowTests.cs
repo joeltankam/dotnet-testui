@@ -258,8 +258,10 @@ internal sealed class MainWindowTests
         Assert.That(tabs.Bounds.Width, Is.EqualTo(_window.ClientSize.Width));
         Assert.That(tabs.TranslatePoint(default, _window)!.Value.Y,
             Is.EqualTo(menu.TranslatePoint(default, _window)!.Value.Y + menu.Bounds.Height));
-        Assert.That(header.TranslatePoint(default, _window)!.Value.Y,
-            Is.GreaterThanOrEqualTo(tabs.TranslatePoint(default, _window)!.Value.Y + tabs.Bounds.Height + 6));
+        var headerOrigin = header.TranslatePoint(default, _window)!.Value;
+        var topInset = headerOrigin.Y - (tabs.TranslatePoint(default, _window)!.Value.Y + tabs.Bounds.Height);
+        Assert.That(topInset, Is.EqualTo(headerOrigin.X));
+        Assert.That(topInset, Is.EqualTo(_window.ClientSize.Width - (headerOrigin.X + header.Bounds.Width)));
     }
 
     [AvaloniaTest]

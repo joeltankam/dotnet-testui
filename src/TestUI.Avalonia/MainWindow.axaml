@@ -41,7 +41,7 @@
     <Panel>
       <DockPanel IsVisible="{Binding !IsSettingsOpen}">
         <local:SessionTabsView DockPanel.Dock="Top" IsVisible="{Binding IsSessionVisible}" />
-        <Grid Name="Header" DockPanel.Dock="Top" Margin="8,6,8,4" IsVisible="{Binding IsSessionVisible}" SizeChanged="OnHeaderSizeChanged">
+        <Grid Name="Header" DockPanel.Dock="Top" Margin="8,8,8,4" IsVisible="{Binding IsSessionVisible}" SizeChanged="OnHeaderSizeChanged">
 
           <StackPanel Orientation="Horizontal">
             <StackPanel Name="Toolbar" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" SizeChanged="OnHeaderSizeChanged">

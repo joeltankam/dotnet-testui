@@ -62,7 +62,7 @@
   </Style>
   <Style Selector="Menu > MenuItem">
     <Setter Property="Margin" Value="0" />
-    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="Padding" Value="10,5,10,3" />
   </Style>
 
   <Style Selector="Button.subtle">
