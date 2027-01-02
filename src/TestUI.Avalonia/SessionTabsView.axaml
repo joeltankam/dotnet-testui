@@ -25,10 +25,13 @@
       <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3,3,0,0"
-                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
-          </Border>
+          <Panel>
+            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3,3,0,0"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+            </Border>
+            <Border Name="TabDividerSegment" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource SeparatorBrush}" IsHitTestVisible="False" />
+          </Panel>
         </ControlTemplate>
       </Setter>
       <Style Selector="^:pointerover">
@@ -38,6 +41,9 @@
         <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      </Style>
+      <Style Selector="^:selected /template/ Border#TabDividerSegment">
+        <Setter Property="IsVisible" Value="False" />
       </Style>
     </ControlTheme>
   </UserControl.Resources>
@@ -56,7 +62,7 @@
       <Setter Property="Focusable" Value="True" />
     </Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,*">
+  <Grid ColumnDefinitions="Auto,Auto,*">
     <ScrollViewer Name="SessionScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PointerWheelChanged="OnTabWheelChanged">
       <TabStrip Name="SessionStrip" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession, Mode=TwoWay}"
                 ItemContainerTheme="{StaticResource SessionTabTheme}" AutoScrollToSelectedItem="True" ContextRequested="OnTabContextRequested"
@@ -88,6 +94,7 @@
             ToolTip.Tip="{Binding NewSession.ToolTip}" AutomationProperties.Name="{Binding NewSession.Label}">
       <local:LineIcon Data="{StaticResource IconAdd}" Width="14" Height="14" />
     </Button>
-    <Border Name="TabDivider" Grid.Row="1" Grid.ColumnSpan="3" Height="2" Background="{DynamicResource SeparatorBrush}" />
+    <Border Name="TabDivider" Grid.Column="1" Grid.ColumnSpan="2" Height="2" VerticalAlignment="Bottom"
+            Background="{DynamicResource SeparatorBrush}" IsHitTestVisible="False" />
   </Grid>
 </UserControl>

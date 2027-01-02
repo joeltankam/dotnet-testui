@@ -69,9 +69,32 @@ public sealed partial class SessionTabsView : WindowPart
         }
 
         var menu = new MenuFlyout();
+        ThickenDividerSegments(tab);
         PopulateMenu(menu, session);
         menu.Opening += (_, _) => PopulateMenu(menu, session);
         tab.ContextFlyout = menu;
+    }
+
+    private void OnTabStripLoaded(object sender, RoutedEventArgs e)
+    {
+        ThickenDividerSegments(SessionTabs);
+    }
+
+    // The native selection states already open the divider under the active tab.
+    private static void ThickenDividerSegments(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is Border { Name: "BottomBorderLine" or "LeftBottomBorderLine" or "RightBottomBorderLine" } segment)
+            {
+                segment.Height = 2;
+            }
+            else if (child is not TabViewItem)
+            {
+                ThickenDividerSegments(child);
+            }
+        }
     }
 
     private void PopulateMenu(MenuFlyout menu, TestSession session)

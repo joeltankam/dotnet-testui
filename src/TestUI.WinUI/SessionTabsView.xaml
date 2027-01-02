@@ -4,7 +4,7 @@
                   xmlns:local="using:TestUI.WinUI"
                   xmlns:p="using:TestUI.Presentation">
   <TabView x:Name="SessionTabs" TabItemsSource="{x:Bind ViewModel.Sessions}" TabWidthMode="SizeToContent"
-           Background="Transparent" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,2"
+           Background="Transparent" Loaded="OnTabStripLoaded"
            CloseButtonOverlayMode="OnPointerOver" CanDragTabs="True" CanReorderTabs="True" AllowDrop="True"
            AddTabButtonClick="OnAddTabButtonClick" TabCloseRequested="OnTabCloseRequested" SelectionChanged="OnSelectionChanged"
            TabDragStarting="OnTabDragStarting" TabDragCompleted="OnTabDragCompleted"
@@ -13,17 +13,18 @@
       <ResourceDictionary>
         <ResourceDictionary.ThemeDictionaries>
           <ResourceDictionary x:Key="Default">
+            <StaticResource x:Key="TabViewBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
             <StaticResource x:Key="TabViewSelectedItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
           </ResourceDictionary>
           <ResourceDictionary x:Key="Light">
+            <StaticResource x:Key="TabViewBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
             <StaticResource x:Key="TabViewSelectedItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
           </ResourceDictionary>
           <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="TabViewBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
             <StaticResource x:Key="TabViewSelectedItemBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
           </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
-        <!-- The content-presenter border replaces the native one-pixel header segments. -->
-        <SolidColorBrush x:Key="TabViewBorderBrush" Color="Transparent" />
         <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="Transparent" />
         <Thickness x:Key="TabViewItemBorderThickness">2,2,2,0</Thickness>
         <Thickness x:Key="TabViewSelectedItemBorderThickness">2,2,2,0</Thickness>

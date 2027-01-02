@@ -263,7 +263,7 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
-    public async Task Tabs_ShouldUseTheDividerStroke_OnlyForTheActiveOutline([Values("Light", "Dark")] string theme)
+    public async Task Tabs_ShouldOpenTheDivider_OnlyBelowTheActiveTab([Values("Light", "Dark")] string theme)
     {
         _window.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         await OpenTestsAsync();
@@ -272,6 +272,8 @@ internal sealed class MainWindowTests
         Click(Find<Button>("AddSessionButton"));
         var active = (TabStripItem)strip.ContainerFromItem(_viewModel.SelectedSession)!;
         var divider = Find<Border>("TabDivider");
+        var inactiveSegment = first.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "TabDividerSegment");
+        var activeSegment = active.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "TabDividerSegment");
 
         var activeOutline = ((ISolidColorBrush)active.BorderBrush!).Color;
         var inactiveOutline = ((ISolidColorBrush)first.BorderBrush!).Color;
@@ -279,9 +281,17 @@ internal sealed class MainWindowTests
 
         Assert.That(activeOutline, Is.EqualTo(dividerColor));
         Assert.That(activeOutline, Is.Not.EqualTo(inactiveOutline));
-        Assert.That(divider.Bounds.Width, Is.EqualTo(_window.ClientSize.Width));
+        Assert.That(inactiveSegment.IsVisible, Is.True);
+        Assert.That(activeSegment.IsVisible, Is.False);
+        Assert.That(inactiveSegment.Bounds.Width, Is.EqualTo(first.Bounds.Width));
+        Assert.That(divider.TranslatePoint(default, _window)!.Value.X + divider.Bounds.Width, Is.EqualTo(_window.ClientSize.Width));
         Assert.That(divider.Bounds.Height, Is.GreaterThan(1));
         Assert.That(active.BorderThickness, Is.EqualTo(new Thickness(divider.Bounds.Height, divider.Bounds.Height, divider.Bounds.Height, 0)));
+
+        Click(first);
+
+        Assert.That(inactiveSegment.IsVisible, Is.False);
+        Assert.That(activeSegment.IsVisible, Is.True);
     }
 
     [AvaloniaTest]
