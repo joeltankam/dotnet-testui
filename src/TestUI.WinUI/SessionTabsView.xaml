@@ -4,7 +4,7 @@
                   xmlns:local="using:TestUI.WinUI"
                   xmlns:p="using:TestUI.Presentation">
   <TabView x:Name="SessionTabs" TabItemsSource="{x:Bind ViewModel.Sessions}" TabWidthMode="SizeToContent"
-           Background="Transparent" Loaded="OnTabStripLoaded"
+           Background="Transparent" SizeChanged="OnTabStripSizeChanged"
            CloseButtonOverlayMode="OnPointerOver" CanDragTabs="True" CanReorderTabs="True" AllowDrop="True"
            AddTabButtonClick="OnAddTabButtonClick" TabCloseRequested="OnTabCloseRequested" SelectionChanged="OnSelectionChanged"
            TabDragStarting="OnTabDragStarting" TabDragCompleted="OnTabDragCompleted"

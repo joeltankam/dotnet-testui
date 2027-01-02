@@ -10,6 +10,8 @@ using TestUI.Presentation;
 
 using Windows.System;
 
+using ShapePath = Microsoft.UI.Xaml.Shapes.Path;
+
 namespace TestUI.WinUI;
 
 /// <summary>The native tab headers, with reorder applied atomically to the shared session collection.</summary>
@@ -42,6 +44,7 @@ public sealed partial class SessionTabsView : WindowPart
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        DispatcherQueue.TryEnqueue(UpdateSelectedDividerJoin);
         if (!_isReordering && SessionTabs.SelectedItem is TestSession session)
         {
             ViewModel.SelectedSession = session;
@@ -68,16 +71,46 @@ public sealed partial class SessionTabsView : WindowPart
             return;
         }
 
-        var menu = new MenuFlyout();
         ThickenDividerSegments(tab);
+        if (tab.IsSelected)
+        {
+            UpdateDividerSegments(tab);
+        }
+
+        var menu = new MenuFlyout();
         PopulateMenu(menu, session);
         menu.Opening += (_, _) => PopulateMenu(menu, session);
         tab.ContextFlyout = menu;
     }
 
-    private void OnTabStripLoaded(object sender, RoutedEventArgs e)
+    private void OnTabStripSizeChanged(object sender, SizeChangedEventArgs e)
     {
         ThickenDividerSegments(SessionTabs);
+    }
+
+    private void UpdateSelectedDividerJoin()
+    {
+        if (SessionTabs.SelectedItem is { } session && SessionTabs.ContainerFromItem(session) is TabViewItem tab)
+        {
+            UpdateDividerSegments(tab);
+        }
+    }
+
+    private static void UpdateDividerSegments(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is ShapePath { Name: "LeftRadiusRenderArc" or "RightRadiusRenderArc" } arc)
+            {
+                // The native flares bridge a one-pixel divider. Use a square join for the thicker stroke.
+                arc.Data = new RectangleGeometry { Rect = new Windows.Foundation.Rect(arc.Name == "LeftRadiusRenderArc" ? 2 : 0, 2, 2, 2) };
+            }
+            else
+            {
+                UpdateDividerSegments(child);
+            }
+        }
     }
 
     // The native selection states already open the divider under the active tab.
