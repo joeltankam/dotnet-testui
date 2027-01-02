@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -53,6 +54,8 @@ internal sealed class MainWindowTests
     public void Window_ShouldInviteToOpen_WhenItIsEmpty()
     {
         Assert.That(_viewModel.IsEmpty, Is.True);
+        Assert.That(Find<SessionTabsView>(null).IsEffectivelyVisible, Is.False);
+        Assert.That(Find<StackPanel>("Toolbar").IsEffectivelyVisible, Is.False);
         SaveScreenshot("avalonia-empty");
     }
 
@@ -202,8 +205,9 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
-    public void Settings_ShouldReplaceTheTests_UntilEscapeIsPressed()
+    public async Task Settings_ShouldReplaceTheTests_UntilEscapeIsPressed()
     {
+        await OpenTestsAsync();
         _viewModel.OpenSettings.Command.Execute(null);
         SaveScreenshot("avalonia-settings");
         Assert.That(Find<StackPanel>("Toolbar").IsEffectivelyVisible, Is.False);
@@ -213,12 +217,228 @@ internal sealed class MainWindowTests
         Assert.That(Find<StackPanel>("Toolbar").IsEffectivelyVisible, Is.True);
     }
 
-    private T Find<T>(string name)
+    [AvaloniaTest]
+    public async Task Tabs_ShouldAddSelectAndCloseSessions_WithoutTakingMoreThanOneCompactRow()
+    {
+        await OpenTestsAsync();
+        var first = _viewModel.SelectedSession;
+        var add = Find<Button>("AddSessionButton");
+
+        Click(add);
+        var second = _viewModel.SelectedSession;
+        var strip = Find<TabStrip>("SessionStrip");
+        Click(strip.ContainerFromItem(first)!);
+
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(2));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(first));
+        Assert.That(strip.Bounds.Height, Is.EqualTo(28));
+        Assert.That(AutomationProperties.GetName(strip.ContainerFromItem(second)!), Is.EqualTo(second.Name));
+
+        Click(strip.ContainerFromItem(second)!, MouseButton.Middle);
+
+        Assert.That(_viewModel.Sessions, Is.EqualTo(new[] { first }));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(first));
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldJoinTheTestsSurface_AndFillTheWindowBelowTheMenu([Values("Light", "Dark")] string theme)
+    {
+        _window.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        await OpenTestsAsync();
+        var tabs = Find<SessionTabsView>(null);
+        var menu = Find<NativeMenuBar>("MenuBar");
+        var selected = (TabStripItem)Find<TabStrip>("SessionStrip").ContainerFromItem(_viewModel.SelectedSession)!;
+        var testsPane = Find<TestsView>(null).GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("pane"));
+
+        await WaitUntilAsync(() => selected.Background is ISolidColorBrush tabBrush &&
+            testsPane.Background is ISolidColorBrush paneBrush && tabBrush.Color == paneBrush.Color);
+
+        Assert.That((tabs.Background as ISolidColorBrush)?.Color, Is.EqualTo((menu.Background as ISolidColorBrush)?.Color));
+        Assert.That(tabs.TranslatePoint(default, _window)!.Value.X, Is.Zero);
+        Assert.That(tabs.Bounds.Width, Is.EqualTo(_window.ClientSize.Width));
+        Assert.That(tabs.TranslatePoint(default, _window)!.Value.Y,
+            Is.EqualTo(menu.TranslatePoint(default, _window)!.Value.Y + menu.Bounds.Height));
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldCloseTheHoveredInactiveTab_WithoutSwitchingSessions()
+    {
+        await OpenTestsAsync();
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var selected = _viewModel.SelectedSession;
+        var tab = Find<TabStrip>("SessionStrip").ContainerFromItem(first)!;
+        _window.MouseMove(Center(tab));
+        Dispatcher.UIThread.RunJobs();
+        var close = tab.GetVisualDescendants().OfType<Button>().Single();
+
+        Click(close);
+
+        Assert.That(_viewModel.Sessions, Is.EqualTo(new[] { selected }));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(selected));
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldTargetTheRightClickedSession_WithoutSelectingIt()
+    {
+        await OpenTestsAsync();
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var selected = _viewModel.SelectedSession;
+        var tab = Find<TabStrip>("SessionStrip").ContainerFromItem(first)!;
+
+        Click(tab, MouseButton.Right);
+
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(selected));
+        Assert.That(tab.ContextMenu, Is.Not.Null);
+        var close = tab.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ActionCloseSession));
+        Assert.That(close.CommandParameter, Is.SameAs(first));
+        tab.ContextMenu.Close();
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldRenameInline_AndCancelWithEscape()
+    {
+        await OpenTestsAsync();
+        var session = _viewModel.SelectedSession;
+        var tab = Find<TabStrip>("SessionStrip").ContainerFromItem(session)!;
+        var name = tab.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == session.Name);
+
+        Click(name);
+        Click(name);
+        Dispatcher.UIThread.RunJobs();
+        var editor = tab.GetVisualDescendants().OfType<TextBox>().Single();
+        Assert.That(session.IsRenaming, Is.True);
+        Assert.That(editor.IsFocused, Is.True);
+        editor.Text = "Nightly";
+        _window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert.That(session.Name, Is.EqualTo("Nightly"));
+
+        session.BeginRename();
+        Dispatcher.UIThread.RunJobs();
+        editor.Focus();
+        editor.Text = "Discard this";
+        _window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+
+        Assert.That(session.Name, Is.EqualTo("Nightly"));
+        Assert.That(session.IsRenaming, Is.False);
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldSwitchExactlyOnce_WithControlTabFromTheSearchBox()
+    {
+        await OpenTestsAsync();
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        _viewModel.NewSession.Command.Execute(null);
+        var last = _viewModel.SelectedSession;
+        Find<TextBox>("SearchBox").Focus();
+
+        _window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Control);
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(first));
+        _window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Control | RawInputModifiers.Shift);
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(last));
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldReorderByDragging_WhilePreservingTheActiveSession()
+    {
+        await OpenTestsAsync();
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var second = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var selected = _viewModel.SelectedSession;
+        var strip = Find<TabStrip>("SessionStrip");
+        var start = Center(strip.ContainerFromItem(first)!);
+        var end = Center(strip.ContainerFromItem(selected)!) + new Vector(20, 0);
+        var selectionChanges = 0;
+        _viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.SelectedSession))
+            {
+                selectionChanges++;
+            }
+        };
+
+        _window.MouseDown(start, MouseButton.Left);
+        _window.MouseMove(end);
+        _window.MouseUp(end, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.That(_viewModel.Sessions, Is.EqualTo(new[] { second, selected, first }));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(selected));
+        Assert.That(selectionChanges, Is.Zero);
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldKeepHeaderWidthsStable_WhenHoveringSelectingOrStartingARun()
+    {
+        await OpenTestsAsync();
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var second = _viewModel.SelectedSession;
+        var strip = Find<TabStrip>("SessionStrip");
+        var firstTab = strip.ContainerFromItem(first)!;
+        var secondTab = strip.ContainerFromItem(second)!;
+        var widths = new[] { firstTab.Bounds.Width, secondTab.Bounds.Width };
+
+        _window.MouseMove(Center(firstTab));
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(new[] { firstTab.Bounds.Width, secondTab.Bounds.Width }, Is.EqualTo(widths));
+        Click(firstTab);
+        _viewModel.RunAll.Command.Execute(null);
+        await WaitUntilAsync(() => first.IsRunning);
+
+        Assert.That(new[] { firstTab.Bounds.Width, secondTab.Bounds.Width }, Is.EqualTo(widths));
+    }
+
+    [AvaloniaTest]
+    public async Task Tabs_ShouldKeepThePlusButtonReachable_WhenNamesOverflow()
+    {
+        await OpenTestsAsync();
+        for (var index = 0; index < 12; index++)
+        {
+            _viewModel.NewSession.Command.Execute(null);
+            _viewModel.SelectedSession.Name = $"A very long session name {index}";
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        var add = Find<Button>("AddSessionButton");
+
+        Assert.That(Center(add).X, Is.LessThan(_window.ClientSize.Width));
+        Assert.That(Find<ScrollViewer>("SessionScroll").Extent.Width, Is.GreaterThan(Find<ScrollViewer>("SessionScroll").Viewport.Width));
+        Click(add);
+        Assert.That(_viewModel.Sessions, Has.Count.EqualTo(14));
+    }
+
+    private async Task OpenTestsAsync()
+    {
+        await _viewModel.OpenFilesAsync(["shop.slnx"]);
+        await WaitUntilAsync(() => _viewModel.Tree.TestCount > 0);
+    }
+
+    private Point Center(Control control)
+    {
+        return control.TranslatePoint(new Rect(control.Bounds.Size).Center, _window)!.Value;
+    }
+
+    private void Click(Control control, MouseButton button = MouseButton.Left)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var position = Center(control);
+        _window.MouseMove(position);
+        _window.MouseDown(position, button);
+        _window.MouseUp(position, button);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private T Find<T>(string? name)
         where T : Control
     {
         Dispatcher.UIThread.RunJobs();
 
-        return _window.GetVisualDescendants().OfType<T>().First(control => control.Name == name);
+        return _window.GetVisualDescendants().OfType<T>().First(control => name is null || control.Name == name);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
@@ -254,9 +474,12 @@ internal sealed class MainWindowTests
         var toolbar = Find<StackPanel>("Toolbar");
         var buttons = toolbar.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible).ToArray();
 
-        Assert.That(Find<Grid>("Header").Bounds.Top, Is.GreaterThanOrEqualTo(Find<NativeMenuBar>("MenuBar").Bounds.Bottom));
+        var header = Find<Grid>("Header");
+        var tabs = Find<SessionTabsView>(null);
+        Assert.That(header.TranslatePoint(default, _window)!.Value.Y,
+            Is.GreaterThanOrEqualTo(tabs.TranslatePoint(new Point(0, tabs.Bounds.Height), _window)!.Value.Y));
         Assert.That(toolbar.Bounds.Left, Is.Zero);
-        Assert.That(toolbar.Bounds.Right, Is.LessThan(Find<Button>("SettingsButton").Bounds.Left));
+        Assert.That(toolbar.Bounds.Right, Is.LessThanOrEqualTo(Find<Grid>("Header").Bounds.Width));
         Assert.That(buttons, Has.Length.EqualTo(9));
         Assert.That(buttons.Select(button => button.Bounds.Height), Is.All.EqualTo(buttons[0].Bounds.Height));
         Assert.That(buttons.Select(button => button.TranslatePoint(new Rect(button.Bounds.Size).Center, toolbar)!.Value.Y),

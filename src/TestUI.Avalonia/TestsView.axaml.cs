@@ -1,7 +1,6 @@
 using System.ComponentModel;
 
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -51,24 +50,6 @@ internal sealed partial class TestsView : UserControl
     {
         base.OnDataContextChanged(e);
         ViewModel?.PropertyChanged += OnPropertyChanged;
-    }
-
-    private void OnRenameSessionClick(object? sender, RoutedEventArgs e)
-    {
-        SessionNameBox.Text = ViewModel?.SelectedSession.Name;
-        FlyoutBase.ShowAttachedFlyout(SessionMenuButton);
-        SessionNameBox.SelectAll();
-        SessionNameBox.Focus();
-    }
-
-    private void OnSessionNameKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is Key.Enter && ViewModel is { } viewModel)
-        {
-            viewModel.SelectedSession.Name = SessionNameBox.Text ?? string.Empty;
-            FlyoutBase.GetAttachedFlyout(SessionMenuButton)?.Hide();
-            e.Handled = true;
-        }
     }
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)

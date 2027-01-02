@@ -12,6 +12,7 @@
   <Grid x:Name="Root" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" SizeChanged="OnSizeChanged">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
@@ -52,6 +53,8 @@
               <local:ActionMenuItem Action="{x:Bind ViewModel.RunInNewSession}" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.SaveSession}" />
               <local:ActionMenuItem Action="{x:Bind ViewModel.CloseSession}" />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.NextSession}" />
+              <local:ActionMenuItem Action="{x:Bind ViewModel.PreviousSession}" />
               <MenuFlyoutSeparator />
               <MenuFlyoutSubItem x:Name="ConfigurationMenu" Text="{x:Bind p:Strings.MenuConfiguration}" />
               <MenuFlyoutSubItem x:Name="FrameworkMenu" Text="{x:Bind p:Strings.MenuFramework}" />
@@ -75,7 +78,9 @@
       </TitleBar.LeftHeader>
     </TitleBar>
 
-    <Grid Grid.Row="1" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
+    <local:SessionTabsView Grid.Row="1" ViewModel="{x:Bind ViewModel}" Visibility="{x:Bind ViewModel.IsSessionVisible, Mode=OneWay}" />
+
+    <Grid Grid.Row="2" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsSettingsOpen), Mode=OneWay}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -84,11 +89,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <Grid Margin="8,0,8,4" ColumnSpacing="8">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+      <Grid Margin="8,0,8,4" Visibility="{x:Bind ViewModel.IsSessionVisible, Mode=OneWay}">
         <StackPanel x:Name="ToolbarSpace" Orientation="Horizontal" SizeChanged="OnToolbarSizeChanged">
           <StackPanel x:Name="Toolbar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="2" SizeChanged="OnToolbarSizeChanged">
             <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Build.Command}" AutomationProperties.Name="{x:Bind ViewModel.Build.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.Build.ToolTip}">
@@ -133,9 +134,6 @@
             </Button>
           </StackPanel>
         </StackPanel>
-        <Button Grid.Column="1" Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.OpenSettings.Command}" AutomationProperties.Name="{x:Bind ViewModel.OpenSettings.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.OpenSettings.ToolTip}">
-          <FontIcon FontSize="15" Glyph="{x:Bind local:ViewFunctions.GetGlyph(ViewModel.OpenSettings.Icon)}" />
-        </Button>
       </Grid>
 
       <Grid Grid.Row="1" Margin="12,0,12,8" Height="4" Visibility="{x:Bind local:ViewFunctions.Not(ViewModel.IsEmpty), Mode=OneWay}">
@@ -224,6 +222,6 @@
       </Grid>
     </Grid>
 
-    <local:SettingsView Grid.Row="1" ViewModel="{x:Bind ViewModel}" Visibility="{x:Bind ViewModel.IsSettingsOpen, Mode=OneWay}" />
+    <local:SettingsView Grid.Row="1" Grid.RowSpan="2" ViewModel="{x:Bind ViewModel}" Visibility="{x:Bind ViewModel.IsSettingsOpen, Mode=OneWay}" />
   </Grid>
 </Window>

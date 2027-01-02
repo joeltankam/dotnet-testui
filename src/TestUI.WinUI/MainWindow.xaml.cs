@@ -49,6 +49,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
         UpdateRecentMenu();
         ViewModel.Settings.RecentFiles.CollectionChanged += (_, _) => UpdateRecentMenu();
         AddShortcuts();
+        Root.PreviewKeyDown += OnSessionKeyDown;
         AppWindow.Closing += OnClosing;
     }
 
@@ -238,7 +239,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
 
     private void AddShortcuts()
     {
-        foreach (var action in ViewModel.Actions.Where(action => action.Shortcut.Length > 0))
+        foreach (var action in ViewModel.Actions.Where(action => action.Shortcut.Length > 0 && action != ViewModel.NextSession && action != ViewModel.PreviousSession))
         {
             AddShortcut(action.Shortcut, () =>
             {
@@ -279,6 +280,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
                     accelerator.Key = Enum.Parse<VirtualKey>(part);
                     break;
             }
+
         }
 
         accelerator.Invoked += (_, args) =>
@@ -288,6 +290,22 @@ internal sealed partial class MainWindow : Window, IUserInterface
         };
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
         Root.KeyboardAccelerators.Add(accelerator);
+    }
+
+    private void OnSessionKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is VirtualKey.Tab &&
+            Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+        {
+            var reverse = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+            var command = reverse ? ViewModel.PreviousSession.Command : ViewModel.NextSession.Command;
+            if (command.CanExecute(null))
+            {
+                command.Execute(null);
+            }
+
+            e.Handled = true;
+        }
     }
 
     /// <summary>Hides the window at once, then closes it when the test processes have ended.</summary>

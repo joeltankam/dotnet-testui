@@ -43,6 +43,8 @@ internal static class MainMenu
                 Create(viewModel.RunInNewSession),
                 Create(viewModel.SaveSession),
                 Create(viewModel.CloseSession),
+                Create(viewModel.NextSession),
+                Create(viewModel.PreviousSession),
                 new NativeMenuItemSeparator(),
                 CreateMenu(Strings.MenuConfiguration, [.. viewModel.Configurations.Select(Create)]),
                 CreateMenu(Strings.MenuFramework, viewModel.Frameworks),

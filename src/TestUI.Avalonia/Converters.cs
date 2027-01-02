@@ -57,7 +57,8 @@ internal static class Converters
             return null;
         }
 
-        return KeyGesture.Parse(OperatingSystem.IsMacOS() ? shortcut.Replace("Ctrl", "Cmd", StringComparison.Ordinal) : shortcut);
+        return KeyGesture.Parse(OperatingSystem.IsMacOS() && !shortcut.EndsWith("+Tab", StringComparison.Ordinal)
+            ? shortcut.Replace("Ctrl", "Cmd", StringComparison.Ordinal) : shortcut);
     }
 
     private static Geometry? GetDrawing(string name)

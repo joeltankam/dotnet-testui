@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:TestUI.Desktop"
+             xmlns:p="using:TestUI.Presentation"
+             x:Class="TestUI.Desktop.SessionTabsView"
+             x:DataType="p:MainViewModel"
+             Background="{DynamicResource WindowBrush}">
+  <UserControl.Resources>
+    <ControlTheme x:Key="SessionTabTheme" TargetType="TabStripItem" x:DataType="p:TestSession">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="8,0,2,0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.1" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.1" />
+        </Transitions>
+      </Setter>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3,3,0,0">
+            <Panel>
+              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+              <Border Name="SelectedLine" Height="2" Background="{DynamicResource SystemControlHighlightAccentBrush}" VerticalAlignment="Top" Margin="-8,0,-2,0" IsVisible="False" />
+            </Panel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+      </Style>
+      <Style Selector="^:selected, ^:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PaneBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      </Style>
+      <Style Selector="^:selected /template/ Border#SelectedLine">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+    </ControlTheme>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="TabStripItem Button.tab-close">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.1" /></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="TabStripItem:selected Button.tab-close, TabStripItem:pointerover Button.tab-close, TabStripItem:focus-within Button.tab-close">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="IsHitTestVisible" Value="True" />
+      <Setter Property="Focusable" Value="True" />
+    </Style>
+  </UserControl.Styles>
+  <Grid ColumnDefinitions="Auto,Auto,*">
+    <ScrollViewer Name="SessionScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PointerWheelChanged="OnTabWheelChanged">
+      <TabStrip Name="SessionStrip" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession, Mode=TwoWay}"
+                ItemContainerTheme="{StaticResource SessionTabTheme}" AutoScrollToSelectedItem="True" ContextRequested="OnTabContextRequested"
+                AutomationProperties.Name="{x:Static p:Strings.Sessions}">
+        <TabStrip.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        </TabStrip.ItemsPanel>
+        <TabStrip.ItemTemplate>
+          <DataTemplate DataType="p:TestSession">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Panel Width="16" Height="16" VerticalAlignment="Center">
+                <ProgressBar IsIndeterminate="True" Width="16" MinWidth="16" Height="3" MinHeight="3" VerticalAlignment="Center" IsVisible="{Binding IsRunning}" />
+                <TextBlock Text="&#x25A4;" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding IsReadOnly}" />
+              </Panel>
+              <TextBlock Text="{Binding Name}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" DoubleTapped="OnTabDoubleTapped" />
+              <TextBox Name="RenameBox" Text="{Binding RenameText, Mode=TwoWay}" Width="160" MinHeight="24" Height="24" Padding="4,0" FontSize="12"
+                       IsVisible="{Binding IsRenaming}" KeyDown="OnRenameKeyDown" LostFocus="OnRenameLostFocus"
+                       AutomationProperties.Name="{x:Static p:Strings.ActionRenameSession}" />
+              <Button Classes="subtle tab-close" Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="3" Click="OnTabCloseClick"
+                      ToolTip.Tip="{x:Static p:Strings.ActionCloseSession}" AutomationProperties.Name="{x:Static p:Strings.ActionCloseSession}">
+                <local:LineIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+              </Button>
+            </StackPanel>
+          </DataTemplate>
+        </TabStrip.ItemTemplate>
+      </TabStrip>
+    </ScrollViewer>
+    <Button Name="AddSessionButton" Grid.Column="1" Classes="subtle toolbar" Width="32" Height="28" Command="{Binding NewSession.Command}"
+            ToolTip.Tip="{Binding NewSession.ToolTip}" AutomationProperties.Name="{Binding NewSession.Label}">
+      <local:LineIcon Data="{StaticResource IconAdd}" Width="14" Height="14" />
+    </Button>
+  </Grid>
+</UserControl>

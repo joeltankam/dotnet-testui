@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -24,6 +25,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        AddHandler(KeyDownEvent, OnSessionKeyDown, RoutingStrategies.Tunnel);
     }
 
     /// <summary>Released when the window closes.</summary>
@@ -157,7 +159,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
         // On macOS, the shortcuts of the system menu bar do this.
         if (!OperatingSystem.IsMacOS())
         {
-            foreach (var action in viewModel.Actions.Where(action => action.Shortcut.Length > 0))
+            foreach (var action in viewModel.Actions.Where(action => action.Shortcut.Length > 0 && action != viewModel.NextSession && action != viewModel.PreviousSession))
             {
                 KeyBindings.Add(new KeyBinding { Gesture = Converters.ParseGesture(action.Shortcut)!, Command = action.Command });
             }
@@ -177,7 +179,7 @@ internal sealed partial class MainWindow : Window, IUserInterface
             return;
         }
 
-        var available = Header.Bounds.Width - SettingsButton.DesiredSize.Width - Header.ColumnSpacing;
+        var available = Header.Bounds.Width;
         // Measure only the layout that has actually been applied, before switching modes.
         if (sender == Toolbar && OverflowActions.IsVisible)
         {
@@ -217,9 +219,24 @@ internal sealed partial class MainWindow : Window, IUserInterface
             Tests.FocusSearch();
             e.Handled = true;
         }
+
         else if (e.Key is Key.Escape && ViewModel is { IsSettingsOpen: true } viewModel)
         {
             viewModel.IsSettingsOpen = false;
+            e.Handled = true;
+        }
+    }
+
+    private void OnSessionKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Tab && e.KeyModifiers is KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift) && ViewModel is { } viewModel)
+        {
+            var command = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? viewModel.PreviousSession.Command : viewModel.NextSession.Command;
+            if (command.CanExecute(null))
+            {
+                command.Execute(null);
+            }
+
             e.Handled = true;
         }
     }

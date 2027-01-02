@@ -83,7 +83,12 @@ public sealed class TestSession : ObservableObject
 
     internal AttachmentStore Attachments { get; }
 
-    internal bool IsStopping { get; set; }
+    /// <summary>Whether a graceful stop has been requested, so the next stop forces termination.</summary>
+    public bool IsStopping
+    {
+        get;
+        internal set => SetProperty(ref field, value);
+    }
 
     internal bool HasRun { get; set; }
 

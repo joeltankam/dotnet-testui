@@ -37,52 +37,48 @@
   </Window.Resources>
 
   <DockPanel>
-    <NativeMenuBar Name="MenuBar" DockPanel.Dock="Top" Margin="8,2,8,0" />
-    <Grid Name="Header" DockPanel.Dock="Top" Margin="8,2,8,4" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !IsSettingsOpen}" SizeChanged="OnHeaderSizeChanged">
-
-      <StackPanel Orientation="Horizontal">
-        <StackPanel Name="Toolbar" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" SizeChanged="OnHeaderSizeChanged">
-          <StackPanel Name="OverflowActions" Orientation="Horizontal" Spacing="2">
-            <ContentControl Content="{Binding Build}" ContentTemplate="{StaticResource ToolbarIcon}" />
-            <ContentControl Content="{Binding Refresh}" ContentTemplate="{StaticResource ToolbarIcon}" />
-          </StackPanel>
-          <Button Name="MoreActions" Classes="subtle toolbar" IsVisible="False" ToolTip.Tip="{x:Static p:Strings.ActionMore}" AutomationProperties.Name="{x:Static p:Strings.ActionMore}">
-            <Button.Flyout>
-              <MenuFlyout>
-                <MenuItem Header="{Binding Build.Label}" Command="{Binding Build.Command}" />
-                <MenuItem Header="{Binding Refresh.Label}" Command="{Binding Refresh.Command}" />
-                <Separator />
-                <MenuItem Header="{Binding RunFailed.Label}" Command="{Binding RunFailed.Command}" />
-                <MenuItem Header="{Binding Repeat.Label}" Command="{Binding Repeat.Command}" />
-              </MenuFlyout>
-            </Button.Flyout>
-            <TextBlock Text="⋯" FontSize="18" VerticalAlignment="Center" />
-          </Button>
-          <Rectangle Classes="separator" />
-          <ContentControl Content="{Binding RunAll}" ContentTemplate="{StaticResource ToolbarPrimary}" />
-          <ContentControl Content="{Binding RunSelected}" ContentTemplate="{StaticResource ToolbarIcon}" />
-          <ContentControl Content="{Binding RunFailed}" ContentTemplate="{StaticResource ToolbarPrimary}" IsVisible="{Binding #OverflowActions.IsVisible}" />
-          <ContentControl Content="{Binding Repeat}" ContentTemplate="{StaticResource ToolbarIcon}" IsVisible="{Binding #OverflowActions.IsVisible}" />
-          <ContentControl Content="{Binding Stop}" ContentTemplate="{StaticResource ToolbarPrimary}" />
-          <Rectangle Classes="separator" />
-          <Button Classes="subtle toolbar" ToolTip.Tip="{x:Static p:Strings.ActionGroupBy}" AutomationProperties.Name="{x:Static p:Strings.ActionGroupBy}">
-            <Button.Flyout><MenuFlyout ItemsSource="{Binding Groupings}" ItemContainerTheme="{StaticResource OptionTheme}" Placement="BottomEdgeAlignedLeft" /></Button.Flyout>
-            <local:LineIcon Data="{StaticResource IconGroup}" />
-          </Button>
-          <Button Classes="subtle toolbar" ToolTip.Tip="{x:Static p:Strings.ActionSortBy}" AutomationProperties.Name="{x:Static p:Strings.ActionSortBy}">
-            <Button.Flyout><MenuFlyout ItemsSource="{Binding Sortings}" ItemContainerTheme="{StaticResource OptionTheme}" Placement="BottomEdgeAlignedLeft" /></Button.Flyout>
-            <local:LineIcon Data="{StaticResource IconSort}" />
-          </Button>
-        </StackPanel>
-      </StackPanel>
-      <Button Name="SettingsButton" Grid.Column="1" Classes="subtle toolbar" Command="{Binding OpenSettings.Command}"
-              ToolTip.Tip="{Binding OpenSettings.ToolTip}" AutomationProperties.Name="{Binding OpenSettings.Label}">
-        <local:LineIcon Data="{Binding OpenSettings.Icon, Converter={x:Static local:Converters.Icon}}" />
-      </Button>
-    </Grid>
-
+    <NativeMenuBar Name="MenuBar" DockPanel.Dock="Top" Margin="8,2,8,0" Background="{DynamicResource WindowBrush}" />
     <Panel>
-      <DockPanel IsVisible="{Binding !IsSettingsOpen}">
+      <DockPanel IsVisible="{Binding !IsSettingsOpen}" Background="{DynamicResource PaneBrush}">
+        <local:SessionTabsView DockPanel.Dock="Top" IsVisible="{Binding IsSessionVisible}" />
+        <Grid Name="Header" DockPanel.Dock="Top" Margin="8,0,8,4" IsVisible="{Binding IsSessionVisible}" SizeChanged="OnHeaderSizeChanged">
+
+          <StackPanel Orientation="Horizontal">
+            <StackPanel Name="Toolbar" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" SizeChanged="OnHeaderSizeChanged">
+              <StackPanel Name="OverflowActions" Orientation="Horizontal" Spacing="2">
+                <ContentControl Content="{Binding Build}" ContentTemplate="{StaticResource ToolbarIcon}" />
+                <ContentControl Content="{Binding Refresh}" ContentTemplate="{StaticResource ToolbarIcon}" />
+              </StackPanel>
+              <Button Name="MoreActions" Classes="subtle toolbar" IsVisible="False" ToolTip.Tip="{x:Static p:Strings.ActionMore}" AutomationProperties.Name="{x:Static p:Strings.ActionMore}">
+                <Button.Flyout>
+                  <MenuFlyout>
+                    <MenuItem Header="{Binding Build.Label}" Command="{Binding Build.Command}" />
+                    <MenuItem Header="{Binding Refresh.Label}" Command="{Binding Refresh.Command}" />
+                    <Separator />
+                    <MenuItem Header="{Binding RunFailed.Label}" Command="{Binding RunFailed.Command}" />
+                    <MenuItem Header="{Binding Repeat.Label}" Command="{Binding Repeat.Command}" />
+                  </MenuFlyout>
+                </Button.Flyout>
+                <TextBlock Text="⋯" FontSize="18" VerticalAlignment="Center" />
+              </Button>
+              <Rectangle Classes="separator" />
+              <ContentControl Content="{Binding RunAll}" ContentTemplate="{StaticResource ToolbarPrimary}" />
+              <ContentControl Content="{Binding RunSelected}" ContentTemplate="{StaticResource ToolbarIcon}" />
+              <ContentControl Content="{Binding RunFailed}" ContentTemplate="{StaticResource ToolbarPrimary}" IsVisible="{Binding #OverflowActions.IsVisible}" />
+              <ContentControl Content="{Binding Repeat}" ContentTemplate="{StaticResource ToolbarIcon}" IsVisible="{Binding #OverflowActions.IsVisible}" />
+              <ContentControl Content="{Binding Stop}" ContentTemplate="{StaticResource ToolbarPrimary}" />
+              <Rectangle Classes="separator" />
+              <Button Classes="subtle toolbar" ToolTip.Tip="{x:Static p:Strings.ActionGroupBy}" AutomationProperties.Name="{x:Static p:Strings.ActionGroupBy}">
+                <Button.Flyout><MenuFlyout ItemsSource="{Binding Groupings}" ItemContainerTheme="{StaticResource OptionTheme}" Placement="BottomEdgeAlignedLeft" /></Button.Flyout>
+                <local:LineIcon Data="{StaticResource IconGroup}" />
+              </Button>
+              <Button Classes="subtle toolbar" ToolTip.Tip="{x:Static p:Strings.ActionSortBy}" AutomationProperties.Name="{x:Static p:Strings.ActionSortBy}">
+                <Button.Flyout><MenuFlyout ItemsSource="{Binding Sortings}" ItemContainerTheme="{StaticResource OptionTheme}" Placement="BottomEdgeAlignedLeft" /></Button.Flyout>
+                <local:LineIcon Data="{StaticResource IconSort}" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
 
         <Panel DockPanel.Dock="Top" Height="4" Margin="12,0,12,8" IsVisible="{Binding !IsEmpty}">
           <local:ResultBar Results="{Binding Results}" IsVisible="{Binding !IsIndeterminate}" PassedBrush="{DynamicResource StatusPassedBrush}" FailedBrush="{DynamicResource StatusFailedBrush}"

@@ -98,7 +98,7 @@ public sealed class UserAction : ObservableObject
     public string Shortcut { get; }
 
     /// <summary>Label and shortcut, needed when the toolbar shows only icons.</summary>
-    public string ToolTip => Shortcut.Length == 0 ? Label : $"{Label} ({(OperatingSystem.IsMacOS() ? Shortcut.Replace("Ctrl", "⌘", StringComparison.Ordinal) : Shortcut)})";
+    public string ToolTip => Shortcut.Length == 0 ? Label : $"{Label} ({(OperatingSystem.IsMacOS() && !Shortcut.EndsWith("+Tab", StringComparison.Ordinal) ? Shortcut.Replace("Ctrl", "⌘", StringComparison.Ordinal) : Shortcut)})";
 
     /// <summary>The command to execute.</summary>
     public IRelayCommand Command { get; }
