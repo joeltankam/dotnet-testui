@@ -868,6 +868,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             Elapsed = session.Elapsed,
             Backend = session.Backend,
         };
+        session.Attachments.CopyTo(copy.Attachments);
         Sessions.Insert(Sessions.IndexOf(session) + 1, copy);
         SelectedSession = copy;
         await SendAsync(new DuplicateSession(session.Id, copy.Id, [.. session.Results.Select(result => result.Test)])).ConfigureAwait(true);

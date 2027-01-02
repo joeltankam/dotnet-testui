@@ -119,7 +119,15 @@ public sealed class TestEngine : IEngineConnection
                 var copy = GetSession(duplicate.Target);
                 copy.Options = original.Options;
                 copy.LastRun = original.LastRun;
-                _workspace.Enqueue(token => original.Session.CopyToAsync(copy.Session, duplicate.Tests, token));
+                try
+                {
+                    await original.Session.CopyToAsync(copy.Session, duplicate.Tests, _shutdown.Token).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    await _events.WriteAsync(LogSeverity.Error, "Session", exception.Message, _shutdown.Token).ConfigureAwait(false);
+                }
+
                 break;
             case StartRun start:
                 var started = GetSession(start.Session);

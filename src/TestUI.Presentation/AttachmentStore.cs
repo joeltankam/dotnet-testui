@@ -29,6 +29,20 @@ internal sealed class AttachmentStore(Func<string, Task> open)
         }
     }
 
+    /// <summary>Shares file references, but not mutable lists, with a duplicated session.</summary>
+    public void CopyTo(AttachmentStore target)
+    {
+        foreach (var (test, files) in _tests)
+        {
+            target._tests[test] = [.. files];
+        }
+
+        foreach (var (module, files) in _modules)
+        {
+            target._modules[module] = [.. files];
+        }
+    }
+
     /// <summary>Forgets the files of tests that run again.</summary>
     public void ForgetTests(IEnumerable<TestKey> tests)
     {

@@ -114,9 +114,10 @@ internal sealed class TestEngineTests
         var copy = SessionId.New();
 
         await harness.SendAsync(new DuplicateSession(harness.Session, copy, [test]));
-        var update = await harness.WaitForAsync<TestsUpdated>(updated => updated.Session == copy);
         await harness.SendAsync(new CloseSession(harness.Session));
         await harness.WaitForAsync<SessionClosed>();
+        var update = harness.Events.OfType<TestsUpdated>().FirstOrDefault(updated => updated.Session == copy)
+            ?? await harness.WaitForAsync<TestsUpdated>(updated => updated.Session == copy);
         await harness.SendAsync(new LoadTestDetails(copy, test));
         var details = await harness.WaitForAsync<TestDetailsLoaded>();
         await harness.SendAsync(new RepeatRun(copy));

@@ -839,6 +839,25 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task DuplicateSessionCommand_ShouldKeepAttachmentReferences_WhenTheSourceForgetsItsResults()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var test = new TestKey(_module, "A");
+        await UpdateAsync(("A", TestStatus.Passed));
+        await RaiseAsync(new ArtifactProduced(Session, _module, "image.png", "Image", null, test));
+        await FinishRunAsync();
+        var source = _viewModel.SelectedSession;
+        var node = _viewModel.Tree.Find(test)!;
+
+        await _viewModel.DuplicateSessionCommand.ExecuteAsync(source);
+        source.Remove([test]);
+
+        Assert.That(_viewModel.SelectedSession.Attachments.Get(node).Single().Name, Is.EqualTo("Image"));
+        Assert.That(source.Attachments.Get(node), Is.Empty);
+    }
+
+    [Test]
     public async Task RunAllInSessionCommand_ShouldSelectTheClickedTab_AndIgnoreTheGlobalSearch()
     {
         await OpenAsync();
