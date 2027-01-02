@@ -8,6 +8,7 @@
 Start it with the arguments of `dotnet test`.
 
 [![CI](https://github.com/joeltankam/dotnet-testui/actions/workflows/ci.yml/badge.svg)](https://github.com/joeltankam/dotnet-testui/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/dotnet-testui)](https://www.nuget.org/packages/dotnet-testui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555)
 
@@ -30,7 +31,7 @@ It contains **no test engine**. The official platforms, [Microsoft.Testing.Platf
 
 ## Install
 
-Use the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows, macOS or Linux (x64 or Arm64). Check [Releases](https://github.com/joeltankam/dotnet-testui/releases) for a published version. If none is available, [install from source](docs/how-to/install-from-source.md).
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows, macOS or Linux (x64 or Arm64).
 
 For the latest stable release from NuGet.org:
 

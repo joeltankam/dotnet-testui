@@ -21,10 +21,10 @@ Status: accepted
 
 - One package per system and a main package, `dotnet-testui`, that refers to them. `eng/pack.cs` creates them one after the other, on Windows.
 - A version tag starts the release workflow. The tag is the only source of the version.
-- The packages are created once, tried on every system, and published unchanged through trusted publishing.
+- The packages are created once, tested as configured in the release workflow, and published unchanged through trusted publishing.
 
 ## Consequences
 
 - Users need the .NET 10 SDK, which TestUI needs anyway.
-- A package that does not start on one system stops the release before anything is published.
+- A failed release smoke check stops publication. The macOS release smoke check is currently skipped; CI checks macOS separately.
 - The packages are not signed by us. Windows Smart App Control can block them. A certificate can be added to the pack job later.

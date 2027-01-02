@@ -9,7 +9,7 @@ New to TestUI? [Get started](tutorials/get-started.md) takes you from the instal
 - [Investigate failures](how-to/investigate-failures.md)
 - [Solve problems](how-to/troubleshoot.md)
 - [Install from source](how-to/install-from-source.md)
-- [Publish a release](how-to/release.md), for maintainers
+- [Releases](how-to/release.md)
 
 ## Reference
 

@@ -6,7 +6,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ## 1. Install the tool
 
-Use the stable package from NuGet.org. If there is no [release](https://github.com/joeltankam/dotnet-testui/releases) yet, [install from source](../how-to/install-from-source.md) instead.
+Install the stable package from [NuGet.org](https://www.nuget.org/packages/dotnet-testui):
 
 ```sh
 dotnet tool install -g dotnet-testui
