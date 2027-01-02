@@ -58,6 +58,14 @@ internal sealed class Session : IAsyncDisposable
         return _mailbox.Writer.WriteAsync(new Saving(path, file), cancellationToken);
     }
 
+    /// <summary>Copies results on the owning loop, including output stored in temporary files.</summary>
+    public async Task CopyToAsync(Session target, IReadOnlyList<TestKey> tests, CancellationToken cancellationToken)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await _mailbox.Writer.WriteAsync(new Copying(target, tests, completion), cancellationToken).ConfigureAwait(false);
+        await completion.Task.WaitAsync(cancellationToken).WaitAsync(_closing.Token).ConfigureAwait(false);
+    }
+
     public ValueTask LoadDetailsAsync(TestKey test, CancellationToken cancellationToken)
     {
         return _mailbox.Writer.WriteAsync(new DetailsRequest(test), cancellationToken);
@@ -183,6 +191,20 @@ internal sealed class Session : IAsyncDisposable
                 break;
             case Saving saving:
                 await SaveAsync(saving).ConfigureAwait(false);
+                break;
+            case Copying copying:
+                try
+                {
+                    var retained = copying.Tests.ToHashSet();
+                    var results = await _results.GetAllAsync(_closing.Token).ConfigureAwait(false);
+                    await copying.Target.ImportAsync([.. results.Where(result => retained.Contains(result.Test.Key))], _closing.Token).ConfigureAwait(false);
+                    copying.Completion.SetResult();
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
+                {
+                    copying.Completion.TrySetException(exception);
+                }
+
                 break;
             case DetailsRequest request:
                 if (await _results.GetAsync(request.Test, _closing.Token).ConfigureAwait(false) is { } details)
@@ -395,6 +417,8 @@ internal sealed class Session : IAsyncDisposable
     private sealed record Imported(IReadOnlyList<TestDetails> Results);
 
     private sealed record Saving(string Path, SessionFile File);
+
+    private sealed record Copying(Session Target, IReadOnlyList<TestKey> Tests, TaskCompletionSource Completion);
 
     private sealed record ModuleEnded(TestModule Module, string? Error);
 

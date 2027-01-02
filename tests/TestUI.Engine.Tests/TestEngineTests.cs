@@ -92,6 +92,58 @@ internal sealed class TestEngineTests
     }
 
     [Test]
+    public async Task DuplicateSession_ShouldCopyRetainedResultsAndOptions_IndependentlyOfTheOriginal()
+    {
+        var output = new string('x', ResultStore.LargeOutputLength + 1);
+        var backend = new ScriptedBackend("Fake", "A", "B")
+        {
+            OnRun = async (request, sink, _) =>
+            {
+                foreach (var test in request.Tests ?? [])
+                {
+                    await ScriptedBackend.ReportAsync(sink, test, TestStatus.Passed, output);
+                }
+            },
+        };
+        await using var harness = await OpenAsync(backend);
+        var test = new TestKey(harness.Modules[0].Key, "A");
+        var options = new SessionOptions { Configuration = "Release" };
+        await harness.SendAsync(new SetSessionOptions(harness.Session, options));
+        await harness.SendAsync(new StartRun(harness.Session, new TestSelection([], [test])));
+        await harness.WaitForAsync<RunFinished>();
+        var copy = SessionId.New();
+
+        await harness.SendAsync(new DuplicateSession(harness.Session, copy, [test]));
+        var update = await harness.WaitForAsync<TestsUpdated>(updated => updated.Session == copy);
+        await harness.SendAsync(new CloseSession(harness.Session));
+        await harness.WaitForAsync<SessionClosed>();
+        await harness.SendAsync(new LoadTestDetails(copy, test));
+        var details = await harness.WaitForAsync<TestDetailsLoaded>();
+        await harness.SendAsync(new RepeatRun(copy));
+        await harness.WaitForAsync<RunFinished>(finished => finished.Session == copy);
+
+        Assert.That(update.Updates.Select(result => (result.Test, result.Status)), Is.EqualTo(new[] { (test, TestStatus.Passed) }));
+        Assert.That(details.Details.StandardOutput, Is.EqualTo(output));
+        Assert.That(backend.Requests.Last().Options.ProjectProperties["Configuration"], Is.EqualTo("Release"));
+        Assert.That(backend.Requests.Last().Tests!.Single().Key, Is.EqualTo(test));
+    }
+
+    [Test]
+    public async Task DuplicateSession_ShouldNotRestoreResultsRemovedFromTheSource()
+    {
+        await using var harness = await OpenAsync(new ScriptedBackend("Fake", "A", "B"));
+        await harness.SendAsync(new StartRun(harness.Session, TestSelection.All));
+        await harness.WaitForAsync<RunFinished>();
+        var copy = SessionId.New();
+        var retained = new TestKey(harness.Modules[0].Key, "B");
+
+        await harness.SendAsync(new DuplicateSession(harness.Session, copy, [retained]));
+        var update = await harness.WaitForAsync<TestsUpdated>(updated => updated.Session == copy);
+
+        Assert.That(update.Updates.Select(result => result.Test), Is.EqualTo(new[] { retained }));
+    }
+
+    [Test]
     public async Task ImportResults_ShouldRestoreASavedSession()
     {
         await using var harness = new EngineHarness(new ScriptedBackend("Fake", "A"));

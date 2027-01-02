@@ -18,6 +18,7 @@ namespace TestUI.Contracts;
 [JsonDerivedType(typeof(ImportResults), "importResults")]
 [JsonDerivedType(typeof(SetSessionOptions), "setSessionOptions")]
 [JsonDerivedType(typeof(SaveSession), "saveSession")]
+[JsonDerivedType(typeof(DuplicateSession), "duplicateSession")]
 public abstract record EngineCommand;
 
 /// <summary>Opens and runs tests as <c>dotnet test</c> would with the same arguments.</summary>
@@ -80,3 +81,9 @@ public sealed record SetSessionOptions(SessionId Session, SessionOptions Options
 /// <param name="Name">Name of the session.</param>
 /// <param name="Options">Options of the session.</param>
 public sealed record SaveSession(SessionId Session, string Path, string Name, SessionOptions Options) : EngineCommand;
+
+/// <summary>Copies the retained results and run options of a session into a new session.</summary>
+/// <param name="Source">The original session.</param>
+/// <param name="Target">The new session.</param>
+/// <param name="Tests">Tests whose results the user has retained in the original session.</param>
+public sealed record DuplicateSession(SessionId Source, SessionId Target, IReadOnlyList<TestKey> Tests) : EngineCommand;

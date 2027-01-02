@@ -114,6 +114,13 @@ public sealed class TestEngine : IEngineConnection
                 var file = new SessionFile(save.Name, save.Options, [], []);
                 _workspace.Enqueue(token => saved.Session.SaveAsync(Path.GetFullPath(save.Path), file with { Sources = _workspace.SourcePaths }, token).AsTask());
                 break;
+            case DuplicateSession duplicate:
+                var original = GetSession(duplicate.Source);
+                var copy = GetSession(duplicate.Target);
+                copy.Options = original.Options;
+                copy.LastRun = original.LastRun;
+                _workspace.Enqueue(token => original.Session.CopyToAsync(copy.Session, duplicate.Tests, token));
+                break;
             case StartRun start:
                 var started = GetSession(start.Session);
                 _workspace.Enqueue(token => RunAsync(started, new RunRequest(start.Selection, ApplyFilters: false, start.UntilFailure), token));
