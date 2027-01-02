@@ -105,6 +105,22 @@ internal sealed partial class MainWindow : Window, IUserInterface
         return (await picker.PickSaveFileAsync())?.Path;
     }
 
+    public async Task<bool> ConfirmAsync(string title, string message, string confirm)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.RequestedTheme,
+            Title = title,
+            Content = message,
+            PrimaryButtonText = confirm,
+            CloseButtonText = Strings.ActionCancel,
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
     public async Task OpenUriAsync(Uri uri)
     {
         await Launcher.LaunchUriAsync(uri);

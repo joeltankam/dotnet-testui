@@ -15,6 +15,9 @@ public interface IUserInterface
     /// <returns>Full path of the file, or null when the user cancels.</returns>
     Task<string?> PickSessionFileAsync(string name);
 
+    /// <summary>Asks the user to confirm a destructive session action; dismissal cancels it.</summary>
+    Task<bool> ConfirmAsync(string title, string message, string confirm);
+
     /// <summary>Opens a web page in the browser.</summary>
     Task OpenUriAsync(Uri uri);
 

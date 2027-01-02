@@ -70,6 +70,43 @@ internal sealed partial class MainWindow : Window, IUserInterface
         return file?.TryGetLocalPath();
     }
 
+    public async Task<bool> ConfirmAsync(string title, string message, string confirm)
+    {
+        var cancel = new Button { Content = Strings.ActionCancel, IsCancel = true };
+        var accept = new Button { Content = confirm };
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            RequestedThemeVariant = RequestedThemeVariant,
+            Content = new StackPanel
+            {
+                Margin = new Avalonia.Thickness(20),
+                Spacing = 20,
+                Children =
+                {
+                    new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Children = { cancel, accept },
+                    },
+                },
+            },
+        };
+        cancel.Click += (_, _) => dialog.Close(false);
+        accept.Click += (_, _) => dialog.Close(true);
+        dialog.Opened += (_, _) => cancel.Focus();
+
+        return await dialog.ShowDialog<bool>(this);
+    }
+
     public async Task OpenUriAsync(Uri uri)
     {
         await Launcher.LaunchUriAsync(uri);

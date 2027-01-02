@@ -37,6 +37,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _isLogVisible;
     private bool _isSettingsOpen;
     private bool _showLabels = true;
+    private bool _isClosingSessions;
     private int _errorCount;
     private string _searchText = string.Empty;
     private TestNode? _selectedNode;
@@ -95,8 +96,25 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         RunInNewSession = Create(Strings.ActionRunInNewSession, ActionIcon.None, string.Empty, RunInNewSessionAsync, () => IsWorkspaceIdle && HasSelectedTests);
         RemoveFromSession = new UserAction(Strings.ActionRemoveFromSession, ActionIcon.None, string.Empty,
             new RelayCommand(RemoveSelectedResults, () => !_session.IsRunning && _selectedNodes.Any(node => node.TestCount > 0)));
-        CloseSession = Create(Strings.ActionCloseSession, ActionIcon.None, "Ctrl+W", CloseSessionAsync);
-        SaveSession = Create(Strings.ActionSaveSession, ActionIcon.None, string.Empty, SaveSessionAsync, () => !_session.IsReadOnly && _session.Results.Count > 0);
+        CloseSession = Create(Strings.ActionCloseSession, ActionIcon.None, "Ctrl+W", () => CloseSessionsAsync([_session]), () => !_isClosingSessions);
+        SaveSession = Create(Strings.ActionSaveSession, ActionIcon.None, string.Empty, () => SaveSessionAsync(_session), () => !_session.IsReadOnly && _session.Results.Count > 0);
+        CloseSessionCommand = new AsyncRelayCommand<TestSession>(session => CloseSessionsAsync([session!]), CanCloseSession);
+        CloseOtherSessionsCommand = new AsyncRelayCommand<TestSession>(
+            session => CloseSessionsAsync([.. Sessions.Where(item => item != session)]), session => CanCloseSession(session) && Sessions.Count > 1);
+        CloseSessionsToTheRightCommand = new AsyncRelayCommand<TestSession>(
+            session => CloseSessionsAsync([.. Sessions.Skip(Sessions.IndexOf(session!) + 1)]),
+            session => CanCloseSession(session) && Sessions.IndexOf(session!) < Sessions.Count - 1);
+        SaveSessionCommand = new AsyncRelayCommand<TestSession>(session => SaveSessionAsync(session!),
+            session => IsOpenSession(session) && !session!.IsReadOnly && session.Results.Count > 0);
+        DuplicateSessionCommand = new AsyncRelayCommand<TestSession>(session => DuplicateSessionAsync(session!),
+            session => IsOpenSession(session) && !session!.IsRunning);
+        StopSessionCommand = new AsyncRelayCommand<TestSession>(session => StopSessionAsync(session!),
+            session => IsOpenSession(session) && session!.IsRunning);
+        RunAllInSessionCommand = new AsyncRelayCommand<TestSession>(session => RunAllInSessionAsync(session!),
+            session => IsOpenSession(session) && !session!.IsRunning && !session.IsReadOnly && _activity is WorkspaceActivity.Idle && Tree.TestCount > 0);
+        RenameSessionCommand = new RelayCommand<TestSession>(session => session!.BeginRename(), IsOpenSession);
+        NextSession = new UserAction(Strings.ActionNextSession, ActionIcon.None, "Ctrl+Tab", new RelayCommand(() => SwitchSession(1), () => Sessions.Count > 1 && !IsSettingsOpen));
+        PreviousSession = new UserAction(Strings.ActionPreviousSession, ActionIcon.None, "Ctrl+Shift+Tab", new RelayCommand(() => SwitchSession(-1), () => Sessions.Count > 1 && !IsSettingsOpen));
         NextFailure = new UserAction(Strings.ActionNextFailure, ActionIcon.None, "F8", new RelayCommand(() => SelectFailure(forward: true), () => HasFailures));
         PreviousFailure = new UserAction(Strings.ActionPreviousFailure, ActionIcon.None, "Shift+F8", new RelayCommand(() => SelectFailure(forward: false), () => HasFailures));
         OpenSource = Create(Strings.ActionOpenSource, ActionIcon.Code, "F12", () => Details.SourceLocation is { } location ? OpenSourceAsync(location) : Task.CompletedTask, () => Details.SourceLocation is not null);
@@ -121,6 +139,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         ];
 
         ApplyLayout();
+        Sessions.CollectionChanged += (_, _) => NotifyCommands();
         _ = Settings.LoadEditorsAsync();
         _pump = Task.Run(PumpAsync);
     }
@@ -245,6 +264,36 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Saves the current session to a file, to open it later or elsewhere.</summary>
     public UserAction SaveSession { get; }
 
+    /// <summary>Closes the specified tab, preserving the active tab when possible.</summary>
+    public IAsyncRelayCommand<TestSession> CloseSessionCommand { get; }
+
+    /// <summary>Closes all tabs except the specified tab.</summary>
+    public IAsyncRelayCommand<TestSession> CloseOtherSessionsCommand { get; }
+
+    /// <summary>Closes tabs after the specified tab in display order.</summary>
+    public IAsyncRelayCommand<TestSession> CloseSessionsToTheRightCommand { get; }
+
+    /// <summary>Saves the specified session without selecting it.</summary>
+    public IAsyncRelayCommand<TestSession> SaveSessionCommand { get; }
+
+    /// <summary>Copies an idle session into a new selected tab.</summary>
+    public IAsyncRelayCommand<TestSession> DuplicateSessionCommand { get; }
+
+    /// <summary>Stops the specified session without selecting it.</summary>
+    public IAsyncRelayCommand<TestSession> StopSessionCommand { get; }
+
+    /// <summary>Selects the specified session and runs all its tests.</summary>
+    public IAsyncRelayCommand<TestSession> RunAllInSessionCommand { get; }
+
+    /// <summary>Starts inline rename on the specified tab.</summary>
+    public IRelayCommand<TestSession> RenameSessionCommand { get; }
+
+    /// <summary>Selects the next tab, wrapping at the end.</summary>
+    public UserAction NextSession { get; }
+
+    /// <summary>Selects the previous tab, wrapping at the beginning.</summary>
+    public UserAction PreviousSession { get; }
+
     /// <summary>Stops what is in progress. During a stop, it becomes a force stop.</summary>
     public UserAction Stop { get; }
 
@@ -275,7 +324,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Open, CloseAll, OpenSettings, Exit,
         ExpandAll, CollapseAll, NextFailure, PreviousFailure, ToggleLog,
         RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, Build, Refresh, OpenSource, CopyName, CopyDetails,
-        NewSession, RunInNewSession, RemoveFromSession, SaveSession, CloseSession,
+        NewSession, RunInNewSession, RemoveFromSession, SaveSession, CloseSession, NextSession, PreviousSession,
         Documentation, ReportProblem, About,
     ];
 
@@ -326,8 +375,18 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public bool IsSettingsOpen
     {
         get => _isSettingsOpen;
-        set => SetProperty(ref _isSettingsOpen, value);
+        set
+        {
+            if (SetProperty(ref _isSettingsOpen, value))
+            {
+                OnPropertyChanged(nameof(IsSessionVisible));
+                NotifyCommands();
+            }
+        }
     }
+
+    /// <summary>Whether the session tabs and toolbar are shown instead of the start or settings page.</summary>
+    public bool IsSessionVisible => !IsEmpty && !IsSettingsOpen;
 
     /// <summary>Name of the opened source.</summary>
     public string SourceTitle => _sources.Count switch
@@ -682,19 +741,24 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task StopAsync()
     {
+        var session = _session;
         if (_activity is not WorkspaceActivity.Idle)
         {
             await SendAsync(new CancelWorkspaceActivity()).ConfigureAwait(true);
         }
 
-        if (_session.IsRunning)
+        if (session.IsRunning)
         {
-            var session = _session;
-            var force = session.IsStopping;
-            session.IsStopping = true;
-            NotifyActivity();
-            await SendAsync(new StopRun(session.Id, force)).ConfigureAwait(true);
+            await StopSessionAsync(session).ConfigureAwait(true);
         }
+    }
+
+    private async Task StopSessionAsync(TestSession session)
+    {
+        var force = session.IsStopping;
+        session.IsStopping = true;
+        NotifyActivity();
+        await SendAsync(new StopRun(session.Id, force)).ConfigureAwait(true);
     }
 
     private static bool IsResultsFile(string path)
@@ -747,10 +811,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         return SendAsync(new StartRun(_session.Id, selection));
     }
 
-    private async Task SaveSessionAsync()
+    private async Task SaveSessionAsync(TestSession session)
     {
-        var session = _session;
-
         if (await _userInterface.PickSessionFileAsync(session.Name).ConfigureAwait(true) is { } path)
         {
             await SendAsync(new SaveSession(session.Id, path, session.Name, session.Options)).ConfigureAwait(true);
@@ -764,26 +826,102 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Apply([.. tests.Select(test => new TestUpdate(test, TestStatus.NotRun, null, null))], record: false);
     }
 
-    /// <summary>Closes the current session. The last one is replaced by an empty one.</summary>
-    private async Task CloseSessionAsync()
+    private bool IsOpenSession(TestSession? session)
     {
-        var closed = _session;
-        var index = Sessions.IndexOf(closed);
+        return session is not null && Sessions.Contains(session);
+    }
 
-        if (Sessions.Count == 1)
+    private bool CanCloseSession(TestSession? session)
+    {
+        return !_isClosingSessions && IsOpenSession(session);
+    }
+
+    /// <summary>Moves a tab without changing the active session.</summary>
+    public void MoveSession(int from, int to)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(from);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(from, Sessions.Count);
+        ArgumentOutOfRangeException.ThrowIfNegative(to);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(to, Sessions.Count);
+        Sessions.Move(from, to);
+    }
+
+    private void SwitchSession(int offset)
+    {
+        SelectedSession = Sessions[(Sessions.IndexOf(_session) + offset + Sessions.Count) % Sessions.Count];
+    }
+
+    private async Task RunAllInSessionAsync(TestSession session)
+    {
+        SelectedSession = session;
+        await SendAsync(new StartRun(session.Id, TestSelection.All)).ConfigureAwait(true);
+    }
+
+    private async Task DuplicateSessionAsync(TestSession session)
+    {
+        var copy = new TestSession(string.Format(CultureInfo.CurrentCulture, Strings.SessionCopyName, session.Name), OpenFileAsync)
         {
-            Sessions.Add(CreateSession());
-        }
+            Options = session.Options,
+            IsReadOnly = session.IsReadOnly,
+            IsImported = true,
+            HasRun = session.HasRun,
+            Elapsed = session.Elapsed,
+            Backend = session.Backend,
+        };
+        Sessions.Insert(Sessions.IndexOf(session) + 1, copy);
+        SelectedSession = copy;
+        await SendAsync(new DuplicateSession(session.Id, copy.Id, [.. session.Results.Select(result => result.Test)])).ConfigureAwait(true);
+    }
 
-        SelectedSession = Sessions[index == Sessions.Count - 1 ? index - 1 : index + 1];
-        Sessions.Remove(closed);
+    /// <summary>Confirms once for a batch and replaces the last session with a blank one.</summary>
+    private async Task CloseSessionsAsync(IReadOnlyList<TestSession> sessions)
+    {
+        _isClosingSessions = true;
+        NotifyCommands();
 
-        if (closed.IsRunning)
+        try
         {
-            SetRunning(closed, isRunning: false);
-        }
+            var running = sessions.Where(session => session.IsRunning).ToList();
 
-        await SendAsync(new CloseSession(closed.Id)).ConfigureAwait(true);
+            if (running.Count > 0 && !await _userInterface.ConfirmAsync(Strings.ConfirmCloseSessions,
+                string.Format(CultureInfo.CurrentCulture, Strings.ConfirmCloseSessionsMessage, string.Join(Environment.NewLine, running.Select(session => session.Name))),
+                Strings.ActionCloseSession).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            var remaining = Sessions.Except(sessions).ToList();
+            var index = Sessions.IndexOf(_session);
+
+            if (remaining.Count == 0)
+            {
+                var blank = CreateSession();
+                Sessions.Add(blank);
+                remaining.Add(blank);
+            }
+
+            if (sessions.Contains(_session))
+            {
+                SelectedSession = Sessions.Skip(index + 1).FirstOrDefault(remaining.Contains) ?? remaining.Last();
+            }
+
+            foreach (var closed in sessions)
+            {
+                Sessions.Remove(closed);
+
+                if (closed.IsRunning)
+                {
+                    SetRunning(closed, isRunning: false);
+                }
+
+                await SendAsync(new CloseSession(closed.Id)).ConfigureAwait(true);
+            }
+        }
+        finally
+        {
+            _isClosingSessions = false;
+            NotifyCommands();
+        }
     }
 
     /// <summary>Shows the results and the run of the current session.</summary>
@@ -1190,6 +1328,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         Stop.Label = _session.IsStopping ? Strings.ActionForceStop : Strings.ActionStop;
         Stop.Icon = _session.IsStopping ? ActionIcon.ForceStop : ActionIcon.Stop;
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsSessionVisible));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsIndeterminate));
         OnPropertyChanged(nameof(StatusMessage));
@@ -1198,9 +1337,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void NotifyCommands()
     {
-        foreach (var action in new[] { Build, Refresh, RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, NextFailure, PreviousFailure, OpenSource, CopyName, CopyDetails, CloseAll, RunInNewSession, RemoveFromSession })
+        foreach (var action in new[] { Build, Refresh, RunAll, RunSelected, RunFailed, RunUntilFailure, Repeat, Stop, NextFailure, PreviousFailure, OpenSource, CopyName, CopyDetails, CloseAll, RunInNewSession, RemoveFromSession, CloseSession, SaveSession, NextSession, PreviousSession })
         {
             action.Command.NotifyCanExecuteChanged();
+        }
+
+        foreach (var command in new IRelayCommand[] { CloseSessionCommand, CloseOtherSessionsCommand, CloseSessionsToTheRightCommand, SaveSessionCommand, DuplicateSessionCommand, StopSessionCommand, RunAllInSessionCommand, RenameSessionCommand })
+        {
+            command.NotifyCanExecuteChanged();
         }
     }
 

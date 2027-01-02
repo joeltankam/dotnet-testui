@@ -694,6 +694,165 @@ internal sealed class MainViewModelTests
     }
 
     [Test]
+    public async Task CloseSessionCommand_ShouldCloseTheSpecifiedTab_WithoutChangingTheActiveTab()
+    {
+        var closed = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var selected = _viewModel.SelectedSession;
+
+        await _viewModel.CloseSessionCommand.ExecuteAsync(closed);
+
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(selected));
+        Assert.That(_viewModel.Sessions, Is.EqualTo(new[] { selected }));
+        Assert.That(_engine.Commands.OfType<CloseSession>().Single().Session, Is.EqualTo(closed.Id));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task CloseSessionCommand_ShouldHonorConfirmation_WhenTheTabIsRunning(bool confirmed)
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var running = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var selected = _viewModel.SelectedSession;
+        _userInterface.Confirmation = confirmed;
+
+        await _viewModel.CloseSessionCommand.ExecuteAsync(running);
+
+        Assert.That(_userInterface.Confirmations.Single(), Does.Contain(running.Name));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(selected));
+        Assert.That(_viewModel.Sessions.Contains(running), Is.EqualTo(!confirmed));
+        Assert.That(_engine.Commands.OfType<CloseSession>().Count(), Is.EqualTo(confirmed ? 1 : 0));
+        Assert.That(running.IsRunning, Is.EqualTo(!confirmed));
+    }
+
+    [Test]
+    public async Task CloseOtherSessionsCommand_ShouldConfirmOnce_AndPreserveTheNamedTab()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        await StartRunAsync();
+        var second = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var kept = _viewModel.SelectedSession;
+
+        await _viewModel.CloseOtherSessionsCommand.ExecuteAsync(kept);
+
+        Assert.That(_viewModel.Sessions, Is.EqualTo(new[] { kept }));
+        Assert.That(_userInterface.Confirmations, Has.Count.EqualTo(1));
+        Assert.That(_userInterface.Confirmations.Single(), Does.Contain(first.Name).And.Contain(second.Name));
+        Assert.That(_engine.Commands.OfType<CloseSession>().Select(command => command.Session), Is.EqualTo(new[] { first.Id, second.Id }));
+    }
+
+    [Test]
+    public async Task CloseSessionsToTheRightCommand_ShouldUseReorderedTabOrder()
+    {
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var second = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var third = _viewModel.SelectedSession;
+        _viewModel.MoveSession(0, 2);
+
+        await _viewModel.CloseSessionsToTheRightCommand.ExecuteAsync(third);
+
+        Assert.That(_viewModel.Sessions, Is.EqualTo(new[] { second, third }));
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(third));
+        Assert.That(_engine.Commands.OfType<CloseSession>().Single().Session, Is.EqualTo(first.Id));
+        Assert.That(_viewModel.CloseSessionsToTheRightCommand.CanExecute(third), Is.False);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void SwitchSession_ShouldWrapInDisplayOrder(bool forward)
+    {
+        var first = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        var last = _viewModel.SelectedSession;
+        _viewModel.SelectedSession = forward ? last : first;
+
+        (forward ? _viewModel.NextSession : _viewModel.PreviousSession).Command.Execute(null);
+
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(forward ? first : last));
+    }
+
+    [Test]
+    public void MoveSession_ShouldKeepSelection()
+    {
+        var selected = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        _viewModel.SelectedSession = selected;
+
+        _viewModel.MoveSession(0, 1);
+
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(selected));
+        Assert.That(_viewModel.Sessions.Last(), Is.SameAs(selected));
+    }
+
+    [TestCase(" Nightly ", true, "Nightly")]
+    [TestCase(" ", true, "Session 1")]
+    [TestCase("Nightly", false, "Session 1")]
+    public void RenameSessionCommand_ShouldCommitOrCancelWithoutChangingTheNameDuringEditing(string text, bool commit, string expected)
+    {
+        var session = _viewModel.SelectedSession;
+
+        _viewModel.RenameSessionCommand.Execute(session);
+        session.RenameText = text;
+        Assert.That(session.Name, Is.EqualTo("Session 1"));
+
+        if (commit)
+        {
+            session.CommitRename();
+        }
+        else
+        {
+            session.CancelRename();
+        }
+
+        Assert.That(session.Name, Is.EqualTo(expected));
+        Assert.That(session.IsRenaming, Is.False);
+    }
+
+    [Test]
+    public async Task DuplicateSessionCommand_ShouldCopyTheClickedSession_WithoutAllowingARunningSource()
+    {
+        await OpenAsync();
+        await StartRunAsync();
+        await UpdateAsync(("A", TestStatus.Failed));
+        var source = _viewModel.SelectedSession;
+        Assert.That(_viewModel.DuplicateSessionCommand.CanExecute(source), Is.False);
+        await FinishRunAsync();
+        source.Options = new SessionOptions { Configuration = "Release" };
+        _viewModel.NewSession.Command.Execute(null);
+
+        await _viewModel.DuplicateSessionCommand.ExecuteAsync(source);
+
+        var copy = _viewModel.SelectedSession;
+        Assert.That(_viewModel.Sessions[1], Is.SameAs(copy));
+        Assert.That((copy.Name, copy.Options, copy.IsRunning), Is.EqualTo(("Session 1 (copy)", source.Options, false)));
+        var command = _engine.Commands.OfType<DuplicateSession>().Single();
+        Assert.That((command.Source, command.Target), Is.EqualTo((source.Id, copy.Id)));
+        Assert.That(command.Tests, Is.EqualTo(new[] { new TestKey(_module, "A") }));
+    }
+
+    [Test]
+    public async Task RunAllInSessionCommand_ShouldSelectTheClickedTab_AndIgnoreTheGlobalSearch()
+    {
+        await OpenAsync();
+        var target = _viewModel.SelectedSession;
+        _viewModel.NewSession.Command.Execute(null);
+        _viewModel.SearchText = "A";
+
+        await _viewModel.RunAllInSessionCommand.ExecuteAsync(target);
+
+        Assert.That(_viewModel.SelectedSession, Is.SameAs(target));
+        Assert.That(_engine.Commands.OfType<StartRun>().Single(), Is.EqualTo(new StartRun(target.Id, TestSelection.All)));
+    }
+
+    [Test]
     public async Task CloseSession_ShouldKeepOneSession_WhenTheLastOneIsClosed()
     {
         await OpenAsync();
@@ -775,7 +934,10 @@ internal sealed class MainViewModelTests
 
         void OnLogChanged(object? sender, NotifyCollectionChangedEventArgs change)
         {
-            handled.TrySetResult();
+            if (change.NewItems?.OfType<LogEntry>().Any(entry => entry.Source == "Test" && entry.Message == "End") is true)
+            {
+                handled.TrySetResult();
+            }
         }
     }
 
@@ -863,6 +1025,16 @@ internal sealed class MainViewModelTests
         public IReadOnlyList<string> Files { get; set; } = [];
 
         public string? SessionFile { get; set; }
+
+        public bool Confirmation { get; set; } = true;
+
+        public List<string> Confirmations { get; } = [];
+
+        public Task<bool> ConfirmAsync(string title, string message, string confirm)
+        {
+            Confirmations.Add(message);
+            return Task.FromResult(Confirmation);
+        }
 
         public bool IsBlocked { get; set; }
 

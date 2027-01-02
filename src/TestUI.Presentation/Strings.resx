@@ -36,6 +36,35 @@
   <data name="ActionNewSession" xml:space="preserve">
     <value>New session</value>
   </data>
+  <data name="ActionDuplicateSession" xml:space="preserve">
+    <value>Duplicate session</value>
+  </data>
+  <data name="ActionCloseOtherSessions" xml:space="preserve">
+    <value>Close other sessions</value>
+  </data>
+  <data name="ActionCloseSessionsToTheRight" xml:space="preserve">
+    <value>Close sessions to the right</value>
+  </data>
+  <data name="ActionNextSession" xml:space="preserve">
+    <value>Next session</value>
+  </data>
+  <data name="ActionPreviousSession" xml:space="preserve">
+    <value>Previous session</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ConfirmCloseSessions" xml:space="preserve">
+    <value>Close running sessions?</value>
+  </data>
+  <data name="ConfirmCloseSessionsMessage" xml:space="preserve">
+    <value>Closing these sessions stops their runs and discards their unsaved results:
+
+{0}</value>
+  </data>
+  <data name="SessionCopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+  </data>
   <data name="ActionRunInNewSession" xml:space="preserve">
     <value>Run in new session</value>
   </data>

@@ -26,6 +26,40 @@ public sealed class TestSession : ObservableObject
         set => SetProperty(ref _name, string.IsNullOrWhiteSpace(value) ? _name : value.Trim());
     }
 
+    /// <summary>Whether the tab is editing its name.</summary>
+    public bool IsRenaming
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>The uncommitted name, separate from the displayed name.</summary>
+    public string RenameText
+    {
+        get;
+        set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Starts editing without changing the displayed name.</summary>
+    public void BeginRename()
+    {
+        RenameText = Name;
+        IsRenaming = true;
+    }
+
+    /// <summary>Accepts a nonblank name and ends editing.</summary>
+    public void CommitRename()
+    {
+        Name = RenameText;
+        IsRenaming = false;
+    }
+
+    /// <summary>Ends editing without changing the name.</summary>
+    public void CancelRename()
+    {
+        IsRenaming = false;
+    }
+
     /// <summary>Whether a run of the session is in progress.</summary>
     public bool IsRunning
     {
