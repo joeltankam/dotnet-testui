@@ -53,7 +53,7 @@ Run the [Release workflow](https://github.com/joeltankam/dotnet-testui/actions/w
 gh workflow run release.yml --ref master -f version=1.0.0
 ```
 
-Check the commit SHA and wait for **CI** and **Release** to pass. Inspect the `packages` artifact and the screenshots. The three smoke jobs install from that artifact on Windows, Linux and macOS, launch twice and check window reuse. They exercise the runner architectures, not all six combinations. The publish and GitHub release jobs must be skipped. This does **not** test NuGet credentials.
+Check the commit SHA and wait for **CI** and **Release** to pass. Inspect the `packages` artifact and the screenshots. The two smoke jobs install from that artifact on Windows and Linux, launch twice and check window reuse. The macOS smoke job is skipped, because its runner stops responding after the window opens. CI still runs the same check on macOS. They exercise the runner architectures, not all six combinations. The publish and GitHub release jobs must be skipped. This does **not** test NuGet credentials.
 
 ## Publish only after setup and approval
 
