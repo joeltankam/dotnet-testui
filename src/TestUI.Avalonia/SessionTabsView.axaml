@@ -12,6 +12,8 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="8,0,2,0" />
       <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1,1,1,0" />
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
       <Setter Property="Transitions">
         <Transitions>
@@ -23,11 +25,9 @@
       <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3,3,0,0">
-            <Panel>
-              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
-              <Border Name="SelectedLine" Height="2" Background="{DynamicResource SystemControlHighlightAccentBrush}" VerticalAlignment="Top" Margin="-8,0,-2,0" IsVisible="False" />
-            </Panel>
+          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3,3,0,0"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
           </Border>
         </ControlTemplate>
       </Setter>
@@ -35,11 +35,9 @@
         <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
       </Style>
       <Style Selector="^:selected, ^:selected:pointerover">
-        <Setter Property="Background" Value="{DynamicResource PaneBrush}" />
+        <Setter Property="Background" Value="{DynamicResource WindowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-      </Style>
-      <Style Selector="^:selected /template/ Border#SelectedLine">
-        <Setter Property="IsVisible" Value="True" />
       </Style>
     </ControlTheme>
   </UserControl.Resources>

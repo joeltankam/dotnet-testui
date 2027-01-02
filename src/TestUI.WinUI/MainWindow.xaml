@@ -89,7 +89,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <Grid Margin="8,0,8,4" Visibility="{x:Bind ViewModel.IsSessionVisible, Mode=OneWay}">
+      <Grid Margin="8,6,8,4" Visibility="{x:Bind ViewModel.IsSessionVisible, Mode=OneWay}">
         <StackPanel x:Name="ToolbarSpace" Orientation="Horizontal" SizeChanged="OnToolbarSizeChanged">
           <StackPanel x:Name="Toolbar" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="2" SizeChanged="OnToolbarSizeChanged">
             <Button Style="{StaticResource ToolButton}" Command="{x:Bind ViewModel.Build.Command}" AutomationProperties.Name="{x:Bind ViewModel.Build.Label}" ToolTipService.ToolTip="{x:Bind ViewModel.Build.ToolTip}">

@@ -13,15 +13,16 @@
       <ResourceDictionary>
         <ResourceDictionary.ThemeDictionaries>
           <ResourceDictionary x:Key="Default">
-            <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
+            <StaticResource x:Key="TabViewSelectedItemBorderBrush" ResourceKey="SystemControlHighlightAccentBrush" />
           </ResourceDictionary>
           <ResourceDictionary x:Key="Light">
-            <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
+            <StaticResource x:Key="TabViewSelectedItemBorderBrush" ResourceKey="SystemControlHighlightAccentBrush" />
           </ResourceDictionary>
           <ResourceDictionary x:Key="HighContrast">
-            <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="LayerFillColorDefaultBrush" />
+            <StaticResource x:Key="TabViewSelectedItemBorderBrush" ResourceKey="SystemControlHighlightAccentBrush" />
           </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
+        <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="Transparent" />
         <Thickness x:Key="TabViewHeaderPadding">0</Thickness>
         <Thickness x:Key="TabViewItemHeaderPadding">8,0,2,0</Thickness>
         <Thickness x:Key="TabViewItemHeaderPaddingWithCloseButton">8,0,2,0</Thickness>

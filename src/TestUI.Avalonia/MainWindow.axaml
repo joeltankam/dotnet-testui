@@ -39,9 +39,9 @@
   <DockPanel>
     <NativeMenuBar Name="MenuBar" DockPanel.Dock="Top" Margin="8,2,8,0" Background="{DynamicResource WindowBrush}" />
     <Panel>
-      <DockPanel IsVisible="{Binding !IsSettingsOpen}" Background="{DynamicResource PaneBrush}">
+      <DockPanel IsVisible="{Binding !IsSettingsOpen}">
         <local:SessionTabsView DockPanel.Dock="Top" IsVisible="{Binding IsSessionVisible}" />
-        <Grid Name="Header" DockPanel.Dock="Top" Margin="8,0,8,4" IsVisible="{Binding IsSessionVisible}" SizeChanged="OnHeaderSizeChanged">
+        <Grid Name="Header" DockPanel.Dock="Top" Margin="8,6,8,4" IsVisible="{Binding IsSessionVisible}" SizeChanged="OnHeaderSizeChanged">
 
           <StackPanel Orientation="Horizontal">
             <StackPanel Name="Toolbar" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" SizeChanged="OnHeaderSizeChanged">

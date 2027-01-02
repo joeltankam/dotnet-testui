@@ -241,23 +241,25 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
-    public async Task Tabs_ShouldJoinTheTestsSurface_AndFillTheWindowBelowTheMenu([Values("Light", "Dark")] string theme)
+    public async Task Tabs_ShouldMatchTheMenuAndOuterContent_WithoutCrowdingTheToolbar([Values("Light", "Dark")] string theme)
     {
         _window.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         await OpenTestsAsync();
         var tabs = Find<SessionTabsView>(null);
         var menu = Find<NativeMenuBar>("MenuBar");
         var selected = (TabStripItem)Find<TabStrip>("SessionStrip").ContainerFromItem(_viewModel.SelectedSession)!;
-        var testsPane = Find<TestsView>(null).GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("pane"));
+        var header = Find<Grid>("Header");
 
         await WaitUntilAsync(() => selected.Background is ISolidColorBrush tabBrush &&
-            testsPane.Background is ISolidColorBrush paneBrush && tabBrush.Color == paneBrush.Color);
+            _window.Background is ISolidColorBrush windowBrush && tabBrush.Color == windowBrush.Color);
 
         Assert.That((tabs.Background as ISolidColorBrush)?.Color, Is.EqualTo((menu.Background as ISolidColorBrush)?.Color));
         Assert.That(tabs.TranslatePoint(default, _window)!.Value.X, Is.Zero);
         Assert.That(tabs.Bounds.Width, Is.EqualTo(_window.ClientSize.Width));
         Assert.That(tabs.TranslatePoint(default, _window)!.Value.Y,
             Is.EqualTo(menu.TranslatePoint(default, _window)!.Value.Y + menu.Bounds.Height));
+        Assert.That(header.TranslatePoint(default, _window)!.Value.Y,
+            Is.GreaterThanOrEqualTo(tabs.TranslatePoint(default, _window)!.Value.Y + tabs.Bounds.Height + 6));
     }
 
     [AvaloniaTest]

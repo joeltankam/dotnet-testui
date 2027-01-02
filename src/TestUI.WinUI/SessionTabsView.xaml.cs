@@ -69,6 +69,7 @@ public sealed partial class SessionTabsView : WindowPart
         }
 
         var menu = new MenuFlyout();
+        PopulateMenu(menu, session);
         menu.Opening += (_, _) => PopulateMenu(menu, session);
         tab.ContextFlyout = menu;
     }
