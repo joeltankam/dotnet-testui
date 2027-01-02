@@ -73,6 +73,8 @@ The **Test** menu sets how the shown session runs. Each session keeps its own ch
 
 A failed build stops the run; its errors are in the log.
 
+When TestUI uses the Microsoft.Testing.Platform relay through `dotnet test`, the configuration selected in the Test menu applies to the build but is not passed to the test run. To select the configuration for a relay run, pass `--configuration` when launching TestUI instead.
+
 ## Stop a run
 
 Press **Stop**, or Ctrl+. (Ctrl and the period key).

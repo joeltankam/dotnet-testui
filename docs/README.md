@@ -18,6 +18,7 @@ New to TestUI? [Get started](tutorials/get-started.md) takes you from the instal
 - [Keyboard shortcuts](reference/keyboard-shortcuts.md)
 - [Settings](reference/settings.md)
 - [Supported frameworks](reference/supported-frameworks.md)
+- [Upcoming features](reference/upcoming-features.md)
 
 ## Explanation
 

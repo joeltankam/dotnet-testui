@@ -63,6 +63,7 @@ The window opens and your terminal is free again. A second launch in the same re
 | **Live results** | A progress bar, a count per group, and a note on tests that may be hanging |
 | **Your editor** | Open tests and stack frames in Visual Studio, Visual Studio Code, Cursor or Rider |
 | **[Fast reruns](docs/how-to/run-tests.md)** | Run what failed, the rows you selected, the last run again, or until something fails |
+| **[Session tabs](docs/how-to/run-tests.md#work-in-several-sessions)** | Keep independent results in tabs, save sessions to reopen later, and inspect read-only TRX results |
 | **[Open anything](docs/how-to/open-tests.md)** | Solutions, projects and built assemblies, from the command line, a dialog or a drop |
 | **Native look** | WinUI 3 with Mica on Windows 11, [Avalonia](https://avaloniaui.net) on macOS and Linux, light and dark |
 | **[Keyboard](docs/reference/keyboard-shortcuts.md)** | Shortcuts for everything you do often |
@@ -86,7 +87,7 @@ The window opens and your terminal is free again. A second launch in the same re
 
 - **Learn:** [Get started](docs/tutorials/get-started.md)
 - **Do:** [Open tests](docs/how-to/open-tests.md) · [Run tests](docs/how-to/run-tests.md) · [Investigate failures](docs/how-to/investigate-failures.md) · [Solve problems](docs/how-to/troubleshoot.md)
-- **Look up:** [Command line](docs/reference/command-line.md) · [Search](docs/reference/search.md) · [Keyboard shortcuts](docs/reference/keyboard-shortcuts.md) · [Settings](docs/reference/settings.md)
+- **Look up:** [Command line](docs/reference/command-line.md) · [Search](docs/reference/search.md) · [Keyboard shortcuts](docs/reference/keyboard-shortcuts.md) · [Settings](docs/reference/settings.md) · [Upcoming features](docs/reference/upcoming-features.md)
 - **Understand:** [Questions and answers](docs/explanation/faq.md) · [Architecture](docs/architecture.md)
 
 ## Contributing

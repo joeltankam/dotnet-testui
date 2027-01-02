@@ -26,7 +26,7 @@ The platforms report it that way. The status of a test is live, its output is no
 
 ## What is planned?
 
-Several sessions, TRX files, debugging, running on change, history and coverage are ideas we would like to explore. Nothing is promised. [Open an issue](https://github.com/joeltankam/dotnet-testui/issues) to tell us what you need.
+[Upcoming features](../reference/upcoming-features.md) compares what you can do today with what we would like to add. [Session tabs](../how-to/run-tests.md#work-in-several-sessions) and [TRX import](../how-to/open-tests.md) already work.
 
 ## How does it compare to other tools?
 
