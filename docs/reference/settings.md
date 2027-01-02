@@ -1,6 +1,6 @@
 # Settings
 
-Open them with **Ctrl+,** or the **Settings** button at the right of the toolbar.
+Open them with **Ctrl+,** or **File > Settings**. Application-wide settings are not part of the session toolbar.
 
 ![The settings page](../images/settings-light.png)
 

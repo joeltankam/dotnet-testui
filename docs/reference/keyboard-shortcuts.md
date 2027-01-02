@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-On macOS, use **⌘** instead of **Ctrl**.
+On macOS, use **⌘** instead of **Ctrl**, except when switching session tabs: Ctrl+Tab and Ctrl+Shift+Tab use Ctrl on every platform.
 
 | Action | Shortcut |
 | --- | --- |
@@ -18,6 +18,8 @@ On macOS, use **⌘** instead of **Ctrl**.
 | Refresh | F5 |
 | New session | Ctrl+N |
 | Close session | Ctrl+W |
+| Next session (wraps) | Ctrl+Tab |
+| Previous session (wraps) | Ctrl+Shift+Tab |
 | **Tree** | |
 | Search | Ctrl+F |
 | Next failure | F8 |

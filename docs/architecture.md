@@ -43,7 +43,7 @@ Output and stack traces stay in the engine. The details of a test are sent only 
 
 ## Views
 
-Both apps have the same parts: a window with menus and toolbar, a start page, the tests, the details and the settings. Commands are `UserAction` objects of the presentation layer. A menu item, a toolbar button and a shortcut for the same command share one object, so they always agree on its name, its icon and whether it is available.
+Both apps have the same parts: a window with menus, session tabs and a toolbar for the selected session, a start page, the tests, the details and the settings. Commands are `UserAction` objects of the presentation layer. A menu item, a toolbar button and a shortcut for the same command share one object, so they always agree on its name, its icon and whether it is available. Tab context menus use shared parameterized commands to target a session without selecting it. All sessions share one tree and its view state.
 
 On Windows the views use only the controls, brushes and icons of WinUI, so they follow the theme, the accent color and high contrast. The Avalonia views imitate them with their own styles in `Styles.axaml` and icons in `Assets/Icons.axaml`.
 

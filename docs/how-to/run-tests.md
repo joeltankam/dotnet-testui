@@ -35,19 +35,27 @@ Then look at the failure as usual: its details are those of the repetition that 
 
 A session keeps its own results. Use sessions to compare two runs, or to run a slow group while you work on another one. Sessions can run at the same time.
 
-- **New session**, or Ctrl+N, adds an empty session. Pick a session in the list above the search box to show its results.
+- The compact tabs above the toolbar show your sessions. Click a tab to show its results; the toolbar acts on that session. The selected tab is highlighted, and running sessions have a progress indicator.
+- Click **+** to the right of the tabs, or press Ctrl+N, to add an empty session.
+- Drag tabs to reorder them. Ctrl+Tab and Ctrl+Shift+Tab switch to the next or previous tab, wrapping at the ends. These two shortcuts use Ctrl on macOS too.
 - **Run in new session**, in the **Test** menu or the tree's context menu, runs the selection in a new session.
-- **Remove from session** forgets the results of the selected tests.
-- **Rename session**, in the **…** menu next to the list, gives the session a name. Press Enter to keep it.
-- **Close session**, or Ctrl+W, stops its run and removes it. TestUI always keeps one session.
+- **Remove from session**, in the tree's context menu, forgets the results of the selected tests.
+- Double-click a tab name, or right-click it and choose **Rename session**, to rename it inline. Enter or leaving the field keeps the name; Escape cancels.
+- Click a tab's **×**, middle-click it, or press Ctrl+W for the selected tab, to close it. TestUI always keeps one session.
 
-**Stop** stops the shown session. A progress indicator next to their name marks the sessions that still run. **Build** and **Refresh** wait until no session runs.
+Right-click a tab for **Duplicate session**, **Save session…**, **Run all**, **Stop**, **Close session**, **Close other sessions** and **Close sessions to the right**. These actions target the clicked tab, even when another session is selected. **Run all** selects that tab and runs all tests, regardless of the search filter.
+
+Duplicate an idle session to copy its retained results, output, run options and last run into a new tab. A duplicate of a read-only results session stays read-only. Attachment links still point to the original files.
+
+Closing a running session asks for confirmation before stopping its run and discarding its unsaved results. Closing several tabs asks once if any of them are running.
+
+**Stop** on the toolbar stops the shown session. **Build** and **Refresh** affect the shared workspace and wait until no session runs. Search, status filters, grouping and sorting are shared across tabs. Tabs and the toolbar are hidden on the start page and the settings page.
 
 ### Save and share a session
 
 Sessions last as long as the window: TestUI does not save them by itself. Save the ones you want to keep.
 
-**Save session…**, in the **Test** menu or the **…** menu next to the list, writes the shown session to a `.testuisession` file: its name, its options, the opened sources and the results with their messages and output.
+**Save session…**, in the **Test** menu or a tab's context menu, writes that session to a `.testuisession` file: its name, its options, the opened sources and the results with their messages and output.
 
 Open the file like a solution, with Ctrl+O, a drop or `dotnet testui saved.testuisession`. It adds the sources and restores the session, which can run again.
 
